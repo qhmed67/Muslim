@@ -36,3 +36,7 @@ export function initMetaPixel(): void {
 export function trackLead(): void {
   window.fbq?.('track', 'Lead')
 }
+
+export function trackPurchase(valueEgp: number, quantity: number, orderCode: string): void {
+  window.fbq?.('track', 'Purchase', { value: valueEgp, currency: 'EGP', num_items: quantity }, { eventID: orderCode })
+}

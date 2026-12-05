@@ -1,6 +1,6 @@
 import type { BasketItem } from './types'
 
-const KEY = 'fox-plast:basket:v1'
+const KEY = 'muslim:basket:v2'
 
 function isBasketItem(value: unknown): value is BasketItem {
   if (typeof value !== 'object' || value === null) return false
@@ -8,10 +8,11 @@ function isBasketItem(value: unknown): value is BasketItem {
   return (
     typeof item.slug === 'string' &&
     typeof item.name === 'string' &&
-    (typeof item.color === 'string' || item.color === null) &&
-    typeof item.minQty === 'number' &&
-    typeof item.qty === 'number' &&
-    Array.isArray(item.tiers)
+    typeof item.color === 'string' &&
+    typeof item.size === 'string' &&
+    typeof item.stock === 'number' &&
+    typeof item.pricePiasters === 'number' &&
+    typeof item.qty === 'number'
   )
 }
 
@@ -24,7 +25,7 @@ export function readBasket(): BasketItem[] {
     if (!Array.isArray(parsed)) return []
     return parsed
       .filter(isBasketItem)
-      .map((item) => ({ ...item, qty: Math.max(item.minQty, Math.round(item.qty)) }))
+      .map((item) => ({ ...item, qty: Math.min(10, item.stock, Math.max(1, Math.round(item.qty))) }))
   } catch {
     return []
   }

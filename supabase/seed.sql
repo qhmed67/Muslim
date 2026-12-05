@@ -1,56 +1,49 @@
--- Seed data: clearly fake placeholders. Replace with real catalog in Phase 7.
--- All prices are TODO(client); these exist only so every screen has data during development.
+-- MUSLIM local placeholder catalog. Safe to run only after 0001 and 0004 migrations.
+-- TODO(client): placeholder prices are EGP 650 (Everyday), 850 (Heavyweight),
+-- 750 (Oversized), 800 (Zip), 700 (Cropped), and 600 (Essential).
+-- TODO(client): confirm all available sizes and colors, and replace each variant's
+-- placeholder opening stock (10) with the actual count before launch.
+-- All product images are code-drawn hoodie placeholders until owner-supplied hoodie photos exist.
+begin;
 
-insert into categories (slug, name_ar, sort) values
-  ('non-woven', 'شنط قماش غير منسوج', 1),
-  ('kraft', 'شنط كرافت', 2),
-  ('storage', 'شنط خزين', 3),
-  ('garment', 'أغطية ملابس', 4)
+insert into public.categories (slug, name_ar, sort, active)
+values ('hoodies', 'هوديز', 1, true)
+on conflict (slug) do update set name_ar = excluded.name_ar, sort = excluded.sort, active = true;
+
+insert into public.products (
+  category_id, slug, name_ar, description_ar, material, min_qty,
+  sizes, handle_types, colors, images, retail_price_piasters, active, sort
+)
+select c.id, product.slug, product.name_ar, 'اختار المقاس واللون المناسبين.', null, 1,
+       '["S","M","L","XL"]'::jsonb, '[]'::jsonb,
+       to_jsonb(product.colors),
+       jsonb_build_array(jsonb_build_object('placeholder', 'hoodie-glyph', 'alt', 'رسم توضيحي لهودي')),
+       product.price_piasters, true, product.sort
+from public.categories c
+cross join (values
+  ('everyday-hoodie', 'The Everyday Hoodie', array['sand','black']::text[], 65000, 10),
+  ('heavyweight-pullover', 'Heavyweight Pullover', array['olive','black']::text[], 85000, 20),
+  ('oversized-hoodie', 'Oversized Hoodie', array['rust','off-white']::text[], 75000, 30),
+  ('zip-hoodie', 'Zip Hoodie', array['black','olive']::text[], 80000, 40),
+  ('cropped-hoodie', 'Cropped Hoodie', array['sand','orange']::text[], 70000, 50),
+  ('essential-hoodie', 'Essential Hoodie', array['off-white','black','rust']::text[], 60000, 60)
+) as product(slug, name_ar, colors, price_piasters, sort)
+where c.slug = 'hoodies'
 on conflict (slug) do nothing;
 
--- Products: TODO(client) real names/sizes/colors/prices/MOQ.
-insert into products (category_id, slug, name_ar, description_ar, material, min_qty, sizes, handle_types, colors, images, active, sort)
-select c.id, v.slug, v.name_ar, v.description_ar, v.material, v.min_qty, v.sizes::jsonb, v.handle_types::jsonb, v.colors::jsonb, '[]'::jsonb, true, v.sort
-from categories c
-join (values
-  ('non-woven','nw-dcut-small','شنطة D-cut صغيرة (نموذج)','TODO(client): وصف','non-woven',100,'[{"w":30,"h":40}]','["d-cut"]','["yellow","orange","black","red","pink","blue","green","white","natural"]',10),
-  ('non-woven','nw-loop-medium','شنطة loop handle (نموذج)','TODO(client): وصف','non-woven',100,'[{"w":35,"h":40}]','["loop"]','["yellow","orange","black","red","pink","blue","green","white","natural"]',20),
-  ('kraft','kraft-brown-rope','شنطة كرافت بنية (نموذج)','TODO(client): وصف','kraft',50,'[{"w":25,"h":35}]','["rope"]','["brown","white"]',30),
-  ('storage','storage-70x60x20','شنطة خزين 70×60×20 (نموذج)','TODO(client): وصف','storage',10,'[{"w":70,"h":60,"d":20}]','["carry"]','["green","blue","gray","red"]',40),
-  ('garment','garment-cover-black','غطاء ملابس أسود (نموذج)','TODO(client): وصف','fabric',50,'[{"w":60,"h":120}]','["hanger"]','["black"]',50)
-) as v(cat_slug, slug, name_ar, description_ar, material, min_qty, sizes, handle_types, colors, sort)
-  on v.cat_slug = c.slug
-on conflict (slug) do nothing;
+insert into public.product_variants (product_id, size, color, stock)
+select p.id, size.value, color.value, 10
+from public.products p
+cross join lateral jsonb_array_elements_text(p.sizes) size(value)
+cross join lateral jsonb_array_elements_text(p.colors) color(value)
+where p.slug in (
+  'everyday-hoodie', 'heavyweight-pullover', 'oversized-hoodie',
+  'zip-hoodie', 'cropped-hoodie', 'essential-hoodie'
+)
+on conflict (product_id, size, color) do nothing;
 
--- Price tiers: TODO(client) real prices. Placeholder values (piasters) for dev only.
-insert into price_tiers (product_id, min_qty, unit_price_piasters)
-select p.id, t.min_qty, t.price
-from products p
-join (values
-  ('nw-dcut-small',100,15000),
-  ('nw-dcut-small',500,12000),
-  ('nw-dcut-small',1000,10000),
-  ('kraft-brown-rope',50,25000),
-  ('kraft-brown-rope',200,20000),
-  ('storage-70x60x20',10,45000),
-  ('storage-70x60x20',50,40000),
-  ('garment-cover-black',50,30000)
-) as t(slug, min_qty, price) on t.slug = p.slug
-on conflict (product_id, min_qty) do nothing;
-
--- Config (public subset)
-insert into app_config (key, value, is_public) values
-  ('whatsapp_number', '"201278954638"'::jsonb, true),
-  ('deposit_percent', '30'::jsonb, true),
-  ('order_expiry_hours', '72'::jsonb, true),
-  ('requires_manual_quote', 'false'::jsonb, true),
-  ('business_hours', '"الأحد–الخميس 9–5"'::jsonb, true),
-  (
-    'payment_methods',
-    '[{"label":"InstaPay","number":"ahmedyousseftaha@instapay","note":"https://ipn.eg/S/ahmedyousseftaha/instapay/0xdJfL"}]'::jsonb,
-    true
-  )
+insert into public.app_config (key, value, is_public)
+values ('payment_mode', '"cod"'::jsonb, true)
 on conflict (key) do nothing;
 
--- Portfolio: placeholder (no images yet)
--- insert into portfolio_items (...) values (...);
+commit;

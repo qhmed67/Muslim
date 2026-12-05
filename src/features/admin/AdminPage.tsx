@@ -174,7 +174,7 @@ function ProofButton({ proof }: { proof: AdminProof }) {
         <p className="truncate font-medium">
           {proof.amount_claimed_piasters
             ? money(proof.amount_claimed_piasters)
-            : 'إيصال تحويل'}
+            : 'إيصال الطلب'}
         </p>
         <p className="text-[10px] text-coal/50">{formatDate(proof.created_at)}</p>
         {error && <p className="text-[10px] text-rose-700">{error}</p>}
@@ -206,13 +206,25 @@ function OrderDetail({
 
   const items = order.order_items ?? []
   const events = [...(order.order_events ?? [])].sort((a, b) => b.id - a.id)
-  const proofs = [...(order.payment_proofs ?? [])].sort((a, b) =>
-    b.created_at.localeCompare(a.created_at),
-  )
-  const actions = NEXT_ACTIONS[order.status] ?? []
+  const proofs =
+    order.payment_mode === 'cod'
+      ? []
+      : [...(order.payment_proofs ?? [])].sort((a, b) =>
+          b.created_at.localeCompare(a.created_at),
+        )
+  const actions =
+    order.payment_mode === 'cod'
+      ? (NEXT_ACTIONS[order.status] ?? []).filter(
+          (action) =>
+            action.to !== 'quoted' &&
+            action.to !== 'proof_uploaded' &&
+            action.to !== 'paid' &&
+            action.to !== 'expired',
+        )
+      : (NEXT_ACTIONS[order.status] ?? [])
   const wa = whatsappUrl(
     order.phone,
-    `مرحباً ${order.customer_name}، بخصوص طلبك ${order.code} من MUSLIM — عايزين نأكد الدفع والعنوان.`,
+    `مرحباً ${order.customer_name}، بخصوص طلبك ${order.code} من MUSLIM — نأكد الطلب والعنوان.`,
   )
   const statusWa = whatsappUrl(order.phone, orderStatusMessage(order))
 
@@ -262,9 +274,9 @@ function OrderDetail({
         </div>
 
         <div className="space-y-5 p-4">
-          {order.requires_manual_quote && (
+          {order.payment_mode !== 'cod' && order.requires_manual_quote && (
             <p className="border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
-              الطلب محتاج تسعير يدوي قبل الدفع.
+              الطلب القديم محتاج تسعير يدوي.
             </p>
           )}
 
@@ -276,9 +288,13 @@ function OrderDetail({
             <p className="mt-0.5 text-xs text-coal/70" dir="ltr">
               {order.phone}
             </p>
-            <p className="mt-1 text-xs text-coal/70">{order.governorate}</p>
+            <p className="mt-1 text-xs text-coal/70">
+              {order.governorate}{order.city_area ? `، ${order.city_area}` : ''}
+            </p>
             <p className="mt-2 border-s-2 border-clay/60 bg-bone/60 px-3 py-2 text-sm leading-6">
-              {order.address || 'مفيش عنوان مسجل (طلب قديم).'}
+              {[order.address, order.building_apartment, order.landmark]
+                .filter(Boolean)
+                .join('، ') || 'مفيش عنوان مسجل.'}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <a
@@ -315,8 +331,10 @@ function OrderDetail({
                 <li key={item.id} className="flex items-start justify-between gap-3 text-xs">
                   <span>
                     <span className="font-semibold">{item.qty}×</span> {item.product_name}
-                    {item.variant?.color ? (
-                      <span className="text-coal/50"> — {item.variant.color}</span>
+                    {item.variant?.size || item.variant?.color ? (
+                      <span className="text-coal/50">
+                        {' '}— {[item.variant.size, item.variant.color].filter(Boolean).join(' · ')}
+                      </span>
                     ) : null}
                   </span>
                   <span className="shrink-0 font-mono text-[11px]">
@@ -327,13 +345,34 @@ function OrderDetail({
             </ul>
             <dl className="mt-3 space-y-1 border-t border-sand pt-3 text-xs">
               <div className="flex justify-between">
-                <dt className="text-coal/55">الإجمالي</dt>
+                <dt className="text-coal/55">المنتجات</dt>
                 <dd className="font-semibold">{money(order.subtotal_piasters)}</dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-coal/55">العربون</dt>
-                <dd className="font-semibold">{money(order.deposit_piasters)}</dd>
-              </div>
+              {order.payment_mode === 'cod' ? (
+                <>
+                  <div className="flex justify-between">
+                    <dt className="text-coal/55">التوصيل</dt>
+                    <dd className="font-semibold">
+                      {order.delivery_fee_configured
+                        ? money(order.delivery_fee_piasters)
+                        : 'يتأكد عبر الهاتف'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-coal/55">
+                      {order.delivery_fee_configured
+                        ? 'المبلغ عند الاستلام'
+                        : 'المبلغ المتوقع قبل التوصيل'}
+                    </dt>
+                    <dd className="font-semibold">{money(order.total_piasters)}</dd>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between">
+                  <dt className="text-coal/55">العربون</dt>
+                  <dd className="font-semibold">{money(order.deposit_piasters)}</dd>
+                </div>
+              )}
             </dl>
           </section>
 
@@ -349,7 +388,7 @@ function OrderDetail({
           {proofs.length > 0 && (
             <section>
               <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">
-                إيصالات الدفع
+                إيصالات الطلب
               </h3>
               {proofs.map((proof) => (
                 <ProofButton key={proof.id} proof={proof} />
@@ -524,7 +563,14 @@ export default function AdminPage() {
     return orders.filter((order) => {
       if (statusFilter !== 'all' && order.status !== statusFilter) return false
       if (!term) return true
-      return [order.code, order.customer_name, order.phone, order.address ?? '', order.governorate]
+      return [
+        order.code,
+        order.customer_name,
+        order.phone,
+        order.address ?? '',
+        order.city_area ?? '',
+        order.governorate,
+      ]
         .join(' ')
         .toLowerCase()
         .includes(term)
@@ -549,8 +595,11 @@ export default function AdminPage() {
       'phone',
       'governorate',
       'address',
+      'payment_mode',
       'subtotal_egp',
       'deposit_egp',
+      'delivery_fee_egp',
+      'total_egp',
       'created_at',
     ]
     const escape = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`
@@ -561,9 +610,18 @@ export default function AdminPage() {
         order.customer_name,
         order.phone,
         order.governorate,
-        order.address ?? '',
+        [order.address, order.building_apartment, order.landmark].filter(Boolean).join('، '),
+        order.payment_mode,
         (order.subtotal_piasters / 100).toFixed(2),
-        (order.deposit_piasters / 100).toFixed(2),
+        order.payment_mode === 'deposit'
+          ? (order.deposit_piasters / 100).toFixed(2)
+          : '',
+        order.delivery_fee_configured
+          ? (order.delivery_fee_piasters / 100).toFixed(2)
+          : order.payment_mode === 'cod'
+            ? 'pending phone confirmation'
+            : '',
+        (order.total_piasters / 100).toFixed(2),
         order.created_at,
       ]
         .map(escape)
@@ -575,7 +633,7 @@ export default function AdminPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `fox-plast-orders-${new Date().toISOString().slice(0, 10)}.csv`
+    link.download = `muslim-orders-${new Date().toISOString().slice(0, 10)}.csv`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -726,10 +784,11 @@ export default function AdminPage() {
                       </p>
                       <p className="mt-1 line-clamp-1 text-[11px] text-coal/55">
                         {order.governorate}
+                        {order.city_area ? ` — ${order.city_area}` : ''}
                         {order.address ? ` — ${order.address}` : ''}
                       </p>
                       <div className="mt-1.5 flex items-center justify-between text-[11px]">
-                        <span className="font-semibold">{money(order.subtotal_piasters)}</span>
+                        <span className="font-semibold">{money(order.total_piasters)}</span>
                         <span className="text-coal/45">{formatDate(order.created_at)}</span>
                       </div>
                     </button>

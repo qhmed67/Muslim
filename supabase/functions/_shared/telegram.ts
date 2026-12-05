@@ -2,8 +2,10 @@ import { escapeHtml } from './http.ts'
 
 export type NotifyItem = {
   name: string
-  color: string | null
+  size: string
+  color: string
   qty: number
+  lineTotalPiasters: number
 }
 
 export type NotifyOrder = {
@@ -14,7 +16,9 @@ export type NotifyOrder = {
   address: string
   items: NotifyItem[]
   subtotalPiasters: number
-  depositPiasters: number
+  deliveryFeePiasters: number
+  deliveryFeeConfigured: boolean
+  totalPiasters: number
   createdAt: string
 }
 
@@ -32,6 +36,18 @@ function orderTime(value: string): string {
     numberingSystem: 'latn',
     timeZone: 'Africa/Cairo',
   }).format(date)
+}
+
+function adminPageUrl(): string | null {
+  const configuredUrl = Deno.env.get('PUBLIC_APP_URL')
+  if (!configuredUrl) return null
+  try {
+    const url = new URL(configuredUrl)
+    if (url.protocol !== 'https:' || url.username || url.password) return null
+    return new URL('/admin', url.origin).toString()
+  } catch {
+    return null
+  }
 }
 
 /** Egyptian mobile (01xxxxxxxxx) → international digits for wa.me. */
@@ -104,9 +120,7 @@ export async function notifyNewOrder(
   const items = order.items
     .map(
       (item) =>
-        `• <b>${item.qty}×</b> ${escapeHtml(item.name)}${
-          item.color ? ` (${escapeHtml(item.color)})` : ''
-        }`,
+        `• <b>${item.qty}×</b> ${escapeHtml(item.name)} · ${escapeHtml(item.size)} · ${escapeHtml(item.color)} — ${money(item.lineTotalPiasters)}`,
     )
     .join('\n')
 
@@ -123,12 +137,21 @@ export async function notifyNewOrder(
     '📦 <b>الأصناف</b>',
     items,
     '',
-    `الإجمالي  <b>${money(order.subtotalPiasters)}</b>`,
-    `العربون المطلوب  <b>${money(order.depositPiasters)}</b>`,
+    `المنتجات  <b>${money(order.subtotalPiasters)}</b>`,
+    `التوصيل  <b>${order.deliveryFeeConfigured ? money(order.deliveryFeePiasters) : 'يتأكد عبر الهاتف'}</b>`,
+    `${order.deliveryFeeConfigured ? 'الإجمالي عند الاستلام' : 'المبلغ المتوقع قبل التوصيل'}  <b>${money(order.totalPiasters)}</b>`,
     when ? `\n🕒 ${escapeHtml(when)}` : '',
   ].filter((line) => line !== '')
 
   const text = lines.join('\n')
+  const inlineKeyboard = [[{
+    text: '💬 تواصل مع العميل',
+    url: `https://wa.me/${whatsappNumber(order.phone)}?text=${encodeURIComponent(
+      `مرحباً ${order.name}، بخصوص طلبك ${order.code} من MUSLIM — نأكد الطلب والعنوان.`,
+    )}`,
+  }]]
+  const adminUrl = adminPageUrl()
+  if (adminUrl) inlineKeyboard.push([{ text: '🦊 لوحة الإدارة', url: adminUrl }])
 
   const results = await Promise.all(
     uniqueChats.map(async (chatId) => {
@@ -141,24 +164,7 @@ export async function notifyNewOrder(
             text,
             parse_mode: 'HTML',
             disable_web_page_preview: true,
-            reply_markup: {
-              inline_keyboard: [
-                [
-                  {
-                    text: '💬 تواصل مع العميل',
-                    url: `https://wa.me/${whatsappNumber(order.phone)}?text=${encodeURIComponent(
-                      `مرحباً ${order.name}، بخصوص طلبك ${order.code} من Fox Plast — عايزين نأكد الدفع والعنوان.`,
-                    )}`,
-                  },
-                ],
-                [
-                  {
-                    text: '🦊 لوحة الإدارة',
-                    url: 'https://fox-plast.vercel.app/admin',
-                  },
-                ],
-              ],
-            },
+            reply_markup: { inline_keyboard: inlineKeyboard },
           }),
           signal: AbortSignal.timeout(5_000),
         })

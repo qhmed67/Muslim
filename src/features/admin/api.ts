@@ -9,9 +9,16 @@ const ORDER_COLUMNS = [
   'phone',
   'governorate',
   'address',
+  'city_area',
+  'building_apartment',
+  'landmark',
   'notes',
   'subtotal_piasters',
   'deposit_piasters',
+  'delivery_fee_piasters',
+  'delivery_fee_configured',
+  'total_piasters',
+  'payment_mode',
   'requires_manual_quote',
   'expires_at',
   'created_at',
@@ -87,15 +94,15 @@ export function whatsappUrl(phone: string, text: string): string {
 
 const STATUS_NEXT_STEP: Record<OrderStatus, string> = {
   submitted: 'بنراجع الطلب وهنرد عليك في أقرب وقت.',
-  quoted: 'عرض السعر جاهز. راجع التفاصيل وابعتلنا لو محتاج تعديل.',
-  awaiting_payment: 'محتاجين تأكيد العربون عشان نبدأ التجهيز.',
-  proof_uploaded: 'استلمنا إيصال الدفع وبنراجعه حالياً.',
-  paid: 'تم تأكيد الدفع بنجاح. طلبك داخل قائمة التجهيز.',
+  quoted: 'تمت مراجعة الطلب. هنتواصل معاك بالتفاصيل.',
+  awaiting_payment: 'هنكلمك لتأكيد طلبك والدفع عند الاستلام.',
+  proof_uploaded: 'طلبك قيد المراجعة.',
+  paid: 'تم تأكيد طلبك. طلبك داخل قائمة التجهيز.',
   in_production: 'طلبك بيتجهّز حالياً، وهنبلغك أول ما يخلص.',
-  ready: 'طلبك جاهز للاستلام أو الشحن. كلّمنا عشان ننسّق التسليم.',
+  ready: 'طلبك جاهز. هنتواصل معاك لتنسيق التوصيل.',
   delivered: 'تم تسليم الطلب. شكراً لتعاملك مع MUSLIM.',
   cancelled: 'تم إلغاء الطلب. لو البناء ده مش مقصود، كلّمنا فوراً.',
-  expired: 'انتهت مدة حجز الطلب. ابعتلنا عشان نعمل طلب جديد.',
+  expired: 'حالة الطلب اتحدثت. تواصل معنا لو احتجت مساعدة.',
 }
 
 /**
@@ -103,24 +110,50 @@ const STATUS_NEXT_STEP: Record<OrderStatus, string> = {
  * means the admin button and any future automation always say the same thing.
  */
 export function orderStatusMessage(
-  order: Pick<AdminOrder, 'code' | 'customer_name' | 'status' | 'order_items' | 'subtotal_piasters' | 'deposit_piasters'>,
+  order: Pick<
+    AdminOrder,
+    | 'code'
+    | 'customer_name'
+    | 'status'
+    | 'payment_mode'
+    | 'order_items'
+    | 'subtotal_piasters'
+    | 'deposit_piasters'
+    | 'delivery_fee_piasters'
+    | 'delivery_fee_configured'
+    | 'total_piasters'
+  >,
   status: OrderStatus = order.status,
 ): string {
-  const items = (order.order_items ?? [])
-    .map((item) => `• ${item.qty}× ${item.product_name}${item.variant?.color ? ` (${item.variant.color})` : ''}`)
-    .join('\n')
   const money = (piasters: number) => `${(piasters / 100).toLocaleString('en-US')} ج.م`
+  const items = (order.order_items ?? [])
+    .map((item) => {
+      const variant = [item.variant?.size, item.variant?.color].filter(Boolean).join(' · ')
+      const lineTotal = item.line_total_piasters ?? item.unit_price_piasters * item.qty
+      return `• ${item.qty}× ${item.product_name}${variant ? ` (${variant})` : ''} — ${money(lineTotal)}`
+    })
+    .join('\n')
+
+  const nextStep =
+    status === 'awaiting_payment' && order.payment_mode !== 'cod'
+      ? 'محتاجين تأكيد العربون عشان نبدأ التجهيز.'
+      : STATUS_NEXT_STEP[status]
+  const feeLabel = order.delivery_fee_configured
+    ? `التوصيل: ${money(order.delivery_fee_piasters)}`
+    : 'التوصيل يتأكد عبر الهاتف'
 
   return [
     `أهلاً ${order.customer_name}،`,
     '',
     `بخصوص طلبك *${order.code}* من MUSLIM:`,
     `الحالة الحالية: *${STATUS_LABELS[status]}*`,
-    STATUS_NEXT_STEP[status],
+    nextStep,
+    order.payment_mode === 'cod' ? feeLabel : `الإجمالي: ${money(order.subtotal_piasters)}`,
+    order.payment_mode === 'cod'
+      ? `${order.delivery_fee_configured ? 'المبلغ عند الاستلام' : 'المبلغ المتوقع قبل التوصيل'}: ${money(order.total_piasters)}`
+      : `العربون: ${money(order.deposit_piasters)}`,
     '',
     items ? `*تفاصيل الطلب*\n${items}` : '',
-    `الإجمالي: ${money(order.subtotal_piasters)}`,
-    `العربون: ${money(order.deposit_piasters)}`,
     '',
     'لو عندك أي استفسار، رد على الرسالة دي وهنساعدك.',
     '— MUSLIM',

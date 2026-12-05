@@ -11,37 +11,36 @@ async function getClient() {
   return supabase
 }
 
-type TierRow = { min_qty: number; unit_price_piasters: number }
+type VariantRow = { size: string; color: string; stock: number }
 
 type ProductRow = {
   slug: string
   name_ar: string
   description_ar: string | null
   material: string | null
-  min_qty: number
+  retail_price_piasters: number | null
   colors: string[] | null
+  sizes: string[] | null
   sort: number
   category: { slug: string; name_ar: string } | null
-  price_tiers: TierRow[] | null
+  product_variants: VariantRow[] | null
 }
 
 const PRODUCT_COLUMNS =
-  'slug,name_ar,description_ar,material,min_qty,colors,sort,category:categories(slug,name_ar),price_tiers(min_qty,unit_price_piasters)'
+  'slug,name_ar,description_ar,material,retail_price_piasters,colors,sizes,sort,category:categories(slug,name_ar),product_variants(size,color,stock)'
 
 function toProduct(row: ProductRow): Product {
-  const tiers = [...(row.price_tiers ?? [])]
-    .map((t) => ({ minQty: t.min_qty, unitPricePiasters: t.unit_price_piasters }))
-    .sort((a, b) => a.minQty - b.minQty)
-
+  const variants = row.product_variants ?? []
   return {
     slug: row.slug,
     name: row.name_ar,
     description: row.description_ar ?? undefined,
     category: row.category?.slug ?? 'uncategorized',
     material: row.material ?? '—',
-    minQty: row.min_qty,
-    colors: row.colors ?? [],
-    tiers,
+    pricePiasters: row.retail_price_piasters ?? 0,
+    sizes: row.sizes ?? [...new Set(variants.map((variant) => variant.size))],
+    colors: row.colors ?? [...new Set(variants.map((variant) => variant.color))],
+    variants,
     sort: row.sort,
   }
 }

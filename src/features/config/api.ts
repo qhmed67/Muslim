@@ -13,6 +13,7 @@ export type PublicConfig = {
   orderExpiryHours: number
   requiresManualQuote: boolean
   paymentMethods: PaymentMethod[]
+  deliveryFeesEgp: Record<string, number | null>
   businessHours: string | null
 }
 
@@ -23,10 +24,16 @@ export const configDefaults: PublicConfig = {
   orderExpiryHours: 72,
   requiresManualQuote: false,
   paymentMethods: [],
+  deliveryFeesEgp: {},
   businessHours: null,
 }
 
 type ConfigRow = { key: string; value: unknown }
+
+function isFeeMap(value: unknown): value is Record<string, number | null> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  return Object.values(value).every((fee) => fee === null || (typeof fee === 'number' && Number.isFinite(fee) && fee >= 0))
+}
 
 function isPaymentMethod(value: unknown): value is PaymentMethod {
   if (typeof value !== 'object' || value === null) return false
@@ -42,6 +49,7 @@ function mapConfig(rows: ConfigRow[]): PublicConfig {
   const expiry = get('order_expiry_hours')
   const manual = get('requires_manual_quote')
   const methods = get('payment_methods')
+  const deliveryFees = get('delivery_fees_egp')
   const hours = get('business_hours')
 
   return {
@@ -50,6 +58,7 @@ function mapConfig(rows: ConfigRow[]): PublicConfig {
     orderExpiryHours: typeof expiry === 'number' ? expiry : configDefaults.orderExpiryHours,
     requiresManualQuote: typeof manual === 'boolean' ? manual : configDefaults.requiresManualQuote,
     paymentMethods: Array.isArray(methods) ? methods.filter(isPaymentMethod) : [],
+    deliveryFeesEgp: isFeeMap(deliveryFees) ? deliveryFees : {},
     businessHours: typeof hours === 'string' ? hours : null,
   }
 }

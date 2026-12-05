@@ -15,12 +15,15 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     setItems((prev) => {
       const key = basketKey(item)
       const existing = prev.find((entry) => basketKey(entry) === key)
+      const cap = Math.min(10, item.stock)
       if (existing) {
         return prev.map((entry) =>
-          basketKey(entry) === key ? { ...entry, qty: entry.qty + item.qty } : entry,
+          basketKey(entry) === key
+            ? { ...entry, stock: item.stock, qty: Math.min(cap, entry.qty + item.qty) }
+            : entry,
         )
       }
-      return [...prev, item]
+      return cap > 0 ? [...prev, { ...item, qty: Math.min(cap, Math.max(1, item.qty)) }] : prev
     })
   }, [])
 
@@ -28,7 +31,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     setItems((prev) =>
       prev.map((entry) =>
         basketKey(entry) === key
-          ? { ...entry, qty: Math.max(entry.minQty, Math.round(qty)) }
+          ? { ...entry, qty: Math.min(10, entry.stock, Math.max(1, Math.round(qty))) }
           : entry,
       ),
     )

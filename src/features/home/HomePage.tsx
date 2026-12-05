@@ -4,7 +4,7 @@ import { useProducts } from '../catalog/api'
 import { ProductCard } from '../../components/ProductCard'
 
 const COLOR_STRIP = [
-  { key: 'natural', tone: '#D8C9B0' },
+  { key: 'sand', tone: '#D8C9B0' },
   { key: 'olive', tone: '#5B6341' },
   { key: 'black', tone: '#1A1A1A' },
   { key: 'rust', tone: '#A0522D' },
@@ -85,24 +85,21 @@ export default function HomePage() {
 
       <section className="muslim-trust-strip" aria-label="معلومات الطلب">
         <div><PackageCheck aria-hidden="true" /><span>ألوان متعددة حسب المنتج</span></div>
-        <div><CircleDot aria-hidden="true" /><span>تسعير واضح حسب الكمية</span></div>
-        <div><ShoppingBag aria-hidden="true" /><span>طلب سهل وواضح</span></div>
-        <div><Check aria-hidden="true" /><span>التأكيد بعد مراجعة الطلب</span></div>
+        <div><CircleDot aria-hidden="true" /><span>السعر واضح لكل قطعة</span></div>
+        <div><ShoppingBag aria-hidden="true" /><span>دفع عند الاستلام</span></div>
+        <div><Check aria-hidden="true" /><span>نتواصل لتأكيد طلبك</span></div>
       </section>
 
       <section className="muslim-arrivals-section">
         <div className="muslim-section-heading">
           <div>
-            <p className="muslim-kicker">كتالوج المتجر الحالي</p>
-            <h2 className="muslim-section-title">Available Products</h2>
+            <p className="muslim-kicker">MUSLIM · HOODIE EDITION</p>
+            <h2 className="muslim-section-title">اختار الهودي المناسب</h2>
           </div>
           <Link to="/catalog" className="muslim-text-link">
             كل المنتجات <ArrowUpLeft aria-hidden="true" />
           </Link>
         </div>
-        <p className="muslim-catalog-note">
-          كتالوج المنتجات لم يُحدّث بعد ليتضمن منتجات MUSLIM؛ التفاصيل والأسعار المعروضة هي بيانات المنتجات الحالية.
-        </p>
         {isPending ? (
           <ProductLoading />
         ) : products.length > 0 ? (

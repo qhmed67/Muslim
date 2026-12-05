@@ -66,6 +66,8 @@ function keyboardFor(code: string, status: OrderStatus): { inline_keyboard: Butt
   })
 
   switch (status) {
+    case 'submitted':
+      return { inline_keyboard: [[button('produce', 'بدء التجهيز'), button('cancel', 'إلغاء الطلب')]] }
     case 'proof_uploaded':
       return {
         inline_keyboard: [
@@ -73,9 +75,9 @@ function keyboardFor(code: string, status: OrderStatus): { inline_keyboard: Butt
         ],
       }
     case 'paid':
-      return { inline_keyboard: [[button('produce', '🛠 بدء التجهيز')]] }
+      return { inline_keyboard: [[button('produce', '🛠 بدء التجهيز'), button('cancel', 'إلغاء الطلب')]] }
     case 'in_production':
-      return { inline_keyboard: [[button('ready', '📦 جاهز')]] }
+      return { inline_keyboard: [[button('ready', '📦 جاهز'), button('cancel', 'إلغاء الطلب')]] }
     case 'ready':
       return { inline_keyboard: [[button('deliver', '🚚 تم التسليم')]] }
     default:
@@ -149,9 +151,9 @@ async function recordAccessAttempt(userId: number): Promise<void> {
 
 function passwordPrompt(): string {
   return [
-    '🔒 <b>Fox Plast — دخول الفريق</b>',
+    '🔒 <b>MUSLIM — دخول الفريق</b>',
     '',
-    'البوت ده خاص بفريق المصنع فقط.',
+    'البوت ده خاص بفريق المتجر فقط.',
     'ابعت كلمة سر الفريق هنا عشان تقدر تستقبل الطلبات وتغيّر حالتها.',
   ].join('\n')
 }
@@ -289,7 +291,7 @@ Deno.serve(async (req) => {
       console.error('[telegram-webhook] TELEGRAM_ACCESS_PASSWORD is not set')
       await callTelegram('sendMessage', {
         chat_id: chatId,
-        text: 'الدخول مقفول مؤقتاً. كلّم صاحب المصنع.',
+        text: 'الدخول مقفول مؤقتاً. كلّم صاحب المتجر.',
       })
       return json({ ok: true })
     }
@@ -327,7 +329,7 @@ Deno.serve(async (req) => {
   }
 
   // o:<order code>:<action> — 19 bytes for the longest action, well under 64.
-  const match = /^o:(FP-[A-Z0-9]{6}):(confirm|reject|back|produce|ready|deliver|reason:[a-z]+)$/.exec(
+  const match = /^o:((?:MS|FP)-[A-Z0-9]{6}):(confirm|reject|back|produce|ready|deliver|cancel|reason:[a-z]+)$/.exec(
     query.data,
   )
   if (!match) {
@@ -362,6 +364,8 @@ Deno.serve(async (req) => {
       ? 'paid'
       : reasonKey
         ? 'awaiting_payment'
+        : action === 'cancel'
+        ? 'cancelled'
         : action === 'produce'
           ? 'in_production'
           : action === 'ready'

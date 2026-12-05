@@ -1,18 +1,19 @@
-export type PriceTier = {
-  minQty: number
-  unitPricePiasters: number
+export type ProductVariant = {
+  size: string
+  color: string
+  stock: number
 }
 
 export type Product = {
   slug: string
   name: string
   description?: string
-  /** Category slug (see Category). */
   category: string
   material: string
-  minQty: number
+  pricePiasters: number
+  sizes: string[]
   colors: string[]
-  tiers: PriceTier[]
+  variants: ProductVariant[]
   sort: number
 }
 
