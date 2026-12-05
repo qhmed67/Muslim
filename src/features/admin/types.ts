@@ -12,10 +12,10 @@ export type OrderStatus =
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   submitted: 'تم الاستلام',
-  quoted: 'تم التسعير',
-  awaiting_payment: 'بانتظار الدفع',
-  proof_uploaded: 'مراجعة الدفع',
-  paid: 'تم تأكيد الدفع',
+  quoted: 'تمت المراجعة',
+  awaiting_payment: 'بانتظار تأكيد الطلب',
+  proof_uploaded: 'مراجعة الطلب',
+  paid: 'تم تأكيد الطلب',
   in_production: 'جاري التجهيز',
   ready: 'جاهز',
   delivered: 'تم التسليم',
@@ -25,28 +25,25 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 
 export type StatusAction = { to: OrderStatus; label: string }
 
-/**
- * Mirrors the state machine in `apply_order_transition` (0002_orders.sql), so the
- * buttons the admin sees are exactly the moves the database will accept.
- */
 export const NEXT_ACTIONS: Partial<Record<OrderStatus, StatusAction[]>> = {
   submitted: [
-    { to: 'quoted', label: 'تم التسعير' },
-    { to: 'awaiting_payment', label: 'في انتظار الدفع' },
+    { to: 'awaiting_payment', label: 'تأكيد الطلب' },
+    { to: 'quoted', label: 'تسعير يدوي' },
     { to: 'cancelled', label: 'إلغاء' },
   ],
   quoted: [
-    { to: 'awaiting_payment', label: 'في انتظار الدفع' },
+    { to: 'awaiting_payment', label: 'بانتظار التأكيد' },
     { to: 'cancelled', label: 'إلغاء' },
   ],
   awaiting_payment: [
-    { to: 'proof_uploaded', label: 'وصل إيصال' },
-    { to: 'expired', label: 'منتهي' },
+    { to: 'in_production', label: 'بدء التجهيز' },
+    { to: 'proof_uploaded', label: 'مراجعة قديمة' },
+    { to: 'expired', label: 'إنهاء الطلب القديم' },
     { to: 'cancelled', label: 'إلغاء' },
   ],
   proof_uploaded: [
-    { to: 'paid', label: 'تأكيد الدفع' },
-    { to: 'awaiting_payment', label: 'طلب إعادة الإيصال' },
+    { to: 'paid', label: 'تأكيد الطلب' },
+    { to: 'awaiting_payment', label: 'إعادة للمراجعة' },
     { to: 'cancelled', label: 'إلغاء' },
   ],
   paid: [
@@ -76,7 +73,7 @@ export const STATUS_STYLES: Record<OrderStatus, string> = {
 export type AdminOrderItem = {
   id: string
   product_name: string
-  variant: { color?: string | null } | null
+  variant: { color?: string | null; size?: string | null } | null
   qty: number
   unit_price_piasters: number
   line_total_piasters: number | null
@@ -108,9 +105,16 @@ export type AdminOrder = {
   phone: string
   governorate: string
   address: string | null
+  city_area: string | null
+  building_apartment: string | null
+  landmark: string | null
   notes: string | null
   subtotal_piasters: number
   deposit_piasters: number
+  delivery_fee_piasters: number
+  delivery_fee_configured: boolean
+  total_piasters: number
+  payment_mode: string
   requires_manual_quote: boolean
   expires_at: string | null
   created_at: string
