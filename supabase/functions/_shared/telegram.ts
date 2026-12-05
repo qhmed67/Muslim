@@ -139,7 +139,7 @@ export async function notifyNewOrder(
     '',
     `المنتجات  <b>${money(order.subtotalPiasters)}</b>`,
     `التوصيل  <b>${order.deliveryFeeConfigured ? money(order.deliveryFeePiasters) : 'يتأكد عبر الهاتف'}</b>`,
-    `الإجمالي عند الاستلام  <b>${money(order.totalPiasters)}</b>`,
+    `${order.deliveryFeeConfigured ? 'الإجمالي عند الاستلام' : 'المبلغ المتوقع قبل التوصيل'}  <b>${money(order.totalPiasters)}</b>`,
     when ? `\n🕒 ${escapeHtml(when)}` : '',
   ].filter((line) => line !== '')
 
