@@ -1,14 +1,6 @@
 export type OrderStatus =
-  | 'submitted'
-  | 'quoted'
-  | 'awaiting_payment'
-  | 'proof_uploaded'
-  | 'paid'
-  | 'in_production'
-  | 'ready'
-  | 'delivered'
-  | 'cancelled'
-  | 'expired'
+  | 'submitted' | 'quoted' | 'awaiting_payment' | 'proof_uploaded' | 'paid'
+  | 'in_production' | 'ready' | 'delivered' | 'cancelled' | 'expired'
 
 export type TicketItem = {
   name: string
@@ -25,4 +17,24 @@ export type CreateOrderResponse = {
   depositPiasters: number
   expiresAt: string | null
   items: TicketItem[]
+}
+
+export type RetailOrderItem = {
+  name: string
+  size: string
+  color: string
+  qty: number
+  unitPricePiasters: number
+  lineTotalPiasters: number
+}
+
+export type RetailOrderResponse = {
+  created: boolean
+  code: string
+  status: OrderStatus
+  subtotalPiasters: number
+  deliveryFeePiasters: number
+  deliveryFeeConfigured: boolean
+  totalPiasters: number
+  items: RetailOrderItem[]
 }
