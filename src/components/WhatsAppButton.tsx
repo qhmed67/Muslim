@@ -16,7 +16,7 @@ export function WhatsAppButton({ variant = 'classic' }: { variant?: 'classic' | 
   const { data } = usePublicConfig()
   const link = whatsappLink(
     data?.whatsappNumber ?? null,
-    'عايز أستفسر عن شنط الدعاية من Fox Plast',
+    'عايز أستفسر عن المنتجات من MUSLIM',
   )
   if (!link) return null
 

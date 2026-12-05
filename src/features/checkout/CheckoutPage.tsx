@@ -113,7 +113,7 @@ export default function CheckoutPage() {
   const depositPiasters = ceilDeposit(subtotalPiasters, depositPercent)
   const helpLink = whatsappLink(
     config?.whatsappNumber ?? null,
-    'محتاج مساعدة في طلب من Fox Plast',
+    'محتاج مساعدة في طلب من MUSLIM',
   )
 
   const ticketItems = items.map((item) => ({

@@ -77,7 +77,7 @@ export function Ticket({
           <div className="flex items-center gap-2">
             <BrandMark size={30} />
             <div>
-              <p className="text-sm font-bold leading-tight">Fox Plast</p>
+              <p className="text-sm font-bold leading-tight">MUSLIM</p>
               <p className="text-[11px] leading-tight text-kraft-700">🎫 تذكرة طلب</p>
             </div>
           </div>

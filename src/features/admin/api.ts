@@ -93,7 +93,7 @@ const STATUS_NEXT_STEP: Record<OrderStatus, string> = {
   paid: 'تم تأكيد الدفع بنجاح. طلبك داخل قائمة التجهيز.',
   in_production: 'طلبك بيتجهّز حالياً، وهنبلغك أول ما يخلص.',
   ready: 'طلبك جاهز للاستلام أو الشحن. كلّمنا عشان ننسّق التسليم.',
-  delivered: 'تم تسليم الطلب. شكراً لتعاملك مع Fox Plast.',
+  delivered: 'تم تسليم الطلب. شكراً لتعاملك مع MUSLIM.',
   cancelled: 'تم إلغاء الطلب. لو البناء ده مش مقصود، كلّمنا فوراً.',
   expired: 'انتهت مدة حجز الطلب. ابعتلنا عشان نعمل طلب جديد.',
 }
@@ -114,7 +114,7 @@ export function orderStatusMessage(
   return [
     `أهلاً ${order.customer_name}،`,
     '',
-    `بخصوص طلبك *${order.code}* من Fox Plast:`,
+    `بخصوص طلبك *${order.code}* من MUSLIM:`,
     `الحالة الحالية: *${STATUS_LABELS[status]}*`,
     STATUS_NEXT_STEP[status],
     '',
@@ -123,7 +123,7 @@ export function orderStatusMessage(
     `العربون: ${money(order.deposit_piasters)}`,
     '',
     'لو عندك أي استفسار، رد على الرسالة دي وهنساعدك.',
-    '— Fox Plast',
+    '— MUSLIM',
   ]
     .join('\n')
     .trim()

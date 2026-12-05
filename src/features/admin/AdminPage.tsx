@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrandMark } from '../../components/BrandLogo'
+import { BrandLogo, BrandMark } from '../../components/BrandLogo'
 import { supabase } from '../../lib/supabase'
 import {
   adminEmailFor,
@@ -78,14 +78,8 @@ function LoginScreen({
         onSubmit={submit}
         className="w-full max-w-sm border border-sand bg-white p-6 shadow-[0_1px_0_rgba(13,13,11,0.04)] sm:p-8"
       >
-        <div className="mb-8 flex items-center justify-center gap-2">
-          <BrandMark size={38} />
-          <span
-            className="text-xl font-bold leading-none"
-            style={{ fontFamily: 'Readex Pro, sans-serif' }}
-          >
-            Fox Plast
-          </span>
+        <div className="mb-8 flex items-center justify-center">
+          <BrandLogo />
         </div>
 
         <h1 className="text-center text-lg font-bold">لوحة الإدارة</h1>
@@ -218,7 +212,7 @@ function OrderDetail({
   const actions = NEXT_ACTIONS[order.status] ?? []
   const wa = whatsappUrl(
     order.phone,
-    `مرحباً ${order.customer_name}، بخصوص طلبك ${order.code} من Fox Plast — عايزين نأكد الدفع والعنوان.`,
+    `مرحباً ${order.customer_name}، بخصوص طلبك ${order.code} من MUSLIM — عايزين نأكد الدفع والعنوان.`,
   )
   const statusWa = whatsappUrl(order.phone, orderStatusMessage(order))
 
@@ -602,7 +596,7 @@ export default function AdminPage() {
         <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4">
           <BrandMark size={28} tone="paper" />
           <div className="leading-tight">
-            <p className="text-sm font-semibold">Fox Plast</p>
+            <p className="text-sm font-semibold">MUSLIM</p>
             <p className="text-[10px] uppercase tracking-[0.2em] text-bone/50">الإدارة</p>
           </div>
           <span className="ms-auto hidden text-xs text-bone/60 sm:inline">{session.name}</span>
