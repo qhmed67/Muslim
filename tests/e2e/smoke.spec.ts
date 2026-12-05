@@ -28,6 +28,19 @@ test('MUSLIM home renders the campaign and responsive navigation', async ({ page
   await page.screenshot({ path: 'tests/e2e/smoke-home.png', fullPage: true })
 })
 
+test('hero content aligns in the left image whitespace on desktop and tablet', async ({ page }) => {
+  for (const width of [1280, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const content = await page.locator('.muslim-hero-content').boundingBox()
+    const heading = await page.getByRole('heading', { name: /Modest Comfort/ }).boundingBox()
+    expect(content).not.toBeNull()
+    expect(heading).not.toBeNull()
+    expect(content!.x).toBeLessThan(width * 0.25)
+    expect(heading!.x).toBeCloseTo(content!.x, 0)
+  }
+})
+
 test('catalog, product, basket and checkout have no horizontal overflow', async ({ page }) => {
   await stubSupabaseCatalog(page)
   await page.addInitScript(() => localStorage.setItem('muslim:basket:v2', JSON.stringify([{
