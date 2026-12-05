@@ -5,136 +5,75 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Money } from '../../components/Money'
 import { copy } from '../../lib/copy'
-import { ceilDeposit } from '../../lib/money'
+import { trackLead, trackPurchase } from '../../lib/meta'
 import { normalizePhone } from '../../lib/phone'
-import { trackLead } from '../../lib/meta'
 import { getUtm } from '../../lib/utm'
 import { supabase } from '../../lib/supabase'
+import { usePublicConfig } from '../config/api'
 import { useBasket } from '../basket/context'
-import { basketKey, itemSubtotal, tierFor } from '../basket/types'
+import { basketKey, itemSubtotal } from '../basket/types'
 import { colorLabel } from '../catalog/colors'
-import { usePublicConfig, whatsappLink } from '../config/api'
-import { Ticket } from '../orders/Ticket'
-import type { CreateOrderResponse } from '../orders/types'
+import type { RetailOrderResponse } from '../orders/types'
 import { GOVERNORATES } from './governorates'
+import { deliveryFeeFor } from './fees'
+import { PAYMENT_MODE } from './payment'
 import { TurnstileWidget } from './TurnstileWidget'
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, 'اكتب اسمك بالكامل').max(80, 'الاسم طويل'),
-  phone: z
-    .string()
-    .trim()
-    .refine((value) => normalizePhone(value) !== null, 'اكتب رقم موبايل مصري صحيح'),
+  phone: z.string().trim().refine((value) => normalizePhone(value) !== null, 'اكتب رقم موبايل مصري صحيح'),
   governorate: z.string().min(1, 'اختار المحافظة'),
-  address: z
-    .string()
-    .trim()
-    .min(5, 'اكتب العنوان بالتفصيل: الشارع ورقم المبنى')
-    .max(300, 'العنوان طويل'),
-  notes: z.string().trim().max(500, 'الملاحظات طويلة').optional(),
+  city_area: z.string().trim().min(1, 'اكتب المدينة أو المنطقة').max(100),
+  street_address: z.string().trim().min(1, 'اكتب اسم الشارع').max(240),
+  building_apartment: z.string().trim().min(1, 'اكتب رقم المبنى أو الشقة').max(100),
+  landmark: z.string().trim().max(200).optional(),
+  notes: z.string().trim().max(500).optional(),
   website: z.string().max(0).optional(),
 })
-
 type ContactValues = z.infer<typeof contactSchema>
-
-type Contact = {
-  name: string
-  phone: string
-  governorate: string
-  address: string
-  notes?: string
-}
-
-const STEPS = ['المنتجات', 'بياناتك', 'المراجعة'] as const
+type Contact = Omit<ContactValues, 'website'> & { phone: string }
+const STEPS = ['المنتجات', 'بيانات التوصيل', 'المراجعة'] as const
 
 function StepIndicator({ step }: { step: number }) {
-  return (
-    <ol className="mb-8 flex items-center gap-2 text-xs" aria-label="خطوات الطلب">
-      {STEPS.map((label, index) => {
-        const number = index + 1
-        const active = step === number
-        const done = step > number
-        return (
-          <li key={label} className="flex flex-1 items-center gap-2">
-            <span
-              aria-current={active ? 'step' : undefined}
-              className={`grid h-8 w-8 shrink-0 place-items-center border text-[11px] font-semibold transition-colors ${
-                active
-                  ? 'border-coal bg-coal text-bone'
-                  : done
-                    ? 'border-clay bg-clay text-white'
-                    : 'border-sand bg-white text-coal/45'
-              }`}
-            >
-              {done ? '✓' : number}
-            </span>
-            <span
-              className={
-                active
-                  ? 'font-semibold text-coal'
-                  : done
-                    ? 'text-coal/70'
-                    : 'text-coal/40'
-              }
-            >
-              {label}
-            </span>
-            {index < STEPS.length - 1 && (
-              <span className={`h-px flex-1 ${done ? 'bg-clay/40' : 'bg-sand'}`} />
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
+  return <ol className="mb-8 flex items-center gap-2 text-xs" aria-label="خطوات الطلب">{STEPS.map((label, index) => { const n = index + 1; return <li key={label} className="flex flex-1 items-center gap-2"><span aria-current={step === n ? 'step' : undefined} className={`grid h-8 w-8 shrink-0 place-items-center border text-[11px] font-semibold ${step === n ? 'border-coal bg-coal text-bone' : step > n ? 'border-clay bg-clay text-white' : 'border-sand bg-white text-coal/45'}`}>{step > n ? '✓' : n}</span><span className={step === n ? 'font-semibold' : 'text-coal/50'}>{label}</span>{index < STEPS.length - 1 && <span className="h-px flex-1 bg-sand" />}</li> })}</ol>
+}
+
+function OrderConfirmation({ order, address }: { order: RetailOrderResponse; address: Contact }) {
+  return <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
+    <header className="mb-7 border-b border-sand pb-5"><p className="text-xs text-kraft-700">MUSLIM · تأكيد الطلب</p><h1 className="mt-3 text-3xl font-semibold">تم استلام طلبك</h1><p className="mt-2 text-sm text-coal/60">رقم الطلب <bdi dir="ltr" className="font-mono">{order.code}</bdi></p></header>
+    <div className="space-y-3">{order.items.map((item, index) => <div key={`${item.name}-${item.size}-${item.color}-${index}`} className="flex justify-between gap-4 border border-sand bg-white p-4"><div><h2 className="font-semibold">{item.name}</h2><p className="mt-1 text-xs text-coal/60">مقاس {item.size} · {colorLabel(item.color)} · الكمية {item.qty}</p></div><strong className="shrink-0"><Money piasters={item.lineTotalPiasters} /></strong></div>)}</div>
+    <div className="mt-5 border border-sand bg-white p-5"><h2 className="font-semibold">عنوان التوصيل</h2><p className="mt-2 text-sm leading-7">{address.name} · {address.phone}<br />{address.governorate}، {address.city_area}، {address.street_address}، {address.building_apartment}{address.landmark ? `، ${address.landmark}` : ''}</p></div>
+    <div className="mt-5 border border-coal bg-coal p-5 text-bone"><p className="text-sm">المبلغ عند الاستلام</p><p className="mt-2 text-2xl font-semibold"><Money piasters={order.totalPiasters} /></p><p className="mt-2 text-xs text-bone/70">{order.deliveryFeeConfigured ? 'رسوم التوصيل ضمن الإجمالي.' : 'رسوم التوصيل غير مضمنة؛ هنتأكد منها معاك بالمكالمة.'}</p></div>
+    <p className="mt-5 text-sm leading-7">هنكلمك على الموبايل لتأكيد الطلب والتوصيل.</p>
+    <Link to="/catalog" className="mt-6 inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone">العودة للمتجر</Link>
+  </section>
 }
 
 export default function CheckoutPage() {
   const { items, subtotalPiasters, setQty, remove, clear } = useBasket()
-  const { data: config } = usePublicConfig()
+  const publicConfig = usePublicConfig()
   const [step, setStep] = useState(1)
   const [contact, setContact] = useState<Contact | null>(null)
-  const [order, setOrder] = useState<CreateOrderResponse | null>(null)
+  const [order, setOrder] = useState<RetailOrderResponse | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [turnstileKey, setTurnstileKey] = useState(0)
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
-  // One key per order attempt: retries after a timeout must return the same order,
-  // not create a second one (docs/02 §2.3).
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null)
+  const configuredFee = contact ? deliveryFeeFor(contact.governorate, publicConfig.data?.deliveryFeesEgp ?? {}) : null
+  const fee = configuredFee ?? 0
+  const totalPiasters = subtotalPiasters + fee
 
-  const form = useForm<ContactValues>({
-    resolver: zodResolver(contactSchema),
-    defaultValues: { name: '', phone: '', governorate: '', address: '', notes: '', website: '' },
-  })
-
-  const depositPercent = config?.depositPercent ?? 30
-  const depositPiasters = ceilDeposit(subtotalPiasters, depositPercent)
-  const helpLink = whatsappLink(
-    config?.whatsappNumber ?? null,
-    'محتاج مساعدة في طلب من MUSLIM',
-  )
-
-  const ticketItems = items.map((item) => ({
-    name: item.name,
-    color: item.color ?? null,
-    qty: item.qty,
-    unitPricePiasters: tierFor(item)?.unitPricePiasters ?? 0,
-  }))
+  const paymentMode = PAYMENT_MODE
+  const form = useForm<ContactValues>({ resolver: zodResolver(contactSchema), defaultValues: { name: '', phone: '', governorate: '', city_area: '', street_address: '', building_apartment: '', landmark: '', notes: '', website: '' } })
 
   function onContact(values: ContactValues) {
     const phone = normalizePhone(values.phone)
     if (!phone) return
-    // A fresh review step is a fresh attempt: a new key.
     setIdempotencyKey(crypto.randomUUID())
-    setContact({
-      name: values.name.trim(),
-      phone,
-      governorate: values.governorate,
-      address: values.address.trim(),
-      notes: values.notes?.trim() || undefined,
-    })
+    const { website: _website, ...customer } = values
+    setContact({ ...customer, phone })
     setStep(3)
   }
 
@@ -148,363 +87,38 @@ export default function CheckoutPage() {
         body: {
           idempotency_key: idempotencyKey,
           customer: contact,
-          items: items.map((item) => ({
-            slug: item.slug,
-            color: item.color,
-            qty: item.qty,
-          })),
+          items: items.map(({ slug, size, color, qty }) => ({ slug, size, color, qty })),
           turnstile_token: turnstileToken,
           utm: getUtm(),
         },
       })
-      if (error) throw error
+      if (error) {
+        const context = error.context as Response | undefined
+        const response = context ? await context.clone().json().catch(() => null) as { message?: string; error?: string } | null : null
+        throw new Error(response?.message ?? (response?.error === 'server_error' ? copy.error : error.message))
+      }
       if (!data || typeof data.code !== 'string') throw new Error('bad-response')
-      setOrder(data as CreateOrderResponse)
+      const confirmed = data as RetailOrderResponse
+      setOrder(confirmed)
       trackLead()
+      trackPurchase(confirmed.totalPiasters / 100, confirmed.items.reduce((sum, item) => sum + item.qty, 0), confirmed.code)
       setIdempotencyKey(null)
       clear()
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : String(error))
-      // Turnstile tokens are single-use; remount the widget for the retry.
-      if (turnstileSiteKey) {
-        setTurnstileToken(null)
-        setTurnstileKey((value) => value + 1)
-      }
-    } finally {
-      setSubmitting(false)
-    }
+      if (turnstileSiteKey) { setTurnstileToken(null); setTurnstileKey((value) => value + 1) }
+    } finally { setSubmitting(false) }
   }
 
-  if (order) {
-    return (
-      <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
-        <header className="mb-7 border-b border-sand pb-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-clay">
-            Order received
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-            تم استلام طلبك
-          </h1>
-          <p className="mt-2 text-sm text-coal/55">{copy.waiting}</p>
-        </header>
-        <Ticket
-          code={order.code}
-          items={order.items}
-          subtotalPiasters={order.subtotalPiasters}
-          depositPiasters={order.depositPiasters}
-          paymentMethods={config?.paymentMethods ?? []}
-          status={order.status}
-          expiresAt={order.expiresAt}
-          businessHours={config?.businessHours}
-          helpUrl={helpLink}
-        />
-        <p className="mx-auto mt-5 max-w-[360px] text-center text-xs leading-6 text-coal/45">
-          احفظ رقم الطلب. التتبع وصورة التحويل في الخطوة الجاية.
-        </p>
-      </section>
-    )
-  }
+  if (order && contact) return <OrderConfirmation order={order} address={contact} />
+  if (items.length === 0) return <section className="mx-auto max-w-[1200px] px-4 py-16"><h1 className="text-3xl font-semibold">بيانات الطلب</h1><p className="mt-5 text-sm text-coal/60">السلة فاضية. اختار هودي الأول.</p><Link to="/catalog" className="mt-6 inline-flex min-h-12 items-center bg-coal px-7 text-sm text-bone">تسوّق الهوديز</Link></section>
 
-  if (items.length === 0) {
-    return (
-      <section className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:py-16">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-clay">
-          Checkout
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">بيانات الطلب</h1>
-        <div className="mt-8 border border-sand bg-white p-8 sm:p-12">
-          <p className="text-sm text-coal/55">السلة فاضية. اختار منتج الأول.</p>
-          <Link
-            to="/catalog"
-            className="mt-6 inline-flex min-h-12 items-center bg-coal px-7 text-xs font-semibold uppercase tracking-[0.14em] text-bone transition-colors hover:bg-black"
-          >
-            {copy.nav.catalog}
-          </Link>
-        </div>
-      </section>
-    )
-  }
+  const field = (name: keyof Omit<ContactValues, 'website'>, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div key={name}><label htmlFor={name} className="mb-1 block text-sm font-semibold">{label}</label><input id={name} {...form.register(name)} {...props} className="h-12 w-full border border-sand bg-white px-3 text-sm outline-none focus:border-coal" aria-invalid={Boolean(form.formState.errors[name])}/>{form.formState.errors[name] && <p role="alert" className="mt-1 text-xs text-clay">{form.formState.errors[name]?.message}</p>}</div>
 
-  return (
-    <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
-      <header className="mb-7">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-clay">
-          Checkout
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">بيانات الطلب</h1>
-        <p className="mt-2 text-xs text-coal/50">{copy.waiting}</p>
-      </header>
-      <StepIndicator step={step} />
-
-      {step === 1 && (
-        <div>
-          <ul className="space-y-3">
-            {items.map((item) => {
-              const key = basketKey(item)
-              return (
-                <li
-                  key={key}
-                  className="border border-sand bg-white p-5 transition-colors hover:border-coal/25 sm:p-6"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-semibold">{item.name}</h2>
-                      <p className="mt-1 text-xs text-coal/50">
-                        {item.color ? `اللون: ${colorLabel(item.color)}` : 'لون واحد'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => remove(key)}
-                      className="text-xs font-medium text-clay underline-offset-4 transition-opacity hover:underline"
-                    >
-                      حذف
-                    </button>
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-sand/70 pt-4">
-                    <div className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => setQty(key, item.qty - 1)}
-                        aria-label="تقليل الكمية"
-                        className="grid h-11 w-11 place-items-center border border-sand bg-bone/40 text-lg transition-colors hover:border-coal active:scale-95"
-                      >
-                        −
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={item.minQty}
-                        value={item.qty}
-                        onChange={(e) => setQty(key, Number(e.target.value))}
-                        aria-label={`كمية ${item.name}`}
-                        className="h-11 w-24 border-y border-sand bg-white text-center font-mono text-sm outline-none focus:border-coal"
-                        dir="ltr"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setQty(key, item.qty + 1)}
-                        aria-label="زيادة الكمية"
-                        className="grid h-11 w-11 place-items-center border border-sand bg-bone/40 text-lg transition-colors hover:border-coal active:scale-95"
-                      >
-                        +
-                      </button>
-                    </div>
-                    <span className="text-lg font-semibold">
-                      <Money piasters={itemSubtotal(item)} />
-                    </span>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="mt-5 flex items-center justify-between border border-sand bg-white px-5 py-4">
-            <span className="text-sm text-coal/55">الإجمالي التقديري</span>
-            <span className="text-xl font-bold">
-              <Money piasters={subtotalPiasters} />
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setStep(2)}
-            className="mt-4 min-h-12 w-full bg-coal px-4 text-xs font-semibold uppercase tracking-[0.14em] text-bone transition-colors hover:bg-black active:scale-[0.99]"
-          >
-            التالي
-          </button>
-        </div>
-      )}
-
-      {step === 2 && (
-        <form onSubmit={form.handleSubmit(onContact)} noValidate>
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="name" className="mb-1 block text-sm font-semibold">
-                الاسم
-              </label>
-              <input
-                id="name"
-                {...form.register('name')}
-                autoComplete="name"
-                className="h-12 w-full border border-sand bg-white px-3 text-sm outline-none transition-colors focus:border-coal"
-                aria-invalid={Boolean(form.formState.errors.name)}
-                aria-describedby={form.formState.errors.name ? 'name-error' : undefined}
-              />
-              {form.formState.errors.name && (
-                <p id="name-error" role="alert" className="mt-1 text-xs font-medium text-clay">
-                  {form.formState.errors.name.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="phone" className="mb-1 block text-sm font-semibold">
-                الموبايل
-              </label>
-              <input
-                id="phone"
-                {...form.register('phone')}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="01xxxxxxxxx"
-                dir="ltr"
-                className="h-12 w-full border border-sand bg-white px-3 text-start font-mono text-sm outline-none transition-colors focus:border-coal"
-                aria-invalid={Boolean(form.formState.errors.phone)}
-                aria-describedby={form.formState.errors.phone ? 'phone-error' : undefined}
-              />
-              {form.formState.errors.phone && (
-                <p id="phone-error" role="alert" className="mt-1 text-xs font-medium text-clay">
-                  {form.formState.errors.phone.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="governorate" className="mb-1 block text-sm font-semibold">
-                المحافظة
-              </label>
-              <select
-                id="governorate"
-                {...form.register('governorate')}
-                className="h-12 w-full border border-sand bg-white px-3 text-sm outline-none transition-colors focus:border-coal"
-                aria-invalid={Boolean(form.formState.errors.governorate)}
-              >
-                <option value="">اختار المحافظة</option>
-                {GOVERNORATES.map((governorate) => (
-                  <option key={governorate} value={governorate}>
-                    {governorate}
-                  </option>
-                ))}
-              </select>
-              {form.formState.errors.governorate && (
-                <p role="alert" className="mt-1 text-xs font-medium text-clay">
-                  {form.formState.errors.governorate.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="address" className="mb-1 block text-sm font-semibold">
-                العنوان{' '}
-                <span className="text-xs font-normal text-coal/45">
-                  (الشارع، رقم المبنى، علامة مميزة)
-                </span>
-              </label>
-              <input
-                id="address"
-                {...form.register('address')}
-                autoComplete="street-address"
-                required
-                className="h-12 w-full border border-sand bg-white px-3 text-sm outline-none transition-colors focus:border-coal"
-              />
-              {form.formState.errors.address && (
-                <p role="alert" className="mt-1 text-xs font-medium text-clay">
-                  {form.formState.errors.address.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="notes" className="mb-1 block text-sm font-semibold">
-                ملاحظات <span className="text-coal/45">(اختياري)</span>
-              </label>
-              <textarea
-                id="notes"
-                {...form.register('notes')}
-                rows={3}
-                className="w-full border border-sand bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-coal"
-              />
-            </div>
-
-            {/* Honeypot: hidden from people, tempting to bots. */}
-            <div className="hidden" aria-hidden="true">
-              <label htmlFor="website">Website</label>
-              <input id="website" tabIndex={-1} autoComplete="off" {...form.register('website')} />
-            </div>
-          </div>
-
-          <div className="mt-7 flex gap-3">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="min-h-12 border border-sand bg-white px-5 text-xs font-semibold uppercase tracking-[0.14em] text-coal/70 transition-colors hover:border-coal hover:text-coal active:scale-[0.99]"
-            >
-              رجوع
-            </button>
-            <button
-              type="submit"
-              className="min-h-12 flex-1 bg-coal px-5 text-xs font-semibold uppercase tracking-[0.14em] text-bone transition-colors hover:bg-black active:scale-[0.99]"
-            >
-              التالي
-            </button>
-          </div>
-        </form>
-      )}
-
-      {step === 3 && contact && (
-        <div>
-          <div className="border border-sand bg-white p-5 text-sm">
-            <p className="font-semibold">{contact.name}</p>
-            <p className="mt-1 font-mono text-xs text-coal/70 [unicode-bidi:isolate]" dir="ltr">
-              {contact.phone}
-            </p>
-            <p className="mt-1 text-coal/55">
-              {contact.governorate}
-              {contact.address ? ` — ${contact.address}` : ''}
-            </p>
-            {contact.notes && <p className="mt-2 border-s-2 border-clay/60 bg-bone/60 px-3 py-2 text-coal/70">{contact.notes}</p>}
-          </div>
-
-          <div className="my-6">
-            <Ticket
-              code={null}
-              items={ticketItems}
-              subtotalPiasters={subtotalPiasters}
-              depositPiasters={depositPiasters}
-              paymentMethods={config?.paymentMethods ?? []}
-              businessHours={config?.businessHours}
-              helpUrl={helpLink}
-              preview
-            />
-          </div>
-
-          {submitError && (
-            <div className="mb-4 border border-clay/40 bg-white p-4 text-sm" role="alert">
-              <p>{copy.error}</p>
-              {helpLink && (
-                <a
-                  href={helpLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 inline-block text-clay underline underline-offset-4"
-                >
-                  كلمنا واتساب
-                </a>
-              )}
-            </div>
-          )}
-
-          <TurnstileWidget key={turnstileKey} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
-
-          <div className="mt-2 flex gap-3">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="min-h-12 border border-sand bg-white px-5 text-xs font-semibold uppercase tracking-[0.14em] text-coal/70 transition-colors hover:border-coal hover:text-coal active:scale-[0.99]"
-            >
-              رجوع
-            </button>
-            <button
-              type="button"
-              onClick={() => void submitOrder()}
-              disabled={submitting || (Boolean(turnstileSiteKey) && !turnstileToken)}
-              className="min-h-12 flex-1 bg-coal px-5 text-xs font-semibold uppercase tracking-[0.14em] text-bone transition-colors hover:bg-black active:scale-[0.99] disabled:opacity-50"
-            >
-              {submitting ? 'بنرسل…' : 'أكد الطلب'}
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
-  )
+  return <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
+    <header className="mb-7"><p className="text-xs text-kraft-700">MUSLIM · دفع نقدي عند الاستلام</p><h1 className="mt-3 text-3xl font-semibold">إتمام الطلب</h1></header><StepIndicator step={step}/>
+    {step === 1 && <div><ul className="space-y-3">{items.map((item) => { const key = basketKey(item); return <li key={key} className="border border-sand bg-white p-5"><div className="flex justify-between gap-3"><div><h2 className="font-semibold">{item.name}</h2><p className="mt-1 text-xs text-coal/60">مقاس {item.size} · {colorLabel(item.color)}</p></div><button type="button" onClick={() => remove(key)} className="text-xs underline">حذف</button></div><div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-sand pt-4"><div className="flex items-center"><button type="button" onClick={() => setQty(key, item.qty - 1)} aria-label="تقليل الكمية" className="h-11 w-11 border border-sand">−</button><input aria-label={`كمية ${item.name} ${item.size}`} type="number" min={1} max={Math.min(10, item.stock)} value={item.qty} onChange={(event) => setQty(key, Number(event.target.value))} className="h-11 w-20 border-y border-sand text-center font-mono" dir="ltr"/><button type="button" onClick={() => setQty(key, item.qty + 1)} aria-label="زيادة الكمية" className="h-11 w-11 border border-sand">+</button></div><strong><Money piasters={itemSubtotal(item)}/></strong></div></li> })}</ul><div className="mt-5 flex justify-between border border-sand bg-white px-5 py-4"><span>المنتجات</span><strong><Money piasters={subtotalPiasters}/></strong></div><p className="mt-2 text-xs text-coal/60">رسوم التوصيل تتأكد عبر الهاتف، وليست ضمن الإجمالي.</p><button type="button" onClick={() => setStep(2)} className="mt-4 min-h-12 w-full bg-coal text-sm text-bone">التالي</button></div>}
+    {step === 2 && <form onSubmit={form.handleSubmit(onContact)} noValidate className="space-y-4">{field('name','الاسم بالكامل',{autoComplete:'name'})}{field('phone','رقم الموبايل',{type:'tel',inputMode:'tel',autoComplete:'tel',placeholder:'+20 10xxxxxxxx',dir:'ltr'})}<div><label htmlFor="governorate" className="mb-1 block text-sm font-semibold">المحافظة</label><select id="governorate" {...form.register('governorate')} className="h-12 w-full border border-sand bg-white px-3"><option value="">اختار المحافظة</option>{GOVERNORATES.map((governorate) => <option key={governorate}>{governorate}</option>)}</select>{form.formState.errors.governorate && <p role="alert" className="text-xs text-clay">اختار المحافظة</p>}</div>{field('city_area','المدينة أو المنطقة',{autoComplete:'address-level2'})}{field('street_address','اسم الشارع',{autoComplete:'address-line1'})}{field('building_apartment','رقم المبنى والشقة',{autoComplete:'address-line2'})}{field('landmark','علامة مميزة (اختياري)')}<div><label htmlFor="notes" className="mb-1 block text-sm font-semibold">ملاحظات (اختياري)</label><textarea id="notes" {...form.register('notes')} rows={3} className="w-full border border-sand bg-white px-3 py-2"/></div><div className="hidden" aria-hidden="true"><label htmlFor="website">Website</label><input id="website" tabIndex={-1} autoComplete="off" {...form.register('website')}/></div><div className="flex gap-3"><button type="button" onClick={() => setStep(1)} className="min-h-12 border border-sand px-5">رجوع</button><button type="submit" className="min-h-12 flex-1 bg-coal text-bone">التالي</button></div></form>}
+    {step === 3 && contact && <div><div className="border border-sand bg-white p-5 text-sm"><p className="font-semibold">{contact.name}</p><p dir="ltr" className="mt-1 text-start font-mono text-xs">{contact.phone}</p><p className="mt-2 leading-7">{contact.governorate}، {contact.city_area}، {contact.street_address}، {contact.building_apartment}{contact.landmark ? `، ${contact.landmark}` : ''}</p></div><div className="my-5 space-y-2">{items.map((item) => <div key={basketKey(item)} className="flex justify-between gap-4 border border-sand bg-white p-4"><div>{item.name}<p className="text-xs text-coal/60">{item.size} · {colorLabel(item.color)} · {item.qty} قطعة</p></div><Money piasters={itemSubtotal(item)}/></div>)}</div><div className="border border-sand bg-white p-5"><p className="flex justify-between"><span>المنتجات</span><Money piasters={subtotalPiasters}/></p><p className="mt-3 flex justify-between text-sm"><span>التوصيل</span><span>{configuredFee === null ? 'رسوم التوصيل تتأكد عبر الهاتف' : <Money piasters={fee}/>}</span></p><p className="mt-4 flex justify-between border-t border-sand pt-4 text-lg font-semibold"><span>المبلغ المتوقع عند الاستلام</span><Money piasters={totalPiasters}/></p><p className="mt-2 text-xs text-coal/60">{configuredFee === null ? 'الإجمالي لا يشمل رسوم التوصيل؛ سيتم تأكيدها بالمكالمة.' : 'الإجمالي يشمل رسوم التوصيل.'}</p></div>{submitError && <div role="alert" className="mt-4 border border-clay/40 bg-white p-4 text-sm">{submitError === 'backend-not-configured' ? copy.error : submitError}</div>}<TurnstileWidget key={turnstileKey} siteKey={turnstileSiteKey} onToken={setTurnstileToken}/><div className="mt-3 flex gap-3"><button type="button" onClick={() => setStep(2)} className="min-h-12 border border-sand px-5">رجوع</button><button type="button" onClick={() => void submitOrder()} disabled={submitting || (Boolean(turnstileSiteKey) && !turnstileToken)} className="min-h-12 flex-1 bg-coal text-sm font-semibold text-bone disabled:opacity-50">{submitting ? 'بنرسل…' : paymentMode === 'cod' ? 'أكد طلب الدفع عند الاستلام' : 'أكد الطلب'}</button></div></div>}
+  </section>
 }
