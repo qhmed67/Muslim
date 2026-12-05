@@ -1,217 +1,155 @@
-# Fox Plast — Design System
+# MUSLIM — Design System
 
 > Owner of: visual tokens, type, components, imagery, voice.
-> Not the owner of: motion implementation choices (see `AGENTS.md`), screen-by-screen
-> motion mapping (`docs/03-ui-motion-plan.md`), data/flows (`docs/01`, `docs/02`).
+> Not the owner of: motion implementation choices (see `AGENTS.md`), data/flows, checkout
+> or order contracts. The existing order ticket is frozen by `STABLE.md`.
 
 ## 1. Overview
 
-Fox Plast makes bags that carry other people's brands. The site should feel like the
-product: sturdy, honest, tactile, a little playful. We avoid the "AI template" look
-(purple gradients, glass cards, three-icon feature grids) and instead lean on three
-motifs taken from the factory floor and the checkout counter:
+MUSLIM is a premium-inspired modest-wear storefront with the requested hoodie brand
+direction and the tagline “Peace, Comfort, Style.” The site should feel considered,
+warm, editorial and tactile—not like a generic template. The supplied logo sets a
+restrained orange accent; cream, sand and olive carry most surfaces.
 
-1. **Stitched seam** — dashed inset borders (`1.5px dashed kraft-400`, 6px inset) on
-   key containers. Reads as bag stitching.
-2. **Die-cut handle slot** — the rounded slot cut into a non-woven bag. Used as the
-   notch in product cards, the hero shape, and the loading shape.
-3. **Receipt tape** — perforated edges, monospace digits, dotted leaders. Used for
-   the order/payment ticket and the order summary. The ticket is the signature
-   moment of the site.
+Visual motifs:
 
-Overall tone: warm and confident, not corporate. Navy carries authority, orange
-carries energy and is rationed (one orange element per viewport as a rule of thumb).
+1. **Soft fabric** — warm cream canvas, tonal product surfaces, simple circles for
+   swatches, and broad quiet spacing.
+2. **Editorial image** — the supplied hoodie lifestyle image anchors the home hero;
+   no extra product claims are inferred from it.
+3. **Order receipt** — the existing ticket remains the transactional moment. Its visual
+   treatment is frozen; do not change `Ticket.tsx` or `ticket.css` styling.
 
-Direction input from the owner: **morph UI/UX style** — elements transform into one
-another rather than cutting between views (card → dialog, summary → ticket, pill →
-panel). See `docs/03-ui-motion-plan.md`.
+Tone: warm and confident, not corporate. Keep orange restrained and use dark ink for
+primary actions. Preserve Arabic-first RTL and the existing order flow. The visual
+rebrand does not replace the legacy catalog: actual product names, colors, price tiers,
+minimum quantities, checkout and admin data remain source-of-truth until updated
+catalog records are supplied.
 
 ## 2. Colors
 
-| Role | Token | Notes |
-| --- | --- | --- |
-| Page background | `kraft-50` | with optional grain (see §6) |
-| Surface / card | `kraft-100` | |
-| Border / divider | `kraft-200` | stitch lines use `kraft-400` |
-| Text | `ink-900` | secondary text `kraft-700` (check contrast on `kraft-100`) |
-| Brand / dark section | `navy-700` / `navy-800` | white text on navy |
-| Accent fill | `orange-500` | **text on orange is always `ink-900`** (≈7:1) |
-| Accent as text | `orange-600` | large display text only (≈3.2:1 on kraft-50 — fails for body) |
-| Success | `green-600` | confirmed, PAID stamp |
-| Danger | `red-600` | rejected, error |
-| Focus ring | `navy-500` 2px + 2px offset | visible on every interactive element |
+| Role | Token | Value | Notes |
+| --- | --- | --- | --- |
+| Page background | `bone` | `#EFE8DC` | warm cream |
+| Surface / card | `surface` | `#F8F4EC` | cream-white |
+| Border / divider | `sand` | `#D8C9B0` | quiet separators |
+| Text | `coal` | `#1A1A1A` | secondary `#514B3D` |
+| Brand / dark section | `olive` | `#5B6341` | restrained, selected use |
+| Accent fill | `brand-orange` | `#FB5B03` | use near-black text |
+| Accent / earth | `rust` | `#A0522D` | decorative only; check contrast |
+| Success | `green-600` | `#426342` | order statuses |
+| Danger | `red-600` | `#A52D24` | errors |
+| Focus ring | `brand-orange` | 2px + 3px offset | visible on every interactive element |
 
-Product color swatches (from the poster: green, blue, gray, red) are **product data**,
-not UI colors — render them only inside swatch components.
+Product color swatches are **product data**, not UI colors—render them only inside
+swatch components. Home discovery colors are illustrative links only, not catalog filters.
 
-The teal→green→orange gradient behind the second logo is a social-avatar background.
-Do not use it as a site background.
+### Theme variable mapping
 
-### Theme variable mapping (needed by morph-ui)
-
-Define in `src/styles/theme.css`, after `@import "tailwindcss"`:
+Defined in `src/styles/theme.css`:
 
 | shadcn variable | Token |
 | --- | --- |
-| `--background` | `kraft-50` |
-| `--foreground` | `ink-900` |
-| `--card` / `--popover` | `kraft-100` |
-| `--card-foreground` | `ink-900` |
-| `--primary` / `--primary-foreground` | `orange-500` / `ink-900` |
-| `--secondary` / `--secondary-foreground` | `navy-700` / white |
-| `--muted` / `--muted-foreground` | `kraft-200` / `kraft-700` |
-| `--accent` | `orange-100` |
-| `--destructive` | `red-600` |
-| `--border` / `--input` | `kraft-200` |
-| `--ring` | `navy-500` |
-| `--radius` | `10px` |
+| `--background` | `bone` |
+| `--foreground` | `coal` |
+| `--card` / `--popover` | `surface` |
+| `--card-foreground` | `coal` |
+| `--primary` / `--primary-foreground` | `coal` / `bone` |
+| `--secondary` / `--secondary-foreground` | `olive` / white |
+| `--muted` / `--muted-foreground` | `sand` / `#514B3D` |
+| `--accent` | `#FBE2D3` |
+| `--destructive` | `#A52D24` |
+| `--border` / `--input` | `sand` |
+| `--ring` | `brand-orange` |
+| `--radius` | `18px` |
 
 ## 3. Typography
 
-- **Display:** Readex Pro 600/700 — headings, big numbers, hero.
+- **Display:** Georgia/serif for campaign headlines and product names; Readex Pro remains
+  available for existing application UI.
 - **Body/UI:** IBM Plex Sans Arabic 400/500/600.
-- **Mono:** IBM Plex Mono 500 — order codes, ticket amounts, phone numbers (Latin digits).
-- Self-host through `@fontsource` packages (no third-party font requests). Verify the exact
-  package names on npm; subset to `arabic` + `latin`; `font-display: swap`.
-- Scale (fluid with `clamp`): 12 · 14 · 16 · 18 · 22 · 28 · 36 · 48 · 64.
-- Body line-height ≥ 1.7, headings 1.3 — Arabic needs the room.
-- **Never apply `letter-spacing` or `text-transform` to Arabic** (it breaks joining).
-- Numerals: use Western digits (0-9) everywhere for prices, quantities, phones; currency
-  suffix "ج.م". `font-variant-numeric: tabular-nums` on every number that can change.
-- Phone numbers, order codes and URLs are wrapped in `dir="ltr"` with
-  `unicode-bidi: isolate`.
+- **Mono:** IBM Plex Mono 500 for order codes, ticket amounts and phone numbers.
+- Fonts remain self-hosted through `@fontsource` packages.
+- Body line-height ≥ 1.7; preserve comfortable Arabic line lengths.
+- Avoid letter spacing and text transforms on Arabic.
+- Numerals: Western digits for prices, quantities, phones; currency suffix `ج.م`.
+- Phone numbers, order codes and URLs use `dir="ltr"` with bidi isolation.
 
 ## 4. Layout
 
-- RTL root: `<html lang="ar" dir="rtl">`. Use logical properties only (`ms-*`, `pe-*`,
-  `start-*`, `border-s`, `text-start`). Directional icons (arrows, chevrons) are mirrored.
-- Mobile-first: most traffic arrives from Facebook ads on phones. Design at 360px first;
-  breakpoints 640 / 1024 / 1280. Content max-width 1200.
-- Spacing on the 4px scale above. Section rhythm 72–112px desktop, 48px mobile. Vary the
-  rhythm; avoid a metronome of identical sections.
-- Thumb-zone: primary actions on mobile sit in a sticky bottom bar (basket / next step).
-- Do not stack identical rounded cards in a 3-up grid for everything. Mix: one large
-  feature block, a ruled list, a horizontal strip, a ticket.
+- RTL root: `<html lang="ar" dir="rtl">`; use logical layout properties.
+- Mobile-first, 360px baseline; breakpoints 640 / 1024 / 1280. Content max-width 1400px.
+- Section rhythm varies; generous space on hero and collection surfaces.
+- Keep primary actions within comfortable mobile thumb reach.
+- Do not stack identical rounded cards in a grid for every section; vary with feature,
+  product list, palette strip and the receipt.
 
 ## 5. Elevation & shape
 
-- Radius scale: sm 6 · md 10 · lg 16 · xl 24 · pill. Nested radii follow
-  `outer = inner + padding`.
-- Shadows are soft "paper" shadows, layered and tinted with ink, never pure black:
-  `0 1px 0 rgb(16 27 51 / .06), 0 10px 24px -14px rgb(16 27 51 / .30)`.
-  Prefer a shadow to a hard border for raised cards; keep borders for inputs and stitch lines.
-- Images get a subtle inner outline (`outline: 1px solid rgb(16 27 51 / .08); outline-offset: -1px`).
+- Radius scale: sm 8 · md 12 · lg 18 · xl 24 · pill.
+- Shadows are soft, ink-tinted paper shadows; borders remain visible on form inputs.
+- Images have a subtle inner outline; avoid double outlines on logo images.
 
 ## 6. Texture
 
-Optional kraft grain on large background areas only: a static inline-SVG `feTurbulence`
-noise at ≤6% opacity as a CSS background. Never animated, never on text containers
-with small type, never on the ticket (the ticket must look like clean thermal paper).
+Use texture sparingly. No animated grain, glassmorphism, gradient text, or decorative
+blobs. Product and campaign photography should carry the material character.
 
 ## 7. Components
 
 | Component | Spec |
 | --- | --- |
-| **Button – primary** | `orange-500` fill, `ink-900` text, `md` radius, 48px min height on mobile, pressed `scale(.97)`. One per viewport region. |
-| **Button – secondary** | transparent with navy-700 1.5px border, navy text. |
-| **Button – ghost/link** | text only, underline offset 4px on hover. |
-| **Product card** | kraft-100, `lg` radius, die-cut slot notch at the top (inline-end aligned), 4:5 image, name, "من X ج.م للقطعة", min-qty chip, swatch dots. Whole card is the hit target. |
-| **Chip** | pill, kraft-200 fill; selected = navy-700 fill + white text. |
-| **Swatch** | 28px circle, 2px ring when selected, name in tooltip + `aria-label`. |
-| **Input** | 48px height, kraft-50 fill, kraft-200 border, navy-500 focus ring, label above (never placeholder-only), inline error with icon + text. |
-| **Quantity stepper** | − / number / + with number flip; numeric keyboard on mobile; min-qty enforced with a friendly message. |
-| **Step indicator** | numbered stitched dots; current step filled navy. |
-| **Tier table** | "كمّية → سعر القطعة" as a receipt-style ruled list with dotted leaders. |
-| **Status pill** | one per order status, color + icon + text (never color alone). |
-| **Ticket (signature)** | 360px max, off-white `#FFFFFF` paper, zig-zag perforation top & bottom (CSS mask), mono digits, dotted leaders, QR (order code), barcode decoration, copy buttons next to payment numbers, "PAID/تم الدفع" rubber-stamp (green-600, rotated −8°) when confirmed. Downloadable as an image. |
-| **Toast** | bottom-start, 4s, `role="status"`. |
-| **Nav** | logo (inline-start), links, basket button with count (number flip). On mobile the menu is a morphing popover. |
+| **Button – primary** | Near-black fill, cream text, pill radius, 48px min height on mobile, pressed scale. One per region. |
+| **Button – secondary** | Transparent with ink border; readable hover and focus states. |
+| **Button – ghost/link** | Text action with underline or color response on hover. |
+| **Product card** | Warm neutral image surface, 18px radius, 4:5 image, existing name, price and swatches. Links to the existing product route. |
+| **Chip** | Pill, sand fill; selected state uses olive with white text. |
+| **Swatch** | 28px circle, visible selected ring, name in tooltip and `aria-label`. |
+| **Input** | 48px height, surface fill, sand border, orange focus ring, visible label and inline error. |
+| **Quantity stepper** | Existing min-quantity behavior and numeric keyboard; never alter its data contract. |
+| **Step indicator** | Numbered dots; current step filled near-black. |
+| **Tier table** | Existing quantity-to-price tiers in a ruled, legible list. |
+| **Status pill** | Color plus icon/text, never color alone. |
+| **Ticket (signature)** | Frozen by `STABLE.md`; do not restyle ticket implementation. |
+| **Nav** | Supplied MUSLIM logo, links and basket count. Accessible collapsible mobile menu. |
 
-## 8. Motion (intent only)
+## 8. Motion
 
-Character: paper and fabric — quick, decisive, a slight settle, no springy overshoot
-beyond ~4%. Roughly: micro 120–180ms, UI 200–300ms, structural morphs ≈ 400ms, the
-ticket "print" ≈ 900ms once. Exact values come from the transitions.dev tokens bridged
-in `src/styles/motion.css`; ownership per screen is in `docs/03-ui-motion-plan.md`.
-Reduced motion: every motion has a static equivalent.
+Keep motion quick and restrained, with reduced-motion static alternatives. Motion mapping
+and ownership are documented in `docs/03-ui-motion-plan.md` and `AGENTS.md`.
 
 ## 9. Imagery & logo
 
-- **Real photos of real production** (the factory's own photos) over stock or generated
-  imagery. Consistent crop (4:5 product, 16:9 scene), warm neutral background where
-  possible. Missing product photos fall back to the SVG bag templates from the customizer.
-- Client-brand bags shown in the portfolio (3M Syrian, Roots, Golden Shoes, Azab Jeans,
-  Brother, KRO, Rashad, Koka, Packrich, Qamrin, …) require the brands' permission —
-  see `docs/05-tips-and-risks.md`. Provide a per-item "approved" flag; unapproved items
-  get a neutral blur on the logo area.
-- Logos live in `public/brand/` (see `docs/README.md`):
-  - horizontal logo (navy "FOX", orange "PLAST", fox head) → nav, footer, ticket header;
-  - fox-mark with the gradient → favicon crop + social avatar only;
-  - **Until `logo-horizontal.png` arrives**, nav/footer use the supplied fox-mark on a
-    `kraft-50` chip plus a plain ink wordmark (`src/components/BrandLogo.tsx`, TODO(asset)).
-    Favicons are generated from it: `public/favicon-192.png`, `public/favicon-512.png`.
-  - **the navy wordmark disappears on navy** — on dark sections use a white/orange
-    knockout variant or place the logo on a kraft-50 chip. Do not redraw or recolor the logo
-    by hand; ask the owner for the vector (or vectorize the PNG with potrace/vtracer).
-  - Clear space = height of the "F"; minimum width 96px.
-- Icons: one set (Lucide or Phosphor), 1.5px stroke, consistent size 20/24.
+- The supplied hoodie lifestyle image anchors the home hero; optimized WebP variants are
+  preferred and the original image is retained as fallback.
+- Existing product media remains connected to the legacy catalog data. Product photos and
+  facts must be replaced only after matching MUSLIM catalog data is supplied.
+- `public/brand/logo.png` is the untouched owner-supplied image. `muslim-lockup.png` and
+  `muslim-mark.png` are transparent-padding crops of the same pixels for UI sizing. The
+  logo is used in the header, footer and favicon.
+- The order-ticket brand block is intentionally frozen. Do not change its existing mark
+  or wordmark under the visual-only scope.
+- Favicon assets: `public/favicon-192.png`, `public/favicon-512.png`.
 
-## 10. Voice (Arabic copy)
+## 10. Voice
 
-Warm, direct, Egyptian-friendly Arabic that stays readable (not slang-heavy). Short
-sentences, verbs first.
-
-| Moment | Copy |
-| --- | --- |
-| Hero line | شنط دعاية صديقة للبيئة… بتحمل اسم براندك |
-| Primary CTA | اطلب عرض سعر |
-| Secondary CTA | شوف شغلنا |
-| Add to basket | ضيف للطلب |
-| Min-qty message | أقل كمية للموديل ده {n} قطعة |
-| Payment step | حوّل العربون وارفع صورة التحويل — هنأكد لك في أقرب وقت |
-| Waiting | طلبك وصلنا ✓ — بنراجع الدفع |
-| Confirmed | تم تأكيد الدفع. بدأنا التجهيز |
-| Error | حصلت مشكلة. جرّب تاني، ولو استمرت كلمنا واتساب |
-
-No exclamation-mark piles, no emoji in UI chrome (Telegram messages may use them).
+Warm, direct, Egyptian-friendly Arabic that stays readable. The campaign headline and
+tagline may use the supplied English brand copy; transactional and navigation copy remain
+Arabic-first. Avoid unsupported product, delivery, return, payment or sustainability claims.
 
 ## 11. Do / Don't
 
-**Do** let the product's materials drive the look (kraft, thread, die-cut); keep one accent;
-show real numbers and real photos; give every state a designed treatment (empty, loading,
-error, success); make the ticket unforgettable.
+**Do** keep the requested MUSLIM logo, cream/sand/olive palette, supplied campaign image,
+RTL accessibility and real catalog/order facts.
 
-**Don't** use gradient text, glassmorphism walls, decorative blobs, stock-photo smiles,
-orange body text, color-only status, placeholder-only labels, or more than one primary
-button per region. Where `impeccable` has its own ban list, that list also applies.
+**Don't** invent hoodie product details from legacy bag records; add sizes/routes/services;
+change the ticket; or modify cart, checkout, Supabase, Telegram and admin contracts.
 
-## 12. Extracted palette (Phase 0, 2026-10-27)
+## 12. Scope guardrails
 
-K-means (PIL median-cut, 12 colors) on the two supplied images. **`status` stays
-`provisional`**: the horizontal logo (navy "FOX" + orange "PLAST") was not supplied,
-so the brand navy/orange are still the eye-sampled values in §2.
-
-Source files (user-supplied, non-canonical names; see TODO(asset)):
-- `public/brand/logo-fox-mark.png` — final mark (2026-10-29): solid black fox head on
-  transparency, trimmed to the ink. `BrandMark` tints it with `invert` on dark surfaces.
-- `public/brand/logo.png` — 340×340, the earlier fox-mark gradient avatar (superseded).
-- `public/brand/brand logo and some products.png` — 1224×1285, product/portfolio grid.
-
-Dominant colors extracted:
-
-| Source | Hex | Share | Closest token |
-| --- | --- | --- | --- |
-| fox-mark | `#6a8f2d` | 15.5% | green (sampled `green-600` #1F7A3E is darker) |
-| fox-mark | `#498d5c` | 13.1% | green |
-| fox-mark | `#16a0c8` | 8.6% | `teal-500` #25A0C4 (extracted is more saturated) |
-| fox-mark | `#a02a18` | 9.8% | `red-600` #C62828 (extracted is darker) |
-| fox-mark | `#eeeadc` / `#d8d8c2` | 18.1% | kraft (`kraft-100`/`kraft-200`) |
-| product grid | `#012957` | 16.7% | `navy-800` #16305F (extracted is darker) |
-| product grid | `#075449` / `#024c4a` | 15.1% | teal (dark) |
-| product grid | `#f8e2d2` / `#fcf0e6` | 17.6% | kraft |
-| product grid | `#8e4238` | 7.3% | warm accent (not in token set) |
-
-**TODO(asset):** `logo-horizontal.png` (navy wordmark + orange PLAST + fox head) is missing —
-needed to finalize navy/orange. Also missing: `poster-storage-bag.png`, `ref-grid-1.png`,
-`ref-grid-2.png`. Vectorize the horizontal logo (potrace/vtracer) for the knockout variant;
-neither tool is installed in this environment.
+The database and seed catalog still describe FoxPlast bags. Current product schema has no
+hoodie sizes, stock or featured flag. The homepage may use hoodie campaign imagery and
+supplied brand copy, but catalog cards, prices, minimum quantities, colors, checkout and
+Telegram order details continue to use actual existing data. Do not imply that current bag
+records are hoodies or claim unverified fabric weight, shipping, returns or payment
+benefits. Update this section and product records when the MUSLIM catalog is ready.
