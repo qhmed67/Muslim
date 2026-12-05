@@ -6,6 +6,7 @@ test('MUSLIM home renders the campaign and responsive navigation', async ({ page
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Modest Comfort')
+  await expect(page.locator('.muslim-hero-caption')).toHaveText('MUSLIM · REFINED WARDROBE')
   await expect(page.getByRole('banner').getByRole('link', { name: 'MUSLIM — الرئيسية' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Shop Hoodies' })).toHaveAttribute('href', '/catalog')
 

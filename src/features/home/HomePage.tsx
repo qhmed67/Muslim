@@ -60,7 +60,7 @@ export default function HomePage() {
           <p className="muslim-script-note">Peace, Comfort, Style</p>
         </div>
         <div className="muslim-hero-caption" dir="ltr">
-          MUSLIM <span aria-hidden="true">·</span> HOODIE EDITION
+          MUSLIM <span aria-hidden="true">·</span> REFINED WARDROBE
         </div>
       </section>
 
