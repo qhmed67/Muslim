@@ -27,7 +27,8 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 - [~] Supabase project connected; catalog migration + RLS applied remotely (2026-10-27). `seed.sql` not run yet, so the remote catalog is empty; run it in the dashboard SQL editor. The app falls back to seed data in dev until rows exist.
 - [x] `lib/` helpers: money (piasters ↔ "١٢٠ ج.م" Western digits), phone normalizer, Arabic copy (`copy.ts`).
 - [x] Layout: nav, footer.
-- [~] Home (static), catalog with filters, product page with tier table and swatches, portfolio, about/contact, privacy page — scaffolded; catalog/product functional, others are `TODO(client)` shells.
+- [x] Local hoodie catalog and product selection: six placeholder records, size/color variants, variant stock visibility, and quantity limits. Prices, opening stock, and photos need owner confirmation; migration `0004_muslim_retail_cod.sql` is not applied remotely.
+- [~] Home (static), portfolio, about/contact, privacy page — scaffolded; some copy and social/contact configuration remain `TODO(client)`.
 - [~] SEO: per-route titles, `robots.txt`, `sitemap.xml` done; descriptions/canonical/JSON-LD/OG images/static shells pending.
 - [ ] Image pipeline: build script producing 480/960/1600 webp with `srcset` — not started.
 
@@ -35,20 +36,20 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 
 ## Phase 2 — Order flow (no payment yet)
 
-- [x] Basket (localStorage) with min-qty enforcement. (`fox-plast:basket:v1`, `BasketProvider`, `/basket` page; price tiers snapshotted at add time, server recomputes later.)
+- [x] Basket (`muslim:basket:v2`, `BasketProvider`, `/basket`): persists product/size/color variants, caps quantity at `min(stock, 10)`, and displays catalog prices; the server recomputes totals and validates stock.
 - [x] Migrations: orders, items, events, rate_limits, config; RLS with no anon access. Applied to `uuvqaklyhflxuqggdnxd` on 2026-10-27; all seven tables answer `200 []` and the seed is loaded (4 categories, 5 products, 8 tiers).
-- [x] Edge Function `create-order` (+ `_shared`): zod, Turnstile, rate limit, server-side pricing, idempotency. Deployed; a live 500-piece order returned 60,000 ج.م with an 18,000 ج.م deposit, the same key returned the same order, qty 10 was rejected with `min_qty`, and the 6th request in the window returned `429 rate_limited`.
-- [x] Wizard UI (3 steps) with validation and Arabic errors; static ticket v1 (no motion). Live at `/checkout`; the saved order renders the ticket with Arabic color labels.
+- [x] Local `create-order` implementation (+ `_shared`): zod validation, Turnstile, rate limit, server-side pricing, variant-stock reservation, and idempotency for COD. This branch's function changes are not deployed; do not treat previous live deposit-flow checks as validation of this version.
+- [x] Guest COD checkout (3 steps) with Egyptian phone normalization, delivery address validation, pending-fee disclosure, and a separate order confirmation. The frozen deposit ticket remains dormant for COD; this branch's checkout is not deployed.
 - [x] Telegram: bot, webhook secret, `notify`, staff allowlist, new-order message. `@FoxPlastbot` exists, the webhook is registered with a secret, and both functions are deployed. **Deployed 2026-10-29:** `/start` asks for the team password (`TELEGRAM_ACCESS_PASSWORD`) and only then adds the account to `telegram_staff`; wrong attempts are limited to 5 per 10 minutes. The order card now carries Cairo-formatted time, the address, and a WhatsApp + admin-console button pair. `verify_jwt = false` because Telegram sends no JWT; the secret header is the auth.
 - [x] `wa.me` button (`02` §4); Meta Pixel `Lead` hook behind a config flag.
-- [x] Tests: happy path, double-submit, below-min-qty, bad phone, rate-limit. All verified against the deployed function; the UI retry test proves one idempotency key across attempts.
+- [x] Playwright: variant selection and stock cap, sold-out selection, COD confirmation, stock rejection, idempotent retry, RTL rendering, and overflow checks. Tests use isolated placeholder backend settings and stubs; they do not contact Supabase.
 - [~] Turnstile widget and secret. The client widget is wired to `VITE_TURNSTILE_SITE_KEY` and the Edge Function already verifies `TURNSTILE_SECRET`; both keys are still pending. Until they arrive, order creation relies on the honeypot plus the 5/hour IP-hash limit.
 
 **Done when:** a test order from a phone appears in Telegram within seconds and in the DB with correct server-computed totals.
 
 ## Phase 3 — Payment and tracking
 
-- [x] Payment methods config + ticket payment section (copy buttons, expiry). InstaPay account and deep link come from `app_config` (migration `0003_payment_config.sql`); the ticket renders the link as a stub-style call to action. WhatsApp number `201278954638` is configured.
+- [x] Legacy deposit/payment config and ticket remain available for compatibility but dormant for COD. COD checkout does not request or display deposit details; `Ticket.tsx` and `ticket.css` remain unchanged.
 - [ ] `get-upload-url`, `attach-proof`, client compression + EXIF strip + sha256.
 - [ ] Telegram photo message + confirm/reject/next-status buttons; edit-in-place; idempotent callbacks.
 - [ ] `track-order` + tracking page; polling while visible.
@@ -61,7 +62,7 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 ## Phase 4 — Admin
 
 - [x] Supabase Auth (email+password), `admins` table, `is_admin()`, route guard, code-split `/admin`. Username login maps to `<username>@admin.foxplast.app`; full emails also work.
-- [~] Orders: list, filters, detail (proof viewer via signed URL), status actions. Notification retry still pending.
+- [~] Orders: list, filters, detail, signed proof viewer, COD address/variant/fee display, and compatible status actions. Notification retry still pending; local COD admin changes are not deployed.
 - [ ] Catalog CRUD with client-side image resize to 3 widths; price tiers editor.
 - [ ] Portfolio manager with the `approved` toggle.
 - [ ] Config editor (payment methods, deposit %, WhatsApp number, expiry hours, manual-quote flag).
@@ -140,3 +141,4 @@ npm run test:e2e   # Playwright, all three projects
 | D19 | 2026-10-28 | `notifyNewOrder` reads recipients from the `telegram_staff` allowlist, with `TELEGRAM_STAFF_CHAT_ID` as fallback | `/start` is the only bootstrap path the owner needs; requiring a manual env var meant a registered bot still sent no new-order messages. |
 | D20 | 2026-10-28 | `telegram-webhook` is deployed with `verify_jwt = false` | Telegram cannot send a Supabase JWT. The `x-telegram-bot-api-secret-token` header, checked against `TELEGRAM_WEBHOOK_SECRET`, is the authentication; `verify_jwt = true` was returning 401 and dropping `/start`. |
 | D21 | 2026-10-29 | Telegram staff access is a shared team password, not self-registration | Anyone who found the bot could read customer PII because the first `/start` became an admin. A password keeps the zero-cost single-bot setup while closing the hole; attempts are rate limited in `rate_limits`. |
+| D22 | 2026-10-29 | Retail hoodie checkout uses additive variant inventory and COD; delivery fees are unconfigured until the owner confirms them | Keep price and stock authoritative in the database transaction, preserve the legacy deposit ticket and status history, and do not apply migration `0004` or deploy without owner approval. |

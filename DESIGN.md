@@ -17,14 +17,10 @@ Visual motifs:
    swatches, and broad quiet spacing.
 2. **Editorial image** — the supplied hoodie lifestyle image anchors the home hero;
    no extra product claims are inferred from it.
-3. **Order receipt** — the existing ticket remains the transactional moment. Its visual
-   treatment is frozen; do not change `Ticket.tsx` or `ticket.css` styling.
+3. **Order receipt** — the legacy deposit ticket remains frozen and dormant for COD. The retail flow uses a separate order confirmation; do not change `Ticket.tsx` or `ticket.css` styling.
 
 Tone: warm and confident, not corporate. Keep orange restrained and use dark ink for
-primary actions. Preserve Arabic-first RTL and the existing order flow. The visual
-rebrand does not replace the legacy catalog: actual product names, colors, price tiers,
-minimum quantities, checkout and admin data remain source-of-truth until updated
-catalog records are supplied.
+primary actions. Preserve Arabic-first RTL and the established order-status workflow. The retail storefront displays hoodie names, colors, sizes and price placeholders from its variant-aware catalog. Placeholder prices and stock are not launch-ready; the server remains authoritative for prices, inventory and order totals.
 
 ## 2. Colors
 
@@ -108,7 +104,7 @@ blobs. Product and campaign photography should carry the material character.
 | **Input** | 48px height, surface fill, sand border, orange focus ring, visible label and inline error. |
 | **Quantity stepper** | Existing min-quantity behavior and numeric keyboard; never alter its data contract. |
 | **Step indicator** | Numbered dots; current step filled near-black. |
-| **Tier table** | Existing quantity-to-price tiers in a ruled, legible list. |
+| **Variant selector** | Size/color choices reflect available inventory; quantity starts at one and respects the stock cap. |
 | **Status pill** | Color plus icon/text, never color alone. |
 | **Ticket (signature)** | Frozen by `STABLE.md`; do not restyle ticket implementation. |
 | **Nav** | Supplied MUSLIM logo, links and basket count. Accessible collapsible mobile menu. |
@@ -122,8 +118,7 @@ and ownership are documented in `docs/03-ui-motion-plan.md` and `AGENTS.md`.
 
 - The supplied hoodie lifestyle image anchors the home hero; optimized WebP variants are
   preferred and the original image is retained as fallback.
-- Existing product media remains connected to the legacy catalog data. Product photos and
-  facts must be replaced only after matching MUSLIM catalog data is supplied.
+- Product pages use a code-drawn hoodie placeholder until owner-supplied product photos are available. Product material and fit claims remain omitted until verified.
 - `public/brand/logo.png` is the untouched owner-supplied image. `muslim-lockup.png` and
   `muslim-mark.png` are transparent-padding crops of the same pixels for UI sizing. The
   logo is used in the header, footer and favicon.
@@ -142,14 +137,8 @@ Arabic-first. Avoid unsupported product, delivery, return, payment or sustainabi
 **Do** keep the requested MUSLIM logo, cream/sand/olive palette, supplied campaign image,
 RTL accessibility and real catalog/order facts.
 
-**Don't** invent hoodie product details from legacy bag records; add sizes/routes/services;
-change the ticket; or modify cart, checkout, Supabase, Telegram and admin contracts.
+**Don't** invent hoodie product details or delivery terms; change the frozen ticket appearance; or bypass server-owned prices, inventory, checkout validation, admin authorization or Telegram staff permissions.
 
 ## 12. Scope guardrails
 
-The database and seed catalog still describe FoxPlast bags. Current product schema has no
-hoodie sizes, stock or featured flag. The homepage may use hoodie campaign imagery and
-supplied brand copy, but catalog cards, prices, minimum quantities, colors, checkout and
-Telegram order details continue to use actual existing data. Do not imply that current bag
-records are hoodies or claim unverified fabric weight, shipping, returns or payment
-benefits. Update this section and product records when the MUSLIM catalog is ready.
+The storefront now uses additive retail fields and variant stock for six placeholder hoodie records. Local seed prices and opening stock remain `TODO(client)` and are never applied remotely by this work. Delivery fees are not configured and must be confirmed with the customer before fulfillment. Replace hoodie glyphs with approved product photography and remove placeholder values before launch.

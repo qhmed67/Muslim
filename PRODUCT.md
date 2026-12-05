@@ -12,7 +12,7 @@ Customers browsing and ordering through a mobile-first storefront; staff handlin
 
 ## Product Purpose
 
-MUSLIM is intended to present and sell hoodies through a premium brand storefront. This project retains FoxPlast's existing catalog, basket, checkout, order notification, and admin functionality during the visual rebrand.
+MUSLIM is an Egypt-focused individual hoodie storefront. It uses a variant-aware catalog, guest basket and cash-on-delivery checkout, backed by Supabase inventory reservation and the existing Telegram/admin order-status workflows.
 
 ## Positioning
 
@@ -24,7 +24,7 @@ The web app is an Arabic-first RTL React storefront backed by Supabase. Orders f
 
 ## Capabilities and Constraints
 
-Keep existing routes, product data fetching, state, cart, checkout, order submission, Supabase contracts, admin behavior, and Telegram notifications unchanged. The current catalog schema exposes product colors, minimum quantities, and price tiers, but no hoodie sizes, stock, or featured-product field. No journal, collections, customer-authentication, shipping/returns, or delivery-benefit routes/data are confirmed. Do not fabricate these.
+Keep existing routes, Arabic RTL behavior, admin authentication and staff authorization, Turnstile, rate limits, idempotency, anti-abuse checks, and the shared order-status transition path. Products have size/color variants with server-authoritative stock and retail prices. Checkout is guest-only and COD; delivery fees remain unset until client confirmation. Do not invent material, fit, delivery, return, or payment-provider claims.
 
 ## Brand Commitments
 
@@ -34,13 +34,13 @@ Use the MUSLIM wordmark image and hoodie lifestyle image supplied by the owner. 
 
 - Owner-supplied MUSLIM logo: `public/brand/logo.png` (source image in Downloads).
 - Owner-supplied hoodie lifestyle hero: `public/brand/hero.jpg` (source image in Downloads).
-- Existing FoxPlast catalog and order workflows, with product and price data supplied by the existing database or development seed.
-- Hoodie product catalog, sizes, stock, and verified service benefits have not been supplied.
+- Six requested hoodie names are represented by local placeholder records; placeholder EGP prices, size/color stock, and illustration media require client confirmation or replacement.
+- Real product material, fit, and delivery fees have not been supplied.
 
 ## Product Principles
 
-- Preserve the working order journey and its backend contracts.
-- Present only catalog facts that the existing data provides.
+- Server owns prices, stock reservation, totals, and cancellation restocking; the browser displays current catalog data but cannot authoritatively set these values.
+- Present only client-supplied product facts; label placeholder prices and stock for replacement before launch.
 - Keep the Arabic-first RTL experience and existing staff workflows.
 - Keep brand claims grounded in supplied copy and verified product data.
 

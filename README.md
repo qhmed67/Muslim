@@ -2,7 +2,7 @@
 
 MUSLIM is an Arabic-first, RTL storefront designed around a premium hoodie brand. The site refreshes the brand presentation while retaining the existing catalog, basket, checkout, order notifications, and admin workflows.
 
-> **Catalog note:** The current product records are legacy catalog data, not a verified hoodie collection. Hoodie products, sizes, and stock details still need to be supplied before the catalog can be represented as hoodies.
+> **Catalog note:** Six local hoodie entries use placeholder prices and opening stock. Confirm all prices, variant stock, and product photos before launch; see `supabase/README.md`.
 
 ## Stack
 
@@ -31,7 +31,7 @@ npm run build
 npm run test:e2e
 ```
 
-Some checkout end-to-end tests require Supabase environment variables; see `.env.example` for the public client settings.
+Playwright runs against local placeholder backend settings and stubs the catalog/order network boundaries. No real Supabase project is contacted.
 
 ## Project guidance
 
