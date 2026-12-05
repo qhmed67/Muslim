@@ -1,13 +1,12 @@
 // Single home for Arabic UI copy (docs/05 tip). Keys are stable; values are the final strings.
 export const copy = {
-  heroLine: 'شنط دعاية صديقة للبيئة… بتحمل اسم براندك',
-  primaryCta: 'اطلب عرض سعر',
-  secondaryCta: 'شوف شغلنا',
-  addToBasket: 'ضيف للطلب',
-  minQty: (n: number) => `أقل كمية للموديل ده ${n} قطعة`,
-  paymentStep: 'حوّل العربون وارفع صورة التحويل — هنأكد لك في أقرب وقت',
-  waiting: 'طلبك وصلنا ✓ — بنراجع الدفع',
-  confirmed: 'تم تأكيد الدفع. بدأنا التجهيز',
+  heroLine: 'هوديز MUSLIM لراحة يومية',
+  primaryCta: 'تسوّق الهوديز',
+  secondaryCta: 'اكتشف المنتجات',
+  addToBasket: 'أضف إلى السلة',
+  paymentStep: 'الدفع نقداً عند الاستلام',
+  waiting: 'هنتواصل معاك لتأكيد الطلب',
+  confirmed: 'تم استلام طلبك',
   error: 'حصلت مشكلة. جرّب تاني، ولو استمرت كلمنا واتساب',
   nav: {
     home: 'الرئيسية',
