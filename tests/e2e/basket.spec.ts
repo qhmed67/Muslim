@@ -1,33 +1,33 @@
 import { test, expect } from '@playwright/test'
+import { stubSupabaseCatalog } from './supabase-fixtures'
 
-test('basket enforces min qty and survives reload', async ({ page }, testInfo) => {
-  await page.goto('/product/nw-dcut-small')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('D-cut')
-
+test('customer selects size and color, adds quantity one, basket persists and caps at stock', async ({ page }) => {
+  await stubSupabaseCatalog(page)
+  await page.goto('/product/everyday-hoodie')
+  await expect(page.getByRole('heading', { name: 'The Everyday Hoodie' })).toBeVisible()
+  await page.getByRole('button', { name: 'M', exact: true }).click()
+  await page.getByRole('button', { name: 'أسود' }).click()
   const qty = page.locator('#qty')
-  await qty.fill('5')
-  await qty.blur()
-  await expect(qty).toHaveValue('100')
-
-  await page.getByRole('button', { name: 'ضيف للطلب' }).click()
-  await expect(page.getByText('تمت الإضافة للطلب ✓')).toBeVisible()
-
+  await expect(qty).toHaveValue('1')
+  await page.getByRole('button', { name: 'أضف إلى السلة' }).click()
   await page.goto('/basket')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('الطلب')
-  await expect(page.getByText('شنطة D-cut صغيرة (نموذج)')).toBeVisible()
-
+  await expect(page.getByText('مقاس: M · اللون: أسود')).toBeVisible()
+  const basketQty = page.getByLabel('كمية The Everyday Hoodie M')
+  await expect(basketQty).toHaveValue('1')
+  await basketQty.fill('12')
+  await expect(basketQty).toHaveValue('10')
   await page.reload()
-  await expect(page.getByText('شنطة D-cut صغيرة (نموذج)')).toBeVisible()
+  await expect(basketQty).toHaveValue('10')
+})
 
-  const basketQty = page.getByLabel('كمية شنطة D-cut صغيرة (نموذج)')
-  await basketQty.fill('1')
-  await expect(basketQty).toHaveValue('100')
-
-  await page.screenshot({
-    path: `tests/e2e/basket-${testInfo.project.name}.png`,
-    fullPage: true,
+test('out of stock size is disabled with sold-out label', async ({ page }) => {
+  await stubSupabaseCatalog(page, {
+    slug: 'everyday-hoodie', name_ar: 'The Everyday Hoodie', description_ar: null,
+    material: null, retail_price_piasters: 65000, colors: ['sand'], sizes: ['S', 'M'], sort: 1,
+    category: { slug: 'hoodies', name_ar: 'هوديز' },
+    product_variants: [{ size: 'S', color: 'sand', stock: 0 }, { size: 'M', color: 'sand', stock: 2 }],
   })
-
-  await page.getByRole('button', { name: 'حذف شنطة D-cut صغيرة (نموذج)' }).click()
-  await expect(page.getByText('السلة فاضية. اختار منتج وابدأ طلبك.')).toBeVisible()
+  await page.goto('/product/everyday-hoodie')
+  const small = page.getByRole('button', { name: /S/ }).filter({ hasText: 'نفد' })
+  await expect(small).toBeDisabled()
 })

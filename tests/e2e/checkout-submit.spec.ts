@@ -2,49 +2,62 @@ import { test, expect } from '@playwright/test'
 
 const BASKET = [
   {
-    slug: 'nw-dcut-small',
-    name: 'شنطة D-cut صغيرة (نموذج)',
-    color: 'yellow',
-    minQty: 100,
-    qty: 500,
-    tiers: [
-      { minQty: 100, unitPricePiasters: 15000 },
-      { minQty: 500, unitPricePiasters: 12000 },
-    ],
+    slug: 'everyday-hoodie',
+    name: 'The Everyday Hoodie',
+    color: 'sand',
+    size: 'M',
+    stock: 10,
+    qty: 1,
+    pricePiasters: 65000,
   },
 ]
 
-const TICKET = {
-  code: 'FP-ABC234',
+const ORDER = {
+  ok: true,
+  created: true,
+  code: 'MS-ABC234',
   token: 'test-token',
-  status: 'awaiting_payment',
-  subtotalPiasters: 6_000_000,
-  depositPiasters: 1_800_000,
-  expiresAt: new Date(Date.now() + 72 * 3_600_000).toISOString(),
+  status: 'submitted',
+  subtotalPiasters: 65000,
+  deliveryFeePiasters: 0,
+  deliveryFeeConfigured: false,
+  totalPiasters: 65000,
   items: [
-    { name: 'شنطة D-cut صغيرة (نموذج)', color: 'yellow', qty: 500, unitPricePiasters: 12000 },
+    {
+      name: 'The Everyday Hoodie',
+      size: 'M',
+      color: 'sand',
+      qty: 1,
+      unitPricePiasters: 65000,
+      lineTotalPiasters: 65000,
+    },
   ],
 }
 
 async function reachReview(page: import('@playwright/test').Page) {
   await page.goto('/checkout')
   await page.getByRole('button', { name: 'التالي' }).click()
-  await page.getByLabel('الاسم').fill('أحمد')
-  await page.getByLabel('الموبايل').fill('01001234567')
+  await page.getByLabel('الاسم بالكامل').fill('أحمد')
+  await page.getByLabel('رقم الموبايل').fill('01001234567')
   await page.getByLabel('المحافظة').selectOption('القاهرة')
-  await page.locator('#address').fill('شارع 45، العطارين، أمام مسجد النور')
+  await page.getByLabel('المدينة أو المنطقة').fill('مدينة نصر')
+  await page.getByLabel('اسم الشارع').fill('شارع 45')
+  await page.getByLabel('رقم المبنى والشقة').fill('مبنى 5، شقة 2')
   await page.getByRole('button', { name: 'التالي' }).click()
-  await expect(page.getByText('معاينة')).toBeVisible()
 }
 
-test('checkout retries with the same idempotency key after a server error', async ({ page }, testInfo) => {
+test('checkout retry preserves idempotency key after a server error', async ({ page }) => {
   await page.addInitScript((basket) => {
-    localStorage.setItem('fox-plast:basket:v1', JSON.stringify(basket))
+    localStorage.setItem('muslim:basket:v2', JSON.stringify(basket))
   }, BASKET)
 
   const keys: string[] = []
   let calls = 0
-  await page.route('**/functions/v1/create-order', async (route) => {
+  await page.route('**/*', async (route) => {
+    if (!new URL(route.request().url()).pathname.endsWith('/functions/v1/create-order')) {
+      await route.continue()
+      return
+    }
     keys.push((route.request().postDataJSON() as { idempotency_key: string }).idempotency_key)
     calls += 1
     if (calls === 1) {
@@ -58,27 +71,19 @@ test('checkout retries with the same idempotency key after a server error', asyn
     await route.fulfill({
       status: 201,
       contentType: 'application/json',
-      body: JSON.stringify(TICKET),
+      body: JSON.stringify(ORDER),
     })
   })
 
   await reachReview(page)
+  await page.getByRole('button', { name: 'أكد طلب الدفع عند الاستلام' }).click()
+  await expect(page.getByRole('alert')).toContainText('حصلت مشكلة')
 
-  await page.getByRole('button', { name: 'أكد الطلب' }).click()
-  await expect(page.getByText('حصلت مشكلة. جرّب تاني')).toBeVisible()
-
-  await page.getByRole('button', { name: 'أكد الطلب' }).click()
+  await page.getByRole('button', { name: 'أكد طلب الدفع عند الاستلام' }).click()
   await expect(page.getByRole('heading', { name: 'تم استلام طلبك' })).toBeVisible()
-  await expect(page.getByText('FP-ABC234')).toBeVisible()
-  await expect(page.getByText('18000 ج.م').first()).toBeVisible()
-  await expect(page.getByText('أصفر')).toBeVisible()
+  await expect(page.getByText('MS-ABC234')).toBeVisible()
 
   expect(calls).toBe(2)
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
   expect(keys[1]).toBe(keys[0])
-
-  await page.screenshot({
-    path: `tests/e2e/checkout-success-${testInfo.project.name}.png`,
-    fullPage: true,
-  })
 })
