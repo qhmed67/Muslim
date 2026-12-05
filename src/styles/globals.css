@@ -3,7 +3,8 @@
 
 @layer base {
   html {
-    font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font-family: "IBM Plex Sans Arabic", Inter, system-ui, sans-serif;
+    scroll-behavior: smooth;
   }
   body {
     background-color: var(--background);
@@ -11,15 +12,35 @@
     line-height: 1.7;
   }
   h1, h2, h3 {
-    font-family: "Readex Pro", "IBM Plex Sans Arabic", sans-serif;
-    line-height: 1.3;
+    font-family: "Playfair Display", Georgia, "IBM Plex Sans Arabic", serif;
+    line-height: 1.2;
+    text-wrap: balance;
   }
-  /* RTL is set on <html lang="ar" dir="rtl"> */
   :focus-visible {
     outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline-offset: 3px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    accent-color: var(--brand-orange);
+  }
+  input,
+  select,
+  textarea {
+    border-radius: 12px;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  img {
+    outline: 1px solid rgb(0 0 0 / 0.08);
+    outline-offset: -1px;
   }
   @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;

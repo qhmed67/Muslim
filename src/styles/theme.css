@@ -1,50 +1,51 @@
-/* shadcn-style theme variables mapped from /DESIGN.md §2 (provisional palette). */
+/* MUSLIM theme variables; aliases preserve the existing utility/API surface. */
 @layer base {
   :root {
-    --background: #FBF7EF;        /* kraft-50 */
-    --foreground: #101B33;        /* ink-900 */
-    --card: #F3EBDC;              /* kraft-100 */
-    --card-foreground: #101B33;   /* ink-900 */
-    --popover: #F3EBDC;
-    --popover-foreground: #101B33;
-    --primary: #F28A1E;           /* orange-500 */
-    --primary-foreground: #101B33; /* ink-900 (text on orange) */
-    --secondary: #1D3F7B;         /* navy-700 */
+    --background: #EFE8DC;
+    --foreground: #1A1A1A;
+    --card: #F8F4EC;
+    --card-foreground: #1A1A1A;
+    --popover: #F8F4EC;
+    --popover-foreground: #1A1A1A;
+    --primary: #1A1A1A;
+    --primary-foreground: #EFE8DC;
+    --secondary: #5B6341;
     --secondary-foreground: #FFFFFF;
-    --muted: #E6D8BF;            /* kraft-200 */
-    --muted-foreground: #7A5C2E;  /* kraft-700 */
-    --accent: #FDE9D0;            /* orange-100 */
-    --accent-foreground: #101B33;
-    --destructive: #C62828;       /* red-600 */
+    --muted: #D8C9B0;
+    --muted-foreground: #514B3D;
+    --accent: #FBE2D3;
+    --accent-foreground: #1A1A1A;
+    --destructive: #A52D24;
     --destructive-foreground: #FFFFFF;
-    --border: #E6D8BF;            /* kraft-200 */
-    --input: #E6D8BF;
-    --ring: #2F63B5;              /* navy-500 */
-    --radius: 10px;               /* md */
+    --border: #D8C9B0;
+    --input: #D8C9B0;
+    --ring: #FB5B03;
+    --radius: 18px;
 
-    /* Fox Plast raw tokens (also exposed for direct use) */
-    --ink-900: #101B33;
-    --navy-800: #16305F;
-    --navy-700: #1D3F7B;
-    --navy-500: #2F63B5;
-    --orange-500: #F28A1E;
-    --orange-600: #D9710A;
-    --orange-100: #FDE9D0;
-    --red-600: #C62828;
-    --green-600: #1F7A3E;
-    --teal-500: #25A0C4;
-    --kraft-50: #FBF7EF;
-    --kraft-100: #F3EBDC;
-    --kraft-200: #E6D8BF;
-    --kraft-400: #C9AD7C;
-    --kraft-700: #7A5C2E;
+    --ink-900: #1A1A1A;
+    --navy-800: #29271F;
+    --navy-700: #5B6341;
+    --navy-500: #5B6341;
+    --orange-500: #FB5B03;
+    --orange-600: #A83A00;
+    --orange-100: #FBE2D3;
+    --red-600: #A52D24;
+    --green-600: #426342;
+    --teal-500: #5B6341;
+    --kraft-50: #EFE8DC;
+    --kraft-100: #F8F4EC;
+    --kraft-200: #D8C9B0;
+    --kraft-400: #B9A88D;
+    --kraft-700: #514B3D;
 
-    /* Editorial palette for content pages (home/catalog/product). Checkout and
-       ticket keep the kraft/ink tokens above and never use these. */
-    --bone: #F7F3EC;
-    --coal: #0D0D0B;
-    --sand: #E4DAC9;
-    --clay: #C2410C;
+    --bone: #EFE8DC;
+    --coal: #1A1A1A;
+    --sand: #D8C9B0;
+    --clay: #A0522D;
+    --olive: #5B6341;
+    --brand-orange: #FB5B03;
+    --rust: #A0522D;
+    --shadow-soft: 0 2px 8px rgb(26 26 26 / 0.05), 0 18px 40px -24px rgb(26 26 26 / 0.24);
   }
 }
 
