@@ -41,13 +41,22 @@ test('hero content aligns in the left image whitespace on desktop and tablet', a
   }
 })
 
-test('brand logo stays on the physical left across header breakpoints', async ({ page }) => {
+test('brand logo stays left and shares the header row across breakpoints', async ({ page }) => {
   for (const width of [1280, 900, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     const logo = await page.locator('.muslim-brand-lockup').boundingBox()
+    const actions = await page.locator('.muslim-header-actions').boundingBox()
     expect(logo).not.toBeNull()
+    expect(actions).not.toBeNull()
     expect(logo!.x + logo!.width).toBeLessThan(width / 2)
+    expect(logo!.y + logo!.height / 2).toBeCloseTo(actions!.y + actions!.height / 2, 0)
+
+    if (width > 1023) {
+      const navigation = await page.locator('.muslim-nav').boundingBox()
+      expect(navigation).not.toBeNull()
+      expect(logo!.y + logo!.height / 2).toBeCloseTo(navigation!.y + navigation!.height / 2, 0)
+    }
   }
 })
 
