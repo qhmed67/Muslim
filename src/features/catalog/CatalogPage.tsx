@@ -52,14 +52,13 @@ export default function CatalogPage() {
       <section className="border-b border-sand">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 lg:py-16">
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-kraft-700">
-            The Collection
+            MUSLIM · THE COLLECTION
           </p>
           <h1 className="mt-4 max-w-[18ch] text-[clamp(2.4rem,6vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em]">
-            كل شنطة، بكل خامة.
+            اختار من الكتالوج الحالي.
           </h1>
           <p className="mt-5 max-w-[52ch] text-sm leading-8 text-coal/60">
-            شنط قماش غير منسوج، كرافت، وخزين. اختار العائلة أو اللون، وشوف السعر بيقل
-            إزاي مع الكمية.
+            تصفّح المنتجات المتاحة حسب التصنيف واللون، وشوف السعر بيقل إزاي مع الكمية.
           </p>
         </div>
       </section>

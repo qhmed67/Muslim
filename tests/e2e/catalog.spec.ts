@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 test('catalog and product render RTL with seed/live data', async ({ page }, testInfo) => {
   await page.goto('/catalog')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('كل شنطة')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('الكتالوج الحالي')
 
   const cards = page.locator('main ul > li')
   await expect(cards.first()).toBeVisible()

@@ -18,26 +18,27 @@ function SeoHead() {
   const { pathname } = useLocation()
   useEffect(() => {
     const titles: Record<string, string> = {
-      '/': 'Fox Plast — شنط دعاية صديقة للبيئة',
-      '/catalog': 'المنتجات — Fox Plast',
-      '/portfolio': 'أعمالنا — Fox Plast',
-      '/about': 'من نحن — Fox Plast',
-      '/contact': 'اتصل بنا — Fox Plast',
-      '/privacy': 'سياسة الخصوصية — Fox Plast',
-      '/basket': 'الطلب — Fox Plast',
-      '/checkout': 'بيانات الطلب — Fox Plast',
-      '/admin': 'الإدارة — Fox Plast',
+      '/': 'MUSLIM | Premium Hoodies',
+      '/catalog': 'تسوّق — MUSLIM',
+      '/portfolio': 'المجموعات — MUSLIM',
+      '/about': 'عنّا — MUSLIM',
+      '/contact': 'تواصل معنا — MUSLIM',
+      '/privacy': 'سياسة الخصوصية — MUSLIM',
+      '/basket': 'سلة التسوق — MUSLIM',
+      '/checkout': 'إتمام الطلب — MUSLIM',
+      '/admin': 'الإدارة — MUSLIM',
     }
-    document.title = titles[pathname] ?? 'Fox Plast'
+    document.title = titles[pathname] ?? 'MUSLIM | Premium Hoodies'
   }, [pathname])
   return null
 }
 
 function EditorialLayout({ children }: { children: ReactNode }) {
+  const isHome = useLocation().pathname === '/'
   return (
-    <div className="min-h-screen bg-bone text-coal">
+    <div className={`min-h-screen bg-bone text-coal${isHome ? ' muslim-home-layout' : ''}`}>
       <EditorialHeader />
-      <main className="pb-16">{children}</main>
+      <main id="main-content" className="pb-16">{children}</main>
       <EditorialFooter />
       <WhatsAppButton variant="editorial" />
     </div>

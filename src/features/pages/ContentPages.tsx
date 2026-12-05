@@ -37,8 +37,8 @@ const GALLERY = [
 export function PortfolioPage() {
   return (
     <div className="bg-bone text-coal">
-      <PageIntro eyebrow="Selected work" title="شنط خرجت من المصنع.">
-        صور حقيقية من إنتاج Fox Plast. كل شنطة بتتقص وتتخيط وتتراجع قبل التسليم.
+      <PageIntro eyebrow="The current catalog" title="منتجات المتجر المتاحة.">
+        صور وأمثلة من الكتالوج الحالي؛ البيانات المعروضة لم تُحدّث بعد لتتضمن منتجات MUSLIM.
       </PageIntro>
 
       <section className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 lg:py-16">
@@ -62,7 +62,7 @@ export function PortfolioPage() {
 
         <div className="mt-14 flex flex-wrap items-center justify-between gap-6 border-t border-sand pt-10">
           <p className="max-w-[34ch] text-xl font-bold leading-snug">
-            عايز تشوف خامات تانية على الطبيعة؟
+            استكشف المنتجات المتاحة في الكتالوج الحالي.
           </p>
           <Link
             to="/contact"
@@ -78,25 +78,25 @@ export function PortfolioPage() {
 
 const VALUES = [
   {
-    title: 'خامة بنختارها',
-    body: 'غير منسوج، كرافت، أو قماش خزين تقيل — الخامة بتتحدد حسب الاستخدام والميزانية.',
+    title: 'هوية جديدة',
+    body: 'MUSLIM تقدّم اتجاهًا بصريًا جديدًا مستلهمًا من الراحة والاحتشام.',
   },
   {
-    title: 'طباعة لوجو',
-    body: 'اللوجو بيتطبع على الشنطة بجودة تتحمل الشيل والاستخدام اليومي.',
+    title: 'كتالوج واضح',
+    body: 'تفاصيل المنتجات والأسعار الظاهرة حاليًا مأخوذة من بيانات المتجر الحالية.',
   },
   {
-    title: 'أسعار بالكمية',
-    body: 'سعر القطعة بيقل مع الكمية. عرض السعر بيوضح كل شريحة قبل الطلب.',
+    title: 'طلب مباشر',
+    body: 'يستمر المتجر في استخدام مسار الطلب الحالي حتى اعتماد كتالوج MUSLIM.',
   },
 ]
 
 export function AboutPage() {
   return (
     <div className="bg-bone text-coal">
-      <PageIntro eyebrow="The factory" title="بنصنع الشنطة اللي بتشيل اسمك.">
-        Fox Plast مصنع في الإسكندرية متخصص في شنط الدعاية والخزين. من اختيار الخامة لحد آخر
-        غرزة، الشغل كله تحت سقف واحد.
+      <PageIntro eyebrow="About MUSLIM" title="راحة يومية بهوية هادئة.">
+        MUSLIM علامة ملابس محتشمة بهوية دافئة وبسيطة. تفاصيل المنتجات تُحدّث عند توفر
+        كتالوج MUSLIM المعتمد.
       </PageIntro>
 
       <section className="mx-auto grid max-w-[1400px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-20">
@@ -110,14 +110,14 @@ export function AboutPage() {
         </div>
         <div>
           <h2 className="text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl">
-            تفاصيل صغيرة بتفرق في الاستخدام.
+            Peace, Comfort, Style.
           </h2>
           <p className="mt-5 max-w-[48ch] text-sm leading-8 text-coal/60">
-            المقابض بتتخيط مش بتتلزق، القص بيتظبط بالمقاس، والشنطة بتتراجع قبل ما تتحزم.
-            الطريقة دي بتخلي الشنطة تستحمل الشيل اليومي وتفضل شكلها كويس.
+            نعمل على تقديم قطع يومية بهوية MUSLIM. سيتم نشر تفاصيل الخامات والمقاسات
+            والعناية بالمنتج عند اعتماد بيانات الكتالوج.
           </p>
           <p className="mt-4 max-w-[48ch] text-sm leading-8 text-coal/60">
-            TODO(client): نضيف عنوان المصنع وسنوات الخبرة وأسماء العملاء بعد التأكيد.
+            المنتجات المعروضة حاليًا لا تزال بيانات الكتالوج السابق.
           </p>
         </div>
       </section>
@@ -125,7 +125,7 @@ export function AboutPage() {
       <section className="bg-coal text-bone">
         <div className="mx-auto max-w-[1400px] px-4 py-14 sm:px-6 lg:py-20">
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-bone/40">
-            How we work
+            Our direction
           </p>
           <ul className="mt-8 grid gap-8 sm:grid-cols-3">
             {VALUES.map((value, i) => (
@@ -142,7 +142,7 @@ export function AboutPage() {
       <section className="mx-auto max-w-[1400px] px-4 py-14 sm:px-6 lg:py-20">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <h2 className="max-w-[22ch] text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl">
-            جاهزين نشتغل على شنط براندك.
+            اكتشف المنتجات المتاحة حاليًا.
           </h2>
           <Link
             to="/catalog"
@@ -158,17 +158,17 @@ export function AboutPage() {
 
 export function ContactPage() {
   const { data } = usePublicConfig()
-  const link = whatsappLink(data?.whatsappNumber ?? null, 'عايز أستفسر عن شنط الدعاية من Fox Plast')
+  const link = whatsappLink(data?.whatsappNumber ?? null, 'عايز أستفسر عن المنتجات من MUSLIM')
 
   return (
     <div className="bg-bone text-coal">
-      <PageIntro eyebrow="Get in touch" title="ابعتلنا المقاس والكمية.">
-        أسرع طريقة لعرض سعر هي واتساب: ابعت المقاس، الكمية، ونوع الخامة، وهنرد عليك.
+      <PageIntro eyebrow="Get in touch" title="تواصل مع MUSLIM.">
+        للتواصل والاستفسار عن المنتجات الحالية، استخدم قناة واتساب المتاحة في إعدادات المتجر.
       </PageIntro>
 
       <section className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16 lg:py-20">
         <div>
-          <h2 className="text-2xl font-bold">واتساب المصنع</h2>
+          <h2 className="text-2xl font-bold">تواصل معنا</h2>
           {link ? (
             <a
               href={link}
@@ -180,51 +180,40 @@ export function ContactPage() {
               افتح محادثة واتساب
             </a>
           ) : (
-            <p className="mt-3 text-sm text-coal/50">TODO(client): رقم واتساب المصنع.</p>
+            <p className="mt-3 text-sm text-coal/50">قناة واتساب غير متاحة حاليًا.</p>
           )}
 
           <div className="mt-10 border-t border-sand pt-6">
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-kraft-700">
-              ابعت معاك
+              قبل الطلب
             </p>
-            <ul className="mt-4 space-y-2 text-sm text-coal/60">
-              <li>— المقاس المطلوب بالسنتيمتر</li>
-              <li>— الكمية التقريبية</li>
-              <li>— نوع الخامة أو صورة مرجعية</li>
-              <li>— اللوجو بصيغة PNG أو AI إن وجد</li>
-            </ul>
+            <p className="mt-4 text-sm leading-7 text-coal/60">
+              بيانات المنتجات والأسعار الحالية تخص الكتالوج الموجود. استفسر عن تفاصيل المنتج قبل تأكيد الطلب.
+            </p>
           </div>
         </div>
 
         <div className="border border-sand p-6">
           <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-kraft-700">
-            بيانات المصنع
+            معلومات المتجر
           </p>
           <dl className="mt-4 space-y-4 text-sm">
             <div>
-              <dt className="text-xs text-coal/40">الموقع</dt>
-              <dd className="mt-1">الإسكندرية، مصر</dd>
-              <dd className="mt-1 text-xs text-coal/40">TODO(client): العنوان بالتفصيل</dd>
+              <dt className="text-xs text-coal/40">المنتجات</dt>
+              <dd className="mt-1">استكشف الكتالوج الحالي</dd>
             </div>
             <div>
-              <dt className="text-xs text-coal/40">ساعات العمل</dt>
-              <dd className="mt-1">TODO(client): ساعات العمل</dd>
+              <dt className="text-xs text-coal/40">قناة التواصل</dt>
+              <dd className="mt-1">واتساب المتجر حسب الإعدادات</dd>
             </div>
             <div>
-              <dt className="text-xs text-coal/40">التوصيل</dt>
-              <dd className="mt-1">TODO(client): نطاق التوصيل والمدد</dd>
+              <dt className="text-xs text-coal/40">الطلب</dt>
+              <dd className="mt-1">التأكيد بعد مراجعة تفاصيل الطلب</dd>
             </div>
             <div>
               <dt className="text-xs text-coal/40">فيسبوك</dt>
               <dd className="mt-1">
-                <a
-                  href="https://www.facebook.com/p/Fox-Plast-100076493018855"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-coal underline underline-offset-4"
-                >
-                  Fox Plast | Alexandria ↗
-                </a>
+                <span className="text-coal/50">لم يُضف رابط اجتماعي معتمد بعد.</span>
               </dd>
             </div>
           </dl>
@@ -245,7 +234,7 @@ export function PrivacyPage() {
       <section className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 lg:py-16">
         <div className="grid gap-8 lg:grid-cols-[0.45fr_1fr] lg:gap-16">
           <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-kraft-700">
-            Fox Plast — Privacy
+            MUSLIM — Privacy
           </p>
           <div className="max-w-[68ch] space-y-8 text-sm leading-8 text-coal/60">
             <div>

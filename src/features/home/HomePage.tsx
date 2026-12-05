@@ -1,193 +1,119 @@
+import { ArrowUpLeft, Check, CircleDot, PackageCheck, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router'
-import { ProductCard } from '../../components/ProductCard'
-import { usePublicConfig, whatsappLink } from '../config/api'
 import { useProducts } from '../catalog/api'
+import { ProductCard } from '../../components/ProductCard'
 
-const STORAGE_COLORS = [
-  { key: 'green', label: 'أخضر' },
-  { key: 'blue', label: 'أزرق' },
-  { key: 'gray', label: 'رمادي' },
-  { key: 'red', label: 'أحمر' },
+const COLOR_STRIP = [
+  { key: 'natural', tone: '#D8C9B0' },
+  { key: 'olive', tone: '#5B6341' },
+  { key: 'black', tone: '#1A1A1A' },
+  { key: 'rust', tone: '#A0522D' },
+  { key: 'orange', tone: '#FB5B03' },
 ]
 
-function Eyebrow({ children }: { children: string }) {
+function ProductLoading() {
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-kraft-700">
-      {children}
-    </p>
+    <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6" aria-busy="true">
+      {[0, 1, 2, 3].map((item) => (
+        <li key={item}>
+          <div className="aspect-[4/5] animate-pulse rounded-2xl bg-sand/60" />
+          <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-sand/60" />
+          <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-sand/60" />
+        </li>
+      ))}
+    </ul>
   )
 }
 
 export default function HomePage() {
   const { data: products = [], isPending } = useProducts()
-  const { data: config } = usePublicConfig()
-  const quote = whatsappLink(config?.whatsappNumber ?? null, 'عايز عرض سعر لشنط دعاية من Fox Plast')
-
-  const storage = products.find((p) => p.slug === 'storage-70x60x20')
-  const rest = products.filter((p) => p.slug !== 'storage-70x60x20').slice(0, 3)
 
   return (
     <div className="bg-bone text-coal">
-      {/* Hero — the campaign photo at full width, Nuniz-style: the image
-          itself carries the message, no overlay copy or crop. */}
-      <section className="relative isolate overflow-hidden bg-[#EBE4DC]">
-        <h1 className="sr-only">شنط دعاية مطبوعة من Fox Plast — الإسكندرية</h1>
-        <picture>
-          <source media="(min-width: 768px)" srcSet="/products/hero-signatures-2.jpg" />
+      <section className="muslim-hero" aria-labelledby="home-title">
+        <picture className="muslim-hero-picture">
+          <source
+            type="image/webp"
+            media="(min-width: 1000px)"
+            srcSet="/brand/hero-1400.webp 1400w"
+            sizes="100vw"
+          />
+          <source type="image/webp" srcSet="/brand/hero-900.webp 900w" sizes="100vw" />
           <img
-            src="/products/hero-signatures-mobile-2.jpg"
-            alt="شنط دعاية مطبوعة بشعارات براندات من Fox Plast"
-            width={1600}
-            height={600}
-            className="block h-auto w-full"
+            src="/brand/hero.jpg"
+            alt="هوديز بألوان ترابية معلقة على حامل في استوديو دافئ"
+            width="1632"
+            height="912"
             fetchPriority="high"
           />
         </picture>
+        <div className="muslim-hero-wash" aria-hidden="true" />
+        <div className="muslim-hero-content" dir="ltr">
+          <p className="muslim-hero-eyebrow">WEAR YOUR FAITH WITH PRIDE</p>
+          <h1 id="home-title">Modest Comfort<br />for Everyday<br />Life.</h1>
+          <p className="muslim-hero-copy">
+            A new chapter in modest everyday wear.
+          </p>
+          <Link to="/catalog" className="muslim-button muslim-hero-cta">
+            Shop Hoodies <ArrowUpLeft aria-hidden="true" />
+          </Link>
+          <p className="muslim-script-note">Peace, Comfort, Style</p>
+        </div>
+        <div className="muslim-hero-caption" dir="ltr">
+          MUSLIM <span aria-hidden="true">·</span> HOODIE EDITION
+        </div>
       </section>
 
-      {/* Ticker */}
-      <div className="overflow-hidden border-b border-sand bg-bone py-3">
-        <div className="editorial-marquee gap-10 whitespace-nowrap px-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-coal/55">
-          {[0, 1].map((copyIndex) => (
-            <div key={copyIndex} className="flex shrink-0 items-center gap-10" aria-hidden={copyIndex === 1}>
-              {['شنط قماش غير منسوج', 'شنط كرافت', 'شنط خزين', 'أغطية ملابس', 'طباعة لوجو'].map((item) => (
-                <span key={item} className="flex items-center gap-10">
-                  {item}
-                  <span className="h-1 w-1 rounded-full bg-orange-500" />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Storage collection */}
-      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:py-20">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="muslim-discovery-section" aria-label="ألوان الهوية">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-5 px-4 sm:px-6">
           <div>
-            <Eyebrow>Storage Collection</Eyebrow>
-            <h2 className="mt-3 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-              شنطة الخزين — أربع ألوان
-            </h2>
+            <p className="muslim-kicker">A considered palette</p>
+            <h2 className="muslim-section-title">The MUSLIM palette</h2>
           </div>
-          <Link
-            to="/catalog"
-            className="editorial-underline text-xs font-semibold uppercase tracking-[0.16em] text-coal"
-          >
-            كل المنتجات
-          </Link>
-        </div>
-
-        {isPending ? (
-          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="aspect-[4/5] animate-pulse bg-[#EFEAE1]" />
+          <div className="muslim-color-options" aria-hidden="true">
+            {COLOR_STRIP.map(({ key, tone }) => (
+              <span key={key} className="muslim-color-option" title={key}>
+                <span style={{ backgroundColor: tone }} />
+              </span>
             ))}
           </div>
-        ) : (
-          <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-            {storage &&
-              STORAGE_COLORS.map((color, index) => (
-                <ProductCard
-                  key={color.key}
-                  product={storage}
-                  imageColor={color.key}
-                  title={`شنطة خزين — ${color.label}`}
-                  href={`/product/${storage.slug}?color=${color.key}`}
-                  eager={index < 2}
-                />
-              ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Story */}
-      <section className="bg-coal text-bone">
-        <div className="mx-auto grid max-w-[1400px] items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-24">
-          <div className="overflow-hidden bg-[#1A1A18]">
-            <img
-              src="/products/storage-detail.jpg"
-              alt="تفاصيل حزام ومقابض شنطة الخزين"
-              loading="lazy"
-              className="aspect-[4/3] w-full object-cover"
-            />
-          </div>
-          <div>
-            <Eyebrow>Inside the factory</Eyebrow>
-            <h2 className="mt-4 text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-5xl">
-              خامة تستحمل.
-              <br />
-              تفاصيل بتفرق.
-            </h2>
-            <p className="mt-6 max-w-[46ch] text-sm leading-8 text-bone/60">
-              كل شنطة بتخرج من المصنع بعد ما الخامة والمقاسات والمقابض تتظبط. نفس الفريق
-              اللي بيقص وبيخيط هو اللي بيراجع الشكل النهائي قبل التسليم.
-            </p>
-            <Link
-              to="/about"
-              className="mt-8 inline-flex min-h-12 items-center border border-white/25 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition-colors hover:border-bone"
-            >
-              اعرف أكتر عن المصنع
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Other families */}
-      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:py-20">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Eyebrow>The Collection</Eyebrow>
-            <h2 className="mt-3 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-              من عائلة Fox Plast
-            </h2>
-          </div>
-          <Link
-            to="/catalog"
-            className="editorial-underline text-xs font-semibold uppercase tracking-[0.16em] text-coal"
-          >
-            استكشف الكل
+          <Link to="/catalog" className="muslim-text-link">
+            تصفّح الكتالوج <ArrowUpLeft aria-hidden="true" />
           </Link>
         </div>
-
-        <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6">
-          {rest.map((product) => (
-            <ProductCard key={product.slug} product={product} />
-          ))}
-        </ul>
       </section>
 
-      {/* CTA */}
-      <section className="border-t border-sand bg-bone">
-        <div className="mx-auto flex max-w-[1400px] flex-col items-start justify-between gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:py-20">
+      <section className="muslim-trust-strip" aria-label="معلومات الطلب">
+        <div><PackageCheck aria-hidden="true" /><span>ألوان متعددة حسب المنتج</span></div>
+        <div><CircleDot aria-hidden="true" /><span>تسعير واضح حسب الكمية</span></div>
+        <div><ShoppingBag aria-hidden="true" /><span>طلب سهل وواضح</span></div>
+        <div><Check aria-hidden="true" /><span>التأكيد بعد مراجعة الطلب</span></div>
+      </section>
+
+      <section className="muslim-arrivals-section">
+        <div className="muslim-section-heading">
           <div>
-            <Eyebrow>Start a project</Eyebrow>
-            <h2 className="mt-3 max-w-[20ch] text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-5xl">
-              عندك براند؟ خلّي شنطته تتشال.
-            </h2>
-            <p className="mt-4 max-w-[48ch] text-sm leading-8 text-kraft-700">
-              ابعتلنا المقاس والكمية واللوجو، وهنرجعلك بعرض سعر واضح.
-            </p>
+            <p className="muslim-kicker">كتالوج المتجر الحالي</p>
+            <h2 className="muslim-section-title">Available Products</h2>
           </div>
-          <div className="flex flex-wrap gap-3">
-            {quote && (
-              <a
-                href={quote}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-12 items-center gap-2 bg-[#25D366] px-7 text-xs font-semibold uppercase tracking-[0.14em] text-[#052e16]"
-              >
-                واتساب
-              </a>
-            )}
-            <Link
-              to="/contact"
-              className="inline-flex min-h-12 items-center border border-coal/25 px-7 text-xs font-semibold uppercase tracking-[0.14em] text-coal"
-            >
-              اتصل بنا
-            </Link>
-          </div>
+          <Link to="/catalog" className="muslim-text-link">
+            كل المنتجات <ArrowUpLeft aria-hidden="true" />
+          </Link>
         </div>
+        <p className="muslim-catalog-note">
+          كتالوج المنتجات لم يُحدّث بعد ليتضمن منتجات MUSLIM؛ التفاصيل والأسعار المعروضة هي بيانات المنتجات الحالية.
+        </p>
+        {isPending ? (
+          <ProductLoading />
+        ) : products.length > 0 ? (
+          <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+            {products.slice(0, 4).map((product) => <ProductCard key={product.slug} product={product} />)}
+          </ul>
+        ) : (
+          <p className="mt-8 rounded-2xl bg-white/60 p-6 text-sm text-coal/60">
+            لا توجد منتجات متاحة حاليًا.
+          </p>
+        )}
       </section>
     </div>
   )
