@@ -41,6 +41,16 @@ test('hero content aligns in the left image whitespace on desktop and tablet', a
   }
 })
 
+test('brand logo stays on the physical left across header breakpoints', async ({ page }) => {
+  for (const width of [1280, 900, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const logo = await page.locator('.muslim-brand-lockup').boundingBox()
+    expect(logo).not.toBeNull()
+    expect(logo!.x + logo!.width).toBeLessThan(width / 2)
+  }
+})
+
 test('catalog, product, basket and checkout have no horizontal overflow', async ({ page }) => {
   await stubSupabaseCatalog(page)
   await page.addInitScript(() => localStorage.setItem('muslim:basket:v2', JSON.stringify([{
