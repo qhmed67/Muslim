@@ -60,8 +60,8 @@
   display: inline-flex;
   grid-column: 3;
   grid-row: 1;
-  width: 82px;
-  height: 68px;
+  width: 56px;
+  height: 46px;
   align-items: center;
   justify-content: flex-end;
   justify-self: end;
@@ -69,8 +69,8 @@
 
 .muslim-brand-lockup {
   display: block;
-  width: 72px;
-  height: 68px;
+  width: 48px;
+  height: 45px;
   object-fit: contain;
   outline: 0;
 }
