@@ -285,8 +285,8 @@ main textarea:focus {
 @media (max-width: 767px) {
   .muslim-header-inner { min-height: 72px; padding-inline: 14px; }
   .muslim-home-layout .muslim-header { margin-bottom: -72px; }
-  .muslim-brand-link { width: 66px; height: 60px; }
-  .muslim-brand-lockup { width: 62px; height: 58px; }
+  .muslim-brand-link { width: 44px; height: 40px; }
+  .muslim-brand-lockup { width: 38px; height: 38px; }
   .muslim-header-actions { gap: 0; }
   .muslim-icon-button { width: 44px; height: 44px; }
   /* The header floats over this page, so the photo starts directly beneath it. */
