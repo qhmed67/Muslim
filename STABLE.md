@@ -1,4 +1,4 @@
-# STABLE — Fox Plast snapshot
+# STABLE — MUSLIM snapshot
 
 > **This file marks the most recent known-good version.** If a new change breaks
 > something, restore this snapshot first, then debug on a branch.
@@ -6,9 +6,9 @@
 - **Snapshot name:** `stable-2026-10-29-3`
 - **Commit:** `fbd3c49` (`feat/storefront-order-flow`, deployed as `feat/phase-2-order-flow`)
 - **Date:** 2026-10-29
-- **Live site:** https://fox-plast.vercel.app
-- **Supabase project:** `uuvqaklyhflxuqggdnxd`
-- **GitHub repo:** https://github.com/qhmed67/FoxPlast
+- **Live site:** https://muslim-store.vercel.app
+- **Supabase project:** `qgsjcnhakpwbpdevovsa`
+- **GitHub repo:** https://github.com/qhmed67/muslim
 
 ## Why this snapshot
 
@@ -63,8 +63,8 @@ without an explicit instruction:
   the bot answers that access is closed instead of failing open.
 - The **profile photo cannot be set with the bot token** (Bot API `setMyProfilePhoto`
   needs a different call shape and the owner's account). Use BotFather:
-  1. Open `@BotFather` → `/mybots` → `@FoxPlastbot` → **Edit Bot** → **Edit Botpic**
-  2. Send `public/brand/telegram-bot-avatar-640.jpg` (square, 640×640, fox mark on bone)
+  1. Open `@BotFather` → `/mybots` → the project bot → **Edit Bot** → **Edit Botpic**
+  2. Send the brand avatar (square, 640×640, MUSLIM mark on bone)
 - To rotate the password: set a new value with
   `supabase secrets set TELEGRAM_ACCESS_PASSWORD=…` and redeploy `telegram-webhook`.
   Everyone who already entered the old password stays active — remove them from
@@ -115,7 +115,7 @@ If the breakage is in the **functions**, redeploy them from the tag:
 
 ```bash
 git checkout stable-2026-10-29-3
-supabase functions deploy create-order telegram-webhook --project-ref uuvqaklyhflxuqggdnxd
+supabase functions deploy create-order telegram-webhook --project-ref qgsjcnhakpwbpdevovsa
 ```
 
 ## Verification at snapshot time

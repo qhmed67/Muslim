@@ -5,9 +5,9 @@
 
 ## 1. What we are building
 
-A fast, Arabic-first (RTL) website for **Fox Plast**, a factory that makes promotional and
-packaging bags: eco-friendly non-woven cloth bags, kraft paper bags, and large storage bags.
-Brand hashtags: `#شنط_دعاية_صديقة_للبيئة`, `#شنط_قماش`, `#شنط_كرافت`.
+A fast, Arabic-first (RTL) website for **MUSLIM**, a premium hoodie brand — modest comfort
+for everyday life. The Fox-Plast promo-bag factory in the earlier brief was the template
+this repo was started from, not the product; the running site and brand are MUSLIM.
 
 The client first asked for "a simple site: show the work, then take an order". We keep that
 core, but make it memorable: a bag customizer, a morphing UI, and a payment ticket that looks
