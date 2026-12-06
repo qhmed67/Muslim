@@ -13,6 +13,10 @@
   box-shadow: 0 10px 26px -24px rgb(26 26 26 / 0.5);
 }
 
+/* The hero photo runs straight under the bar: a shadow there would draw a seam
+   across the fade. */
+.muslim-home-layout .muslim-header.is-scrolled { box-shadow: none; }
+
 .muslim-skip-link {
   position: absolute;
   z-index: 60;

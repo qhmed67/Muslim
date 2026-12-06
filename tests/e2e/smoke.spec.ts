@@ -99,6 +99,21 @@ test('only phones fade the hero photo, from the bottom upward', async ({ page })
   expect(wash.coversBottomQuarter).toBe(true)
 })
 
+test('the home header leaves no seam where the hero begins', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.mouse.wheel(0, 320)
+  await page.waitForTimeout(400)
+  const header = await page.locator('.muslim-header').evaluate((el) => ({
+    boxShadow: getComputedStyle(el).boxShadow,
+    borderBottomWidth: getComputedStyle(el).borderBottomWidth,
+  }))
+  expect(header.boxShadow).toBe('none')
+  expect(parseFloat(header.borderBottomWidth)).toBe(0)
+  const lockup = await page.locator('.muslim-brand-lockup').boundingBox()
+  expect(lockup!.height).toBeLessThanOrEqual(40)
+})
+
 test('header keeps the logo left, the links centred and the actions right', async ({ page }) => {
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 })
