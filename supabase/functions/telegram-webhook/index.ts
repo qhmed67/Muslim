@@ -179,11 +179,14 @@ async function activateStaff(input: {
     { onConflict: 'telegram_user_id' },
   )
 
+  if (error) console.error('[telegram-webhook] staff upsert failed', error.message)
+
   await callTelegram('sendMessage', {
     chat_id: input.chatId,
     text: error
       ? 'تم التحقق، لكن حصل خطأ في تسجيل الحساب. جرّب تبعت كلمة السر تاني.'
       : '✅ <b>تم التحقق بنجاح</b>\n\nمن دلوقتي هتوصلك الطلبات الجديدة هنا، وتقدر تغيّر حالة الطلب من الأزرار.',
+    parse_mode: 'HTML',
   })
 }
 
