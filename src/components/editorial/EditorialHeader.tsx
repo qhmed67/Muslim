@@ -4,6 +4,8 @@ import { Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { BrandLogo } from '../BrandLogo'
 import { useBasket } from '../../features/basket/context'
 
+// Order matches the mockup: the bar reads logo, then primary links away from it,
+// then search and bag at the inline end.
 const NAV = [
   { to: '/', label: 'الرئيسية' },
   { to: '/catalog', label: 'تسوّق' },
@@ -24,7 +26,6 @@ export function EditorialHeader() {
     return () => window.removeEventListener('scroll', update)
   }, [])
 
-
   return (
     <header className={`muslim-header ${scrolled ? 'is-scrolled' : ''}`}>
       {pathname === '/' && (
@@ -33,7 +34,7 @@ export function EditorialHeader() {
       <div className="muslim-header-inner">
         <BrandLogo />
 
-        <nav aria-label="التنقل الرئيسي" className="muslim-nav" dir="rtl">
+        <nav aria-label="التنقل الرئيسي" className="muslim-nav">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -56,7 +57,7 @@ export function EditorialHeader() {
             className="muslim-icon-button muslim-cart-button"
           >
             <ShoppingBag aria-hidden="true" />
-            {count > 0 && <span className="muslim-cart-count" dir="ltr">{count}</span>}
+            {count > 0 && <span className="muslim-cart-count">{count}</span>}
           </Link>
           <button
             type="button"

@@ -22,6 +22,7 @@ export function BrandLogo() {
         alt="MUSLIM"
         width="619"
         height="586"
+        fetchPriority="high"
         decoding="async"
         className="muslim-brand-lockup"
       />

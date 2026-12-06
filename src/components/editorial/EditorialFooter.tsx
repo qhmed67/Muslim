@@ -15,7 +15,6 @@ export function EditorialFooter() {
             <img src="/brand/muslim-lockup.png" alt="MUSLIM" width="619" height="586" />
           </Link>
           <p className="muslim-footer-note">Peace, Comfort, Style</p>
-          <p className="muslim-footer-disclaimer">بيانات الكتالوج الحالية كما هي لحين تحديث المنتجات.</p>
         </div>
 
         <div>
