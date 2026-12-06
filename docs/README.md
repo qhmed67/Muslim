@@ -9,6 +9,9 @@ when two files disagree.
 | --- | --- | --- |
 | `AGENTS.md` (repo root) | How the 10 core skills combine; motion conflict rules; project guardrails | every session (auto-loaded) |
 | `DESIGN.md` (repo root) | Colors, type, spacing, components, imagery, Arabic voice | any UI work |
+| `README.md` (repo root) | Front door: what this is, live URL, quickstart, docs map | first contact with the repo |
+| `PRODUCT.md` (repo root) | The product record the `impeccable` skill reads (machine-readable schema); derived from `docs/00`, which owns product facts | design tasks via `impeccable` |
+| `STABLE.md` (repo root) | Known-good snapshot, restore runbook, owner-approved frozen list, Telegram bot ops | after a breakage; before touching the ticket, checkout, bot or admin auth |
 | `docs/00-product-brief.md` | What the product is, users, catalog, features, scope, open client questions | start of the project, copy/content work |
 | `docs/01-architecture.md` | Stack, repo layout, data model, RLS, Edge Functions, env vars, deploy | any backend/data/infra work |
 | `docs/02-order-and-payment-flow.md` | Order state machine, Telegram + WhatsApp flows, payment ticket, proof upload, anti-spam/fraud | order, payment, notification work |
@@ -22,7 +25,8 @@ when two files disagree.
 
 Every topic has exactly one owner file (table above). To change something, change it in
 the owner file only; other files link to it. If you find the same fact in two places,
-delete one and link.
+delete one and link. This table is the single ownership statement — other files link
+here, never copy the split into them.
 
 ## Precedence when files disagree
 
@@ -37,22 +41,20 @@ delete one and link.
 
 ```
 public/brand/      logos (supplied by the owner; see list below)
-public/products/   real product photos supplied by the factory
+public/products/   product photos
 .opencode/skills/  the 10 core skills (do not edit)
 src/styles/        globals.css, theme.css (tokens → shadcn vars), morph.css (copied), motion.css (token bridge)
 src/components/morph/  morph-ui components, copied unchanged
-supabase/          migrations, functions, seed
+supabase/          migrations, functions, seed, seed_admin.sql
 tests/e2e/         Playwright specs
 ```
 
-### Brand assets the owner must place in `public/brand/`
+### Brand assets in `public/brand/` (referenced by the app)
 
 | File name | What it is |
 | --- | --- |
-| `logo-horizontal.png` | Fox head + navy "FOX" + orange "PLAST" on transparent/white |
-| `logo-fox-mark.png` | Final mark (2026-10-29): solid black fox head, trimmed and transparent; inverted in dark sections |
-| `poster-storage-bag.png` | "شنطة الخزين" poster (70×60×20, four colors) |
-| `ref-grid-1.png`, `ref-grid-2.png` | Screenshots of the product/portfolio grids |
+| `muslim-mark.png` | Brand mark, used by `src/components/BrandLogo.tsx` |
+| `muslim-lockup.png` | Horizontal lockup, used by `src/components/editorial/EditorialFooter.tsx` |
 
 If a file is missing, create the component with a clearly marked placeholder
 (`TODO(asset)`) and continue — do not block on assets.

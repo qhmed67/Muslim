@@ -2,37 +2,33 @@ node_modules/
 dist/
 .DS_Store
 
-# Local env files — only .env.example is committed
-.env
-.env.local
-.env.*.local
+# Local env files — every .env* is ignored except the committed example
+.env*
 !.env.example
 
-# Playwright
+# Playwright artifacts
 test-results/
 playwright-report/
 blob-report/
+.pw-browsers/
 
 # Screenshot artifacts (regenerate with `npm run test:e2e`)
 tests/e2e/*.png
 
-# CLI state (project refs, not secrets)
-supabase/.temp/
+# Vercel CLI state (project refs, not secrets)
 .vercel/
+
+# Supabase CLI state and binary downloaded for deploys
+supabase/.temp/
+supabase-cli
 
 # Any local secret file used for deploys
 .secrets.local
 
-# Playwright browsers and local tool state (this sandbox has no writable $HOME)
-.pw-browsers/
+# Local tool state (this sandbox has no writable $HOME)
 .chrome-profile/
 .cli-home/
 .npm-cache/
 serve.log
 keep.log
 dev.log
-
-# Supabase CLI binary downloaded for deploys
-supabase-cli
-.vercel
-.env*

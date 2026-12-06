@@ -5,95 +5,80 @@
 
 ## 1. What we are building
 
-A fast, Arabic-first (RTL) website for **MUSLIM**, a premium hoodie brand — modest comfort
-for everyday life. The Fox-Plast promo-bag factory in the earlier brief was the template
-this repo was started from, not the product; the running site and brand are MUSLIM.
-
-The client first asked for "a simple site: show the work, then take an order". We keep that
-core, but make it memorable: a bag customizer, a morphing UI, and a payment ticket that looks
-like a thermal-printer receipt. No paid services anywhere (zero budget).
+A fast, Arabic-first (RTL) online store for **MUSLIM**, a premium hoodie brand — modest comfort
+for everyday life. The client first asked for "a simple site: show the products, then take an
+order". We keep that core, but make it memorable: a morphing UI, variant-aware product pages,
+and a cash-on-delivery checkout. No paid services anywhere (zero budget).
 
 ## 2. Users and traffic
 
 | User | Goal | Notes |
 | --- | --- | --- |
-| Small-business owner (shops, clinics, brands) | See samples, get a price, order 100–5,000 branded bags | Arrives from **Facebook ads on a phone**, often inside the Facebook in-app browser |
-| Individual buyer | Buy a few storage bags | Smaller quantities, price-sensitive |
-| Factory staff (1–3 people) | Receive orders, check payments, update status | Uses Telegram + a phone-friendly admin |
-| Owner (Ahmed, developer) | Update content without redeploying | Admin panel, config table |
+| Individual buyer | Browse hoodies, pick size and color, order with cash on delivery | Arrives from social ads on a phone, often inside the social app's browser |
+| Owner (Ahmed, developer) | Receive orders, confirm them, update content without redeploying | Telegram notifications + admin panel at `/admin` |
 
 Design for 360px-wide mid-range Android on 4G first. Desktop is secondary.
 
-## 3. Catalog (inferred from the supplied photos — confirm with the client)
+## 3. Catalog
 
-| Family | What the photos show |
-| --- | --- |
-| Non-woven cloth shopping bags | Die-cut handle ("D-cut") and loop-handle styles; printed with client logos; many colors (yellow, orange, black, red, pink, blue, green, white, natural) |
-| Kraft paper bags | Brown and white, printed, rope handles |
-| Storage bags ("شنطة الخزين") | Poster shows 70 × 60 × 20 cm, colors green / blue / gray / red, strong carry handles; also printed fabric versions |
-| Garment covers | Black suit/garment cover with a printed logo |
+Hoodies only: one category, six products, each with size/color variants (the seed loads
+52 variants). Stock is per variant, with sold-out variants visible but not selectable and
+quantity capped at `min(stock, 10)`.
 
-All prices, MOQs and sizes are `TODO(client)`. Never invent them.
+All prices, opening stock and photos are `TODO(client)`. Never invent them.
 
 ## 4. Key journeys
 
-1. **Browse → request a price.** Home → catalog → product → add to order → wizard → ticket.
-2. **Customize.** Product page → bag customizer (pick color, place logo, see a live preview) → add to order.
-3. **Pay the deposit.** Ticket → pay to the shown number → upload the transfer screenshot → wait → stamp.
-4. **Track.** `/track/<code>?t=<token>` shows status; opened from the ticket or a Telegram deep link.
-5. **See the work.** Portfolio gallery of real production (only brand-approved items shown un-blurred).
-6. **Staff.** Telegram message per order with buttons; admin panel for everything else.
+1. **Browse → order.** Home → catalog → product (pick size/color, see stock) → basket →
+   COD checkout (contact → address → review) → confirmation with the order code.
+2. **Pay on delivery.** Cash on delivery; there is no online payment step. The earlier
+   deposit-ticket flow stays in the code but dormant.
+3. **Staff.** A Telegram message per new order; the admin panel for everything else.
+4. **Track.** `/track/<code>?t=<token>` public tracking page (planned — Phase 3).
 
 ## 5. Scope
 
-### MVP (must ship)
-- Catalog with categories, product pages, price tiers by quantity, min-qty rules.
-- Basket and order wizard (items → contact → review → submit) with server-side pricing.
-- Order ticket (signature component), WhatsApp "send details" button (`wa.me`), Telegram notification to staff.
-- Payment proof upload, staff confirm/reject, public tracking page.
-- Portfolio gallery with an `approved` flag per item.
-- Admin: orders, catalog CRUD, portfolio, config.
+### MVP (shipped or in progress)
+- Catalog with a category, product pages, size/color variants with per-variant stock
+  visibility and quantity caps.
+- Basket and COD checkout wizard with server-side pricing, stock reservation and idempotency.
+- Order confirmation; Telegram notification to the staff allowlist.
+- Admin: orders, catalog, config (Phase 4).
 - Arabic copy, SEO basics, Open Graph for sharing, privacy page.
 
 ### v1.1
-- Bag customizer (SVG templates, logo placement preview, saved into the order as `print_spec`).
-- Scroll story "from fabric roll to your bag" (GSAP).
-- Telegram opt-in for customers (`t.me/<bot>?start=<token>`) to get status updates.
+- Payment-proof upload, staff confirm/reject, public tracking page (Phase 3 — for any
+  non-COD payment needs).
+- Telegram opt-in for customers to get status updates.
 - PWA install + Web Push for staff.
-- Meta Pixel `Lead` event on order submit (the client runs Facebook ads).
+- Meta Pixel `Lead` event on order submit (the client runs social ads).
 
 ### Later / optional
-- Android TWA/APK wrapper, native Kotlin staff inbox (see `06`).
-- Quote PDFs, reorder from past orders, bilingual (English) pages.
+- Android TWA/APK wrapper (see `06`).
 
 ### Non-goals
 Card payments or any payment gateway; WhatsApp Business API or unofficial WhatsApp libraries;
-customer accounts/login; inventory management; shipping-carrier integration.
+customer accounts/login; shipping-carrier integration.
 
 ## 6. Content inventory
 
 | Content | Source | Status |
 | --- | --- | --- |
-| Logos (2 variants) | Owner supplied → `public/brand/` | received; vectorize in Phase 0 |
-| Storage-bag poster | Owner supplied | received |
-| Production photos | Client | partial; request originals (not Facebook-compressed) |
-| Product list, sizes, prices, MOQ | Client | `TODO(client)` |
-| About copy, factory story | Client | `TODO(client)` — draft from `DESIGN.md` §10 voice |
+| Brand mark + lockup | Owner supplied → `public/brand/` (`muslim-mark.png`, `muslim-lockup.png`) | received |
+| Product photos | Client | `TODO(client)` — need real hoodie photos |
+| Prices, sizes, opening stock per variant | Client | `TODO(client)` |
+| About copy | Client | `TODO(client)` — draft from `DESIGN.md` §10 voice |
 
 ## 7. Open questions for the client (send as one message)
 
-1. Official WhatsApp number and Telegram usernames of the staff who will receive orders.
-2. Price tiers and minimum quantity per product; are prices shown publicly or "on request"?
-3. Deposit percentage and accepted payment methods (InstaPay, Vodafone Cash, bank transfer): numbers and account-holder names.
-4. Lead time, delivery governorates, delivery fees, pickup from the factory?
-5. Print options: how many ink colors, print methods, artwork file formats, minimum logo size.
-6. Which portfolio brands have agreed to be shown?
-7. Factory address, working hours, social links, preferred domain name.
-8. Who confirms payments and how fast (target response time shown on the ticket)?
+1. Final price per hoodie (and per size, if it differs); opening stock per variant.
+2. Real product photos — originals, not social-media-compressed.
+3. Delivery: which governorates, fees, pickup option?
+4. Contact number / WhatsApp to show on the site and on the order confirmation.
+5. Preferred domain name and social links.
 
 ## 8. Success measures
 
-- Order form completion rate from mobile; ticket → proof-upload conversion.
-- Time from "proof uploaded" to "confirmed" (staff SLA).
+- Order form completion rate from mobile.
 - Lighthouse mobile ≥ 90 performance, ≥ 95 accessibility on home and product pages.
 - Zero secrets in the repo; zero paid services.

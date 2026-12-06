@@ -1,5 +1,9 @@
 # STABLE — MUSLIM snapshot
 
+> **Repo map:** this file owns only the known-good snapshot and its restore runbook, the
+> owner-approved frozen list, and the Telegram bot ops below. Ownership of every document:
+> [`docs/README.md`](docs/README.md). Product and design facts live in `docs/` and `DESIGN.md`.
+
 > **This file marks the most recent known-good version.** If a new change breaks
 > something, restore this snapshot first, then debug on a branch.
 

@@ -1,7 +1,12 @@
 {
   "name": "muslim",
+  "description": "MUSLIM — Arabic-first RTL hoodie storefront (React + Vite + Supabase)",
   "private": true,
   "version": "dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qhmed67/muslim"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

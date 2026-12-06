@@ -15,7 +15,7 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 - [x] Add `src/styles/{globals,theme,morph,motion}.css`; copy `morph.css` unchanged (628 lines); write `theme.css` from `/DESIGN.md` §2 mapping.
 - [x] Self-hosted fonts via `@fontsource`: Readex Pro 600/700, IBM Plex Sans Arabic 400/500/600, IBM Plex Mono 500.
 - [x] `<html lang="ar" dir="rtl">`, base typography, focus ring, reduced-motion base.
-- [x] **Brand extraction (partial):** extracted palettes from `logo.png` (fox-mark) and `brand logo and some products.png` (product grid) via k-means; recorded in `DESIGN.md` §12 and D10. Final mark supplied 2026-10-29 (solid black fox head, see `BrandMark`); horizontal lockup is still `TODO(asset)`, so navy/orange remain eye-sampled.
+- [x] **Brand assets:** final mark and horizontal lockup supplied and wired in (`muslim-mark.png`, `muslim-lockup.png` via `BrandLogo`); palettes extracted from the supplied images via k-means, recorded in `DESIGN.md` §12 and D10 (some tokens remain eye-sampled).
 - [x] Playwright config: mobile RTL, reduced-motion, desktop projects; smoke test passes in all 3.
 - [x] CI workflow: lint, typecheck, build, e2e on PR.
 - [x] Check current free-tier limits + Vercel commercial clause; recorded as D8/D9.
@@ -24,10 +24,10 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 
 ## Phase 1 — Catalog and static pages
 
-- [~] Supabase project connected; catalog migration + RLS applied remotely (2026-10-27). `seed.sql` not run yet, so the remote catalog is empty; run it in the dashboard SQL editor. The app falls back to seed data in dev until rows exist.
+- [x] Supabase project connected; migrations `0001`–`0008` all applied remotely; seed loaded: 6 hoodies, 52 variants, 1 category, 4 `app_config` rows.
 - [x] `lib/` helpers: money (piasters ↔ "١٢٠ ج.م" Western digits), phone normalizer, Arabic copy (`copy.ts`).
 - [x] Layout: nav, footer.
-- [x] Local hoodie catalog and product selection: six placeholder records, size/color variants, variant stock visibility, and quantity limits. Prices, opening stock, and photos need owner confirmation; migration `0004_muslim_retail_cod.sql` is not applied remotely.
+- [x] Local hoodie catalog and product selection: six products, size/color variants, variant stock visibility, and quantity limits (`0004_muslim_retail_cod.sql` applied remotely). Prices, opening stock, and photos need owner confirmation (`TODO(client)`).
 - [~] Home (static), portfolio, about/contact, privacy page — scaffolded; some copy and social/contact configuration remain `TODO(client)`.
 - [~] SEO: per-route titles, `robots.txt`, `sitemap.xml` done; descriptions/canonical/JSON-LD/OG images/static shells pending.
 - [ ] Image pipeline: build script producing 480/960/1600 webp with `srcset` — not started.
@@ -37,10 +37,10 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 ## Phase 2 — Order flow (no payment yet)
 
 - [x] Basket (`muslim:basket:v2`, `BasketProvider`, `/basket`): persists product/size/color variants, caps quantity at `min(stock, 10)`, and displays catalog prices; the server recomputes totals and validates stock.
-- [x] Migrations: orders, items, events, rate_limits, config; RLS with no anon access. Applied to `qgsjcnhakpwbpdevovsa` on 2026-10-27; all seven tables answer `200 []` and the seed is loaded (4 categories, 5 products, 8 tiers).
-- [x] Local `create-order` implementation (+ `_shared`): zod validation, Turnstile, rate limit, server-side pricing, variant-stock reservation, and idempotency for COD. This branch's function changes are not deployed; do not treat previous live deposit-flow checks as validation of this version.
-- [x] Guest COD checkout (3 steps) with Egyptian phone normalization, delivery address validation, pending-fee disclosure, and a separate order confirmation. The frozen deposit ticket remains dormant for COD; this branch's checkout is not deployed.
-- [x] Telegram: bot, webhook secret, `notify`, staff allowlist, new-order message. The bot exists (handle still carries the old Fox-Plast name), the webhook is registered with a secret, and both functions are deployed. **Deployed 2026-10-29:** `/start` asks for the team password (`TELEGRAM_ACCESS_PASSWORD`) and only then adds the account to `telegram_staff`; wrong attempts are limited to 5 per 10 minutes. The order card now carries Cairo-formatted time, the address, and a WhatsApp + admin-console button pair. `verify_jwt = false` because Telegram sends no JWT; the secret header is the auth.
+- [x] Migrations: orders, items, events, rate_limits, config; RLS with no anon access. Applied to `qgsjcnhakpwbpdevovsa`; all order tables answer `200 []`, and the full seed is loaded (6 hoodies, 52 variants, 1 category, 4 `app_config` rows).
+- [x] Local `create-order` implementation (+ `_shared`): zod validation, Turnstile, rate limit, server-side pricing, variant-stock reservation, and idempotency for COD. Deployed and active on the live project.
+- [x] Guest COD checkout (3 steps) with Egyptian phone normalization, delivery address validation, pending-fee disclosure, and a separate order confirmation. The frozen deposit ticket remains dormant for COD; the COD checkout is deployed.
+- [x] Telegram: bot, webhook secret, `notify`, staff allowlist, new-order message. The bot exists, the webhook is registered with a secret, and both functions (`create-order`, `telegram-webhook`) are deployed and active. **Deployed 2026-10-29:** `/start` asks for the team password (`TELEGRAM_ACCESS_PASSWORD`) and only then adds the account to `telegram_staff`; wrong attempts are limited to 5 per 10 minutes. The order card now carries Cairo-formatted time, the address, and a WhatsApp + admin-console button pair. `verify_jwt = false` because Telegram sends no JWT; the secret header is the auth.
 - [x] `wa.me` button (`02` §4); Meta Pixel `Lead` hook behind a config flag.
 - [x] Playwright: variant selection and stock cap, sold-out selection, COD confirmation, stock rejection, idempotent retry, RTL rendering, and overflow checks. Tests use isolated placeholder backend settings and stubs; they do not contact Supabase.
 - [~] Turnstile widget and secret. The client widget is wired to `VITE_TURNSTILE_SITE_KEY` and the Edge Function already verifies `TURNSTILE_SECRET`; both keys are still pending. Until they arrive, order creation relies on the honeypot plus the 5/hour IP-hash limit.
@@ -61,7 +61,7 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 
 ## Phase 4 — Admin
 
-- [x] Supabase Auth (email+password), `admins` table, `is_admin()`, route guard, code-split `/admin`. Username login maps to `<username>@admin.muslim.app`; full emails also work.
+- [x] Supabase Auth (email+password), `admins` table, `is_admin()`, route guard, code-split `/admin`. Username login maps to `<username>@admin.muslim.app`; full emails also work. Temporary bootstrap login `admin`/`admin` via `supabase/seed_admin.sql` — `TODO(owner)` replace before launch (Supabase enforces a 6+ character password).
 - [~] Orders: list, filters, detail, signed proof viewer, COD address/variant/fee display, and compatible status actions. Notification retry still pending; local COD admin changes are not deployed.
 - [ ] Catalog CRUD with client-side image resize to 3 widths; price tiers editor.
 - [ ] Portfolio manager with the `approved` toggle.
@@ -96,6 +96,7 @@ Apply in the order from `AGENTS.md`: `impeccable` critique → `make-interfaces-
 ## Phase 7 — Launch
 
 - [ ] Real content and prices from the client; remove every `TODO(client)` and `TODO(asset)` (grep).
+- [ ] Replace the temporary `admin`/`admin` login created by `supabase/seed_admin.sql` (see Phase 4).
 - [ ] Brand-permission flags set on all portfolio items.
 - [ ] Production env vars and Turnstile production keys (the Telegram webhook is already registered; see Phase 2).
 - [ ] Keep-alive and backup workflows running; restore test of a backup.
@@ -127,9 +128,9 @@ npm run test:e2e   # Playwright, all three projects
 | D5 | — | PWA/TWA before any native app | automatic updates without a store or manual APK installs — see `06` |
 | D6 | — | Money as integer piasters; server-side pricing | correctness and anti-tamper |
 | D7 | 2026-10-27 | React 19.3.1 (stable `latest`) | `npm view react dist-tags` → latest 19.3.1; exports `ViewTransition` and `addTransitionType` (verified in the 19.3.1 package). Satisfies morph-ui's React 19.3+ gate. No canary pin needed. |
-| D8 | 2026-10-27 | Hosting: Vercel Hobby is non-commercial (fair-use guidelines: Hobby = personal use only) | Factory site is commercial → cannot use Hobby. Zero-budget options: Cloudflare Pages or Netlify free (verify their commercial terms before committing). Build stays host-agnostic. Decide with owner before launch. |
+| D8 | 2026-10-27 | Hosting: Vercel Hobby is non-commercial (fair-use guidelines: Hobby = personal use only) | The site is commercial → cannot use Hobby. Zero-budget options: Cloudflare Pages or Netlify free (verify their commercial terms before committing). Build stays host-agnostic. Decide with owner before launch. |
 | D9 | 2026-10-27 | Free-tier snapshot (re-verify in Phase 0 of later work) | Supabase Free: 500 MB DB, 1 GB storage, 5 GB egress, 50k MAU, paused after 1 week inactivity, 2 active projects, no daily backups. Cloudflare Turnstile: free, up to 20 widgets. Telegram Bot API: 1 msg/sec per chat, 20/min in groups. GitHub Actions minutes apply only to private repos. |
-| D10 | 2026-10-27 | Brand extraction partial; palette recorded, status stays provisional | K-means (PIL median-cut, 12 colors) on `logo.png` (fox-mark) and `brand logo and some products.png` (product grid). Extracted: fox-mark greens `#6a8f2d`/`#498d5c`, teal `#16a0c8`, red `#a02a18`, kraft `#eeeadc`; product grid navy `#012957`/`#082648`, teal `#075449`, kraft `#f8e2d2`. Horizontal logo not supplied, so navy/orange tokens remain eye-sampled. Full palette in `DESIGN.md` §12. |
+| D10 | 2026-10-27 | Brand extraction partial; palette recorded, status stays provisional | K-means (PIL median-cut, 12 colors) on the supplied logo and product-grid images. Extracted: greens `#6a8f2d`/`#498d5c`, teal `#16a0c8`, red `#a02a18`, kraft `#eeeadc`; navy `#012957`/`#082648`, teal `#075449`, kraft `#f8e2d2`. Some tokens remain eye-sampled. Full palette in `DESIGN.md` §12. |
 | D11 | 2026-10-27 | Git convention: squash same-purpose commits, merge feature additions, never push unprompted; owner `qhmed67 <ahmedalmslm74@gmail.com>` is author and co-author | Keeps the commit list clean and attributable. Rule lives in `AGENTS.md` → "Git hygiene and authorship". Remote `https://github.com/qhmed67/muslim`, push only on explicit instruction. |
 | D12 | 2026-10-27 | Supabase client: `@supabase/ssr` `createBrowserClient` (browser only), publishable key via `VITE_SUPABASE_PUBLISHABLE_KEY` with `VITE_SUPABASE_ANON_KEY` fallback | Vite SPA (D1) has no server components or cookies middleware, so the Next.js `createServerClient`/middleware parts of the guide do not apply. Publishable/anon keys are public by design; service-role stays in function secrets. `src/lib/supabase.ts` lazily creates one client. |
 | D13 | 2026-10-27 | Basket persists in `localStorage` under `muslim:basket:v2`; items are keyed by `slug::color` and snapshot their price tiers | Matches `docs/02` §1. Snapshots keep the basket usable offline; the server recomputes the authoritative total at order time (D6). Schema version in the key allows a safe reset when the item shape changes. |

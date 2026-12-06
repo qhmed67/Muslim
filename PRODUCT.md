@@ -2,6 +2,11 @@
 
 <!-- impeccable:product-schema 1 -->
 
+> **Repo map:** this file is the product record the `impeccable` skill reads. The narrative
+> product brief and open client questions live in [`docs/00-product-brief.md`](docs/00-product-brief.md)
+> and own the topic; add new product facts there first. Ownership of every document:
+> [`docs/README.md`](docs/README.md).
+
 ## Platform
 
 web
