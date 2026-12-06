@@ -377,7 +377,7 @@ main textarea:focus {
 @media (max-width: 767px) {
   .muslim-header-inner { padding-inline: 14px; }
   .muslim-home-layout .muslim-header { margin-bottom: -72px; }
-  .muslim-brand-lockup { height: 38px; }
+  .muslim-brand-lockup { height: 34px; }
   .muslim-header-inner { min-height: 52px; }
   .muslim-header-actions { gap: 2px; }
   .muslim-icon-button { width: 40px; height: 40px; }
