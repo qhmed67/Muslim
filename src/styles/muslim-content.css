@@ -2,10 +2,10 @@
   position: relative;
   display: flex;
   direction: ltr;
-  min-height: min(780px, 100svh);
+  min-height: min(760px, calc(100svh - 84px));
   align-items: center;
   overflow: hidden;
-  background: #E7DDCA;
+  background: #EFE8DC;
   isolation: isolate;
 }
 
@@ -20,21 +20,21 @@
 
 .muslim-hero-picture img {
   object-fit: cover;
-  object-position: center 48%;
+  object-position: 78% center;
   outline: 0;
 }
 
 .muslim-hero-wash {
   z-index: 0;
-  background: linear-gradient(90deg, rgb(239 232 220 / 0.9) 0%, rgb(239 232 220 / 0.68) 34%, rgb(239 232 220 / 0.04) 64%, rgb(239 232 220 / 0.04) 100%);
+  background: linear-gradient(90deg, var(--bone) 0%, rgb(239 232 220 / 0.94) 30%, rgb(239 232 220 / 0.42) 46%, rgb(239 232 220 / 0) 62%);
 }
 
 .muslim-hero-content {
   position: relative;
   z-index: 1;
-  width: min(590px, 42%);
+  width: min(500px, 38%);
   padding: 144px 0 78px;
-  margin-inline-start: clamp(28px, 6vw, 112px);
+  margin-inline-start: clamp(24px, 5.2vw, 96px);
   text-align: left;
   animation: muslim-arrive 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -94,30 +94,11 @@
 }
 .muslim-button:active { transform: scale(0.96); }
 .muslim-button svg { width: 16px; height: 16px; }
-.muslim-hero-cta { margin-top: 28px; }
+.muslim-hero-cta { margin-top: 30px; }
 
-.muslim-script-note {
-  margin-top: 24px;
-  color: #5B6341;
-  font-family: 'URW Chancery L', 'Brush Script MT', cursive;
-  font-size: clamp(18px, 1.6vw, 25px);
-  font-style: italic;
-  white-space: nowrap;
-}
-
-.muslim-hero-caption {
-  position: absolute;
-  z-index: 1;
-  right: clamp(24px, 5vw, 76px);
-  bottom: 28px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: rgb(26 26 26 / 0.7);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.09em;
-}
+/* The hero copy is a forced LTR island; mirror the arrow with it so RTL pages
+   still point the CTA forward. */
+[dir='rtl'] .muslim-hero-cta svg { transform: scaleX(-1); }
 
 .muslim-discovery-section { padding-block: 38px; }
 .muslim-color-panel {
@@ -185,6 +166,14 @@
   text-align: center;
 }
 .muslim-trust-strip svg { width: 18px; height: 18px; flex: 0 0 18px; color: var(--olive); stroke-width: 1.6; }
+
+/* New arrivals sit on their own surface so the hero hands off to the shop
+   strip rather than dissolving into the page. */
+/* The new-arrivals strip gets its own slightly lighter surface so the hero hands
+   off to the shop instead of dissolving into the page. */
+.muslim-home-layout .muslim-arrivals-section {
+  background: #F7F4EE;
+}
 
 .muslim-arrivals-section {
   max-width: 1440px;
@@ -280,14 +269,17 @@ main textarea:focus {
     text-decoration: none;
   }
   .muslim-mobile-link.is-active { background: #E5DAC8; font-weight: 600; }
-  .muslim-hero { min-height: 720px; }
-  .muslim-hero-picture img { object-position: 25% center; }
-  .muslim-hero-content {
-    width: min(44%, 500px);
-    margin-inline-start: clamp(24px, 3vw, 32px);
+  .muslim-hero { min-height: 560px; }
+  .muslim-hero-picture img { object-position: 82% center; }
+  /* Keep the fade inside the copy column so the rack past it stays unfogged. */
+  .muslim-hero-wash {
+    background: linear-gradient(90deg, var(--bone) 0%, rgb(239 232 220 / 0.94) 26%, rgb(239 232 220 / 0.38) 42%, rgb(239 232 220 / 0) 52%);
   }
-  .muslim-hero-content h1 { font-size: clamp(42px, 5vw, 52px); }
-  .muslim-script-note { margin-top: 20px; }
+  .muslim-hero-content {
+    width: min(52%, 500px);
+    margin-inline-start: clamp(22px, 3vw, 32px);
+  }
+  .muslim-hero-content h1 { font-size: clamp(36px, 4.4vw, 48px); }
 }
 
 @media (max-width: 767px) {
@@ -297,42 +289,46 @@ main textarea:focus {
   .muslim-brand-lockup { width: 62px; height: 58px; }
   .muslim-header-actions { gap: 0; }
   .muslim-icon-button { width: 44px; height: 44px; }
+  /* The header floats over this page, so the photo starts directly beneath it. */
   .muslim-hero {
     min-height: 0;
+    flex-direction: column;
     align-items: stretch;
     overflow: visible;
     padding-top: 72px;
     background: var(--bone);
   }
+  /* Photo leads on mobile; the gradient tail hands it off to the headline so the
+     two read as one block instead of image-then-copy. The copy overlaps the photo
+     itself, not just its fade, so the headline sits on the light wall. */
   .muslim-hero-picture {
     position: relative;
-    order: 2;
-    display: block;
-    height: clamp(330px, 92vw, 520px);
-    margin-top: 20px;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
   }
-  .muslim-hero-picture img { object-position: 66% center; }
+  .muslim-hero-picture img {
+    object-fit: cover;
+    object-position: 68% center;
+  }
   .muslim-hero-wash {
     inset: auto 0 0;
-    height: 46%;
-    background: linear-gradient(0deg, rgb(239 232 220 / 0.84), transparent);
+    height: 34%;
+    background: linear-gradient(to bottom, rgb(239 232 220 / 0), var(--bone) 92%);
   }
   .muslim-hero-content {
-    position: absolute;
-    top: 72px;
-    right: 0;
-    left: 0;
+    position: relative;
     width: auto;
-    padding: 38px 22px 0;
-    margin: 0;
-    text-align: left;
+    max-width: none;
+    padding: 0 20px 36px;
+    margin: -68px 0 0;
+    text-align: start;
   }
   .muslim-hero-eyebrow { font-size: 9px; }
-  .muslim-hero-content h1 { margin-top: 14px; font-size: clamp(40px, 10.8vw, 58px); }
-  .muslim-hero-copy { max-width: 33ch; margin-top: 14px; font-size: 13px; line-height: 1.55; }
-  .muslim-hero-cta { min-height: 46px; margin-top: 18px; padding-inline: 20px; font-size: 11px; }
-  .muslim-script-note { margin-top: 16px; font-size: 27px; }
-  .muslim-hero-caption { right: 22px; bottom: 18px; color: var(--coal); }
+  .muslim-hero-content h1 { margin-top: 12px; font-size: clamp(31px, 8.6vw, 38px); line-height: 1.1; }
+  .muslim-hero-content h1 br { display: initial; }
+  .muslim-hero-copy { max-width: none; margin-top: 12px; font-size: 14px; line-height: 1.6; }
+  .muslim-hero-cta { width: 100%; min-height: 52px; margin-top: 22px; font-size: 13px; }
   .muslim-discovery-section { padding-block: 24px; }
   .muslim-color-options { justify-content: space-between; gap: 10px; }
   .muslim-color-option { width: 46px; height: 46px; }
@@ -349,12 +345,13 @@ main textarea:focus {
   .muslim-footer-main > div:first-child { grid-column: 1 / -1; }
   .muslim-footer-bottom { min-height: 58px; font-size: 10px; }
   .muslim-button { min-height: 48px; }
+  .muslim-hero-cta { min-height: 52px; }
 }
 
 @media (max-width: 390px) {
   .muslim-hero-content { padding-inline: 18px; }
-  .muslim-hero-content h1 { font-size: 42px; }
-  .muslim-hero-copy { max-width: 29ch; font-size: 12px; }
+  .muslim-hero-content h1 { font-size: 30px; }
+  .muslim-hero-copy { font-size: 13px; }
   .muslim-trust-strip > div { gap: 7px; font-size: 9px; }
 }
 

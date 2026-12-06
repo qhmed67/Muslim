@@ -1,19 +1,33 @@
 import { Link } from 'react-router'
 import { Money } from './Money'
 import { HoodieGlyph } from './productImages'
+import { productImage } from './productMedia'
 import { colorHex, colorLabel } from '../features/catalog/colors'
 import type { Product } from '../features/catalog/types'
 
 type ProductCardProps = { product: Product; title?: string; href?: string; eager?: boolean }
 
-export function ProductCard({ product, title, href }: ProductCardProps) {
+export function ProductCard({ product, title, href, eager }: ProductCardProps) {
   const target = href ?? `/product/${product.slug}`
   const color = product.colors[0] ?? 'black'
+  const photo = productImage(product.slug, color)
   return (
     <li className="group">
       <Link to={target} className="block">
         <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#E6DCCB]">
-          <HoodieGlyph color={color} className="h-[72%] w-auto transition-transform duration-300 group-hover:scale-[1.03]" />
+          {photo ? (
+            <img
+              src={photo}
+              alt={title ?? product.name}
+              width="928"
+              height="1152"
+              loading={eager ? 'eager' : 'lazy'}
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <HoodieGlyph color={color} className="h-[72%] w-auto transition-transform duration-300 group-hover:scale-[1.03]" />
+          )}
           <span className="absolute start-3 top-3 bg-coal px-2 py-1 text-[10px] font-semibold text-bone">MUSLIM</span>
         </div>
         <div className="mt-3">

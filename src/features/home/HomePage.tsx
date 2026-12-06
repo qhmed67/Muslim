@@ -13,8 +13,8 @@ const COLOR_STRIP = [
 
 function ProductLoading() {
   return (
-    <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6" aria-busy="true">
-      {[0, 1, 2, 3].map((item) => (
+    <ul className="muslim-home-grid mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6" aria-busy="true">
+      {[0, 1, 2].map((item) => (
         <li key={item}>
           <div className="aspect-[4/5] animate-pulse rounded-2xl bg-sand/60" />
           <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-sand/60" />
@@ -32,35 +32,25 @@ export default function HomePage() {
     <div className="bg-bone text-coal">
       <section className="muslim-hero" aria-labelledby="home-title">
         <picture className="muslim-hero-picture">
-          <source
-            type="image/webp"
-            media="(min-width: 1000px)"
-            srcSet="/brand/hero-1400.webp 1400w"
-            sizes="100vw"
-          />
-          <source type="image/webp" srcSet="/brand/hero-900.webp 900w" sizes="100vw" />
           <img
-            src="/brand/hero.jpg"
-            alt="هوديز بألوان ترابية معلقة على حامل في استوديو دافئ"
-            width="1632"
-            height="912"
+            src="/products/hero-hoodies.jpg"
+            alt="هوديز بألوان كريمية وبرغندي وفحمية وخضراء وسوداء معلقة على حامل في استوديو هادئ"
+            width="1376"
+            height="768"
             fetchPriority="high"
           />
         </picture>
         <div className="muslim-hero-wash" aria-hidden="true" />
         <div className="muslim-hero-content" dir="ltr">
           <p className="muslim-hero-eyebrow">WEAR YOUR FAITH WITH PRIDE</p>
-          <h1 id="home-title">Modest Comfort<br />for Everyday<br />Life.</h1>
+          <h1 id="home-title">Modest Comfort for<br />Everyday Life.</h1>
           <p className="muslim-hero-copy">
-            A new chapter in modest everyday wear.
+            Heavyweight cotton hoodies crafted for quiet luxury and everyday warmth.
           </p>
           <Link to="/catalog" className="muslim-button muslim-hero-cta">
-            Shop Hoodies <ArrowUpLeft aria-hidden="true" />
+            <span>Shop Hoodies</span>
+            <ArrowUpLeft aria-hidden="true" />
           </Link>
-          <p className="muslim-script-note">Peace, Comfort, Style</p>
-        </div>
-        <div className="muslim-hero-caption" dir="ltr">
-          MUSLIM <span aria-hidden="true">·</span> HOODIE EDITION
         </div>
       </section>
 
@@ -93,7 +83,7 @@ export default function HomePage() {
       <section className="muslim-arrivals-section">
         <div className="muslim-section-heading">
           <div>
-            <p className="muslim-kicker">MUSLIM · HOODIE EDITION</p>
+            <p className="muslim-kicker">MUSLIM · NEW ARRIVALS</p>
             <h2 className="muslim-section-title">اختار الهودي المناسب</h2>
           </div>
           <Link to="/catalog" className="muslim-text-link">
@@ -103,8 +93,8 @@ export default function HomePage() {
         {isPending ? (
           <ProductLoading />
         ) : products.length > 0 ? (
-          <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-            {products.slice(0, 4).map((product) => <ProductCard key={product.slug} product={product} />)}
+          <ul className="muslim-home-grid grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6">
+            {products.slice(0, 3).map((product, index) => <ProductCard key={product.slug} product={product} eager={index < 3} />)}
           </ul>
         ) : (
           <p className="mt-8 rounded-2xl bg-white/60 p-6 text-sm text-coal/60">

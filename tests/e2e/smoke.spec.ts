@@ -5,7 +5,7 @@ test('MUSLIM home renders the campaign and responsive navigation', async ({ page
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Modest Comfort')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modest Comfort forEveryday Life.')
   await expect(page.getByRole('banner').getByRole('link', { name: 'MUSLIM — الرئيسية' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Shop Hoodies' })).toHaveAttribute('href', '/catalog')
 
@@ -25,7 +25,7 @@ test('MUSLIM home renders the campaign and responsive navigation', async ({ page
     content: document.documentElement.scrollWidth,
   }))
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport)
-  await page.screenshot({ path: 'tests/e2e/smoke-home.png', fullPage: true })
+  await page.screenshot({ path: `tests/e2e/smoke-home-${test.info().project.name}.png`, fullPage: true })
 })
 
 test('hero content aligns in the left image whitespace on desktop and tablet', async ({ page }) => {
@@ -38,7 +38,42 @@ test('hero content aligns in the left image whitespace on desktop and tablet', a
     expect(heading).not.toBeNull()
     expect(content!.x).toBeLessThan(width * 0.25)
     expect(heading!.x).toBeCloseTo(content!.x, 0)
+    expect(content!.x + content!.width).toBeLessThan(width * 0.55)
   }
+})
+
+test('mobile hero flows from photo into copy with a full-width CTA', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  const arrivals = ['sand', 'rust', 'olive'].map((color, index) => ({
+    slug: `hoodie-${color}`,
+    name_ar: color,
+    description_ar: null,
+    material: 'هودي',
+    retail_price_piasters: 65000,
+    colors: [color],
+    sizes: ['M'],
+    sort: index,
+    category: { slug: 'hoodies', name_ar: 'هوديز' },
+    product_variants: [{ size: 'M', color, stock: 5 }],
+  }))
+  await page.route('**/rest/v1/products**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(arrivals),
+  }))
+  await page.reload()
+  const photo = await page.locator('.muslim-hero-picture').boundingBox()
+  const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
+  const cta = await page.getByRole('link', { name: 'Shop Hoodies' }).boundingBox()
+  expect(photo).not.toBeNull()
+  expect(heading).not.toBeNull()
+  expect(cta).not.toBeNull()
+  expect(photo!.width).toBeCloseTo(390, 0)
+  expect(heading!.y).toBeGreaterThan(photo!.y)
+  expect(heading!.y).toBeLessThan(photo!.y + photo!.height)
+  expect(cta!.width).toBeGreaterThan(390 * 0.85)
 })
 
 test('brand logo stays left and shares the header row across breakpoints', async ({ page }) => {
@@ -57,6 +92,28 @@ test('brand logo stays left and shares the header row across breakpoints', async
       expect(navigation).not.toBeNull()
       expect(logo!.y + logo!.height / 2).toBeCloseTo(navigation!.y + navigation!.height / 2, 0)
     }
+  }
+})
+
+test('home new arrivals show the hanger photos', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await page.route(/\/rest\/v1\/products/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(['sand', 'rust', 'olive'].map((color, index) => ({
+      slug: `hoodie-${color}`, name_ar: color, description_ar: null, material: 'هودي',
+      retail_price_piasters: 65000, colors: [color], sizes: ['M'], sort: index,
+      category: { slug: 'hoodies', name_ar: 'هوديز' },
+      product_variants: [{ size: 'M', color, stock: 5 }],
+    }))),
+  }))
+  await page.reload()
+  const photos = page.locator('.muslim-home-grid img')
+  await expect(photos).toHaveCount(3)
+  for (const photo of await photos.all()) {
+    await expect(photo).toHaveAttribute('src', /^\/products\/hoodie-/)
+    await expect(photo).toBeVisible()
   }
 })
 
