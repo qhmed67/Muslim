@@ -20,6 +20,7 @@ export default function HomePage() {
             fetchPriority="high"
           />
         </picture>
+        <div className="muslim-hero-wash" aria-hidden="true" />
         <div className="muslim-hero-content" dir="ltr">
           <p className="muslim-hero-eyebrow">WEAR YOUR FAITH WITH PRIDE</p>
           <h1 id="home-title">Modest Comfort for Everyday Life.</h1>

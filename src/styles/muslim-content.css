@@ -52,15 +52,28 @@
   outline: 0;
 }
 
+/* The mockup's hero is a photo, not a photo panel: its left third dissolves into
+   the page cream so the copy sits on the picture itself. */
+.muslim-hero-wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, rgb(239 232 220 / 0.96) 0%, rgb(239 232 220 / 0.9) 26%, rgb(239 232 220 / 0.55) 40%, rgb(239 232 220 / 0) 58%);
+}
+
+/* The mockup centres the copy between the logo column and the rack, on the
+   photo itself; padding drives that offset so the column is not pinned to an
+   arbitrary left edge. */
 .muslim-hero-content {
   position: relative;
   z-index: 1;
   display: flex;
-  width: min(470px, 42%);
+  width: min(440px, 38%);
   flex-direction: column;
   align-items: flex-start;
   padding-block: 150px 92px;
-  margin-inline-start: clamp(20px, 5.5vw, 104px);
+  margin-inline-start: min(19vw, 210px);
   text-align: left;
   animation: muslim-arrive 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -179,29 +192,26 @@
 .muslim-home-card-link {
   display: flex;
   height: 100%;
-  align-items: stretch;
-  gap: 18px;
-  padding: 12px;
-  border-radius: 12px;
-  background: #fff;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: transparent;
   color: inherit;
   text-decoration: none;
-  transition: box-shadow 200ms ease, transform 200ms ease;
 }
 
-.muslim-home-card-link:hover {
-  box-shadow: 0 14px 30px -24px rgb(26 26 26 / 0.55);
-}
-
+/* The mockup's card is a hanger shot that bleeds to the card edge, with the
+   name, price and colours underneath it. */
 .muslim-home-card-media {
   display: flex;
-  width: 46%;
-  flex: 0 0 46%;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   align-items: center;
-  justify-content: center;
+  justify-content: start;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--photo-surface);
+  background: #F1ECE3;
 }
 
 .muslim-home-card-media img {
@@ -216,6 +226,7 @@
 .muslim-home-card-media svg {
   width: 62%;
   height: auto;
+  margin-inline-start: 16%;
   transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -228,31 +239,31 @@
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
   gap: 2px;
-  padding-block: 16px 8px;
+  padding-block: 14px 0;
 }
 
 .muslim-home-card-body h3 {
   margin: 0;
   color: var(--ink);
-  font-family: var(--serif);
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
   font-size: 15px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .muslim-home-card-price {
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 .muslim-home-card-colors {
   display: flex;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: auto;
+  padding-top: 10px;
 }
 
 .muslim-home-card-colors span {
@@ -407,26 +418,10 @@ main textarea:focus {
   .muslim-arrivals-title { font-size: 20px; }
   .muslim-view-all { font-size: 13px; }
   .muslim-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-  .muslim-home-card-link {
-    flex-direction: column;
-    gap: 0;
-    padding: 10px;
-    border-radius: 14px;
-  }
-  .muslim-home-card-media {
-    width: 100%;
-    flex: 0 0 auto;
-    aspect-ratio: 4 / 5;
-    border-radius: 10px;
-  }
-  .muslim-home-card-body {
-    flex: 1;
-    justify-content: flex-start;
-    gap: 0;
-    padding-block: 12px 2px;
-  }
+  .muslim-home-card-media { aspect-ratio: 4 / 5; }
+  .muslim-home-card-body { padding-block: 12px 0; }
   .muslim-home-card-body h3 { font-size: 14px; }
-  .muslim-home-card-price { font-size: 13px; }
+  .muslim-home-card-price { font-size: 14px; }
   .muslim-home-card-colors { margin-top: auto; padding-top: 8px; }
 
   .muslim-catalog-note { margin-top: 14px; font-size: 11px; }

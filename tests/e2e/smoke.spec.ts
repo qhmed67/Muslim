@@ -1,13 +1,19 @@
 import { test, expect } from '@playwright/test'
 import { stubSupabaseCatalog } from './supabase-fixtures'
 
+const PALETTE = [
+  ['off-white', 'black', 'olive'],
+  ['off-white', 'rust', 'olive'],
+  ['off-white', 'rust', 'black'],
+]
+
 const ARRIVALS = ['sand', 'rust', 'black'].map((color, index) => ({
   slug: `hoodie-${color}`,
   name_ar: ['Cream Fleece Hoodie', 'Burgundy Fleece Hoodie', 'Charcoal Fleece Hoodie'][index],
   description_ar: null,
   material: 'هودي',
   retail_price_piasters: 65000 + index * 1500,
-  colors: ['off-white', 'black', 'olive'],
+  colors: PALETTE[index],
   sizes: ['S', 'M', 'L', 'XL'],
   sort: index,
   category: { slug: 'hoodies', name_ar: 'هوديز' },
@@ -66,13 +72,33 @@ test('hero copy sits in the left image whitespace on desktop and tablet', async 
   }
 })
 
-test('wide hero has no fade over the photo', async ({ page }) => {
+test('wide hero fades its photo into the page under the copy', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  // The mockup's photo already carries the empty wall the copy sits on.
-  await expect(page.locator('.muslim-hero-wash')).toHaveCount(0)
+  const hero = await page.locator('.muslim-hero').boundingBox()
+  const wash = await page.locator('.muslim-hero-wash').evaluate((el) => ({
+    backgroundImage: getComputedStyle(el).backgroundImage,
+    opacity: getComputedStyle(el).opacity,
+  }))
   const photo = await page.locator('.muslim-hero-picture img').boundingBox()
+  expect(wash.backgroundImage).toContain('linear-gradient')
+  expect(wash.opacity).toBe('1')
   expect(photo!.width).toBeCloseTo(1440, 0)
+  expect(hero!.height).toBeGreaterThan(500)
+})
+
+test('header keeps the logo left, the links centred and the actions right', async ({ page }) => {
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const logo = await page.locator('.muslim-brand-link').boundingBox()
+    const nav = await page.locator('.muslim-nav').boundingBox()
+    const actions = await page.locator('.muslim-header-actions').boundingBox()
+    expect(logo!.x + logo!.width).toBeLessThan(width * 0.25)
+    expect(nav!.x + nav!.width / 2).toBeCloseTo(width / 2, -1)
+    expect(actions!.x).toBeGreaterThan(width * 0.85)
+    expect(logo!.y + logo!.height / 2).toBeCloseTo(actions!.y + actions!.height / 2, 0)
+  }
 })
 
 test('mobile hero keeps the photo free of copy and the CTA full width', async ({ page }) => {
@@ -92,7 +118,7 @@ test('mobile hero keeps the photo free of copy and the CTA full width', async ({
   expect(cta!.width).toBeGreaterThan(390 * 0.85)
 })
 
-test('brand logo sits at the inline start and shares the header row', async ({ page }) => {
+test('brand logo shares the header row at every breakpoint', async ({ page }) => {
   for (const width of [1280, 900, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -100,9 +126,7 @@ test('brand logo sits at the inline start and shares the header row', async ({ p
     const actions = await page.locator('.muslim-header-actions').boundingBox()
     expect(logo).not.toBeNull()
     expect(actions).not.toBeNull()
-    // RTL mirrors the bar: the logo leads from the right edge, the icons close it.
-    expect(logo!.x).toBeGreaterThan(width / 2)
-    expect(actions!.x + actions!.width).toBeLessThan(width / 2)
+    expect(logo!.x).toBeLessThan(width * 0.25)
     expect(logo!.y + logo!.height / 2).toBeCloseTo(actions!.y + actions!.height / 2, 0)
 
     if (width > 1023) {
@@ -119,6 +143,12 @@ test('home new arrivals show the hanger photos', async ({ page }) => {
   await page.goto('/')
   const photos = page.locator('.muslim-home-grid .muslim-home-card-media img')
   await expect(photos).toHaveCount(3)
+  // The card stacks the hanger shot above the name and price, as in the mockup.
+  for (const card of await page.locator('.muslim-home-card').all()) {
+    const media = await card.locator('.muslim-home-card-media').boundingBox()
+    const name = await card.locator('h3').boundingBox()
+    expect(name!.y).toBeGreaterThanOrEqual(media!.y + media!.height)
+  }
   for (const photo of await photos.all()) {
     await expect(photo).toHaveAttribute('src', /^\/products\/hoodie-/)
     await expect(photo).toBeVisible()
