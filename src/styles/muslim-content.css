@@ -52,14 +52,10 @@
   outline: 0;
 }
 
-/* The mockup's hero is a photo, not a photo panel: its left third dissolves into
-   the page cream so the copy sits on the picture itself. */
+/* Phones dissolve the bottom of the photo into the page so the copy underneath
+   reads as part of the same picture. Wide screens keep the photo untouched. */
 .muslim-hero-wash {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, rgb(239 232 220 / 0.96) 0%, rgb(239 232 220 / 0.9) 26%, rgb(239 232 220 / 0.55) 40%, rgb(239 232 220 / 0) 58%);
+  display: none;
 }
 
 /* The mockup centres the copy between the logo column and the rack, on the
@@ -392,6 +388,7 @@ main textarea:focus {
     min-height: 0;
     flex-direction: column;
     align-items: stretch;
+    isolation: auto;
     background: var(--cream);
   }
   .muslim-hero-picture {
@@ -400,12 +397,21 @@ main textarea:focus {
     height: auto;
   }
   .muslim-hero-picture img { object-position: 72% center; }
+  /* The fade starts at the bottom of the photo and climbs upward into it. */
+  .muslim-hero-wash {
+    display: block;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 60%;
+    background: linear-gradient(to top, var(--cream) 0%, rgb(239 232 220 / 0.9) 15%, rgb(239 232 220 / 0.55) 45%, rgb(239 232 220 / 0) 100%);
+  }
   .muslim-hero-content {
     width: auto;
     max-width: none;
     padding-block: 0 30px;
     padding-inline: 20px;
-    margin: 8px 0 0;
+    margin: 0;
     text-align: start;
   }
   .muslim-hero-eyebrow { font-size: 10px; letter-spacing: 0.24em; }

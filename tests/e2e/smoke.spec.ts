@@ -72,19 +72,31 @@ test('hero copy sits in the left image whitespace on desktop and tablet', async 
   }
 })
 
-test('wide hero fades its photo into the page under the copy', async ({ page }) => {
+test('only phones fade the hero photo, from the bottom upward', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  const hero = await page.locator('.muslim-hero').boundingBox()
-  const wash = await page.locator('.muslim-hero-wash').evaluate((el) => ({
-    backgroundImage: getComputedStyle(el).backgroundImage,
-    opacity: getComputedStyle(el).opacity,
-  }))
   const photo = await page.locator('.muslim-hero-picture img').boundingBox()
-  expect(wash.backgroundImage).toContain('linear-gradient')
-  expect(wash.opacity).toBe('1')
   expect(photo!.width).toBeCloseTo(1440, 0)
-  expect(hero!.height).toBeGreaterThan(500)
+  // Wide screens show the photo untouched.
+  await expect(page.locator('.muslim-hero-wash')).toBeHidden()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  const wash = await page.locator('.muslim-hero-wash').evaluate((el) => {
+    const rect = el.getBoundingClientRect()
+    const picture = el.parentElement!.getBoundingClientRect()
+    return {
+      backgroundImage: getComputedStyle(el).backgroundImage,
+      anchoredToBottom: Math.abs(rect.bottom - picture.bottom) < 2,
+      insidePhoto: rect.top >= picture.top - 1,
+      coversBottomQuarter: rect.height > picture.height * 0.4,
+    }
+  })
+  // "to top" is the upward direction: opaque cream at the photo's bottom edge.
+  expect(wash.backgroundImage).toContain('linear-gradient(to top')
+  expect(wash.anchoredToBottom).toBe(true)
+  expect(wash.insidePhoto).toBe(true)
+  expect(wash.coversBottomQuarter).toBe(true)
 })
 
 test('header keeps the logo left, the links centred and the actions right', async ({ page }) => {
