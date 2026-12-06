@@ -83,7 +83,7 @@ export async function signProof(filePath: string): Promise<string> {
  */
 export function adminEmailFor(username: string): string {
   const value = username.trim().toLowerCase()
-  return value.includes('@') ? value : `${value}@admin.foxplast.app`
+  return value.includes('@') ? value : `${value}@admin.muslim.app`
 }
 
 export function whatsappUrl(phone: string, text: string): string {

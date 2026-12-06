@@ -34,3 +34,5 @@ dev.log
 
 # Supabase CLI binary downloaded for deploys
 supabase-cli
+.vercel
+.env*

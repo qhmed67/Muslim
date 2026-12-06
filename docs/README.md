@@ -1,4 +1,4 @@
-# Fox-Plast docs — index and ownership
+# MUSLIM docs — index and ownership
 
 Read this first. It tells you what each file is, who owns which topic, and what wins
 when two files disagree.
@@ -7,7 +7,7 @@ when two files disagree.
 
 | File | Owns | Read when |
 | --- | --- | --- |
-| `AGENTS.md` (repo root) | How the 14 skills combine; motion conflict rules; project guardrails | every session (auto-loaded) |
+| `AGENTS.md` (repo root) | How the 10 core skills combine; motion conflict rules; project guardrails | every session (auto-loaded) |
 | `DESIGN.md` (repo root) | Colors, type, spacing, components, imagery, Arabic voice | any UI work |
 | `docs/00-product-brief.md` | What the product is, users, catalog, features, scope, open client questions | start of the project, copy/content work |
 | `docs/01-architecture.md` | Stack, repo layout, data model, RLS, Edge Functions, env vars, deploy | any backend/data/infra work |
@@ -38,7 +38,7 @@ delete one and link.
 ```
 public/brand/      logos (supplied by the owner; see list below)
 public/products/   real product photos supplied by the factory
-.opencode/skills/  the 14 skills (do not edit)
+.opencode/skills/  the 10 core skills (do not edit)
 src/styles/        globals.css, theme.css (tokens → shadcn vars), morph.css (copied), motion.css (token bridge)
 src/components/morph/  morph-ui components, copied unchanged
 supabase/          migrations, functions, seed

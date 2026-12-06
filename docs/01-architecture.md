@@ -63,7 +63,7 @@ tell the owner. If neither exists, stop; do not polyfill or swap libraries.
 /
 ├─ AGENTS.md  DESIGN.md
 ├─ docs/
-├─ .opencode/skills/              # 14 skills, never edited
+├─ .opencode/skills/              # 10 core skills, never edited
 ├─ public/
 │  ├─ brand/                      # logos (see docs/README.md)
 │  └─ products/                   # factory photos until the admin uploads exist
@@ -260,10 +260,10 @@ curl -s "https://api.telegram.org/bot<token>/getWebhookInfo"
 
 | Piece | Where |
 | --- | --- |
-| Frontend | `https://fox-plast.vercel.app` (Vercel project `fox-plast`, Hobby, production branch `feat/phase-2-order-flow`) |
-| Database | Supabase `uuvqaklyhflxuqggdnxd`; `0001`, `seed.sql` and `0002` applied |
+| Frontend | `https://muslim-store.vercel.app` (Vercel project `muslim`, linked locally) |
+| Database | Supabase `qgsjcnhakpwbpdevovsa` (project `muslim`); migrations `0001`–`0006` applied and `seed.sql` loaded |
 | Functions | `create-order`, `telegram-webhook` (project ref above) |
-| Webhook | `https://uuvqaklyhflxuqggdnxd.supabase.co/functions/v1/telegram-webhook` |
+| Webhook | `https://qgsjcnhakpwbpdevovsa.supabase.co/functions/v1/telegram-webhook` |
 | Public env | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_VERSION` set for production/preview/development |
 | Function secrets | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ACCESS_PASSWORD`, `IP_HASH_SALT`, `ALLOWED_ORIGINS` |
 
@@ -272,8 +272,9 @@ Still unset on purpose: `TELEGRAM_STAFF_CHAT_ID`, `TELEGRAM_STAFF_IDS` (optional
 `TURNSTILE_SECRET` / `VITE_TURNSTILE_SITE_KEY` (no Cloudflare account). `app_config` still has
 placeholder `whatsapp_number` and no `payment_methods`; replace both in Phase 7.
 
-To finish Telegram: the owner sends `/start` to `@FoxPlastbot`, then read the id with
+To finish Telegram: the owner sends `/start` to the project bot, then read the id with
 `getUpdates` and set both secrets to that chat id (a private chat id equals the user id).
+The bot handle still carries the old Fox-Plast name — rename it in BotFather when convenient.
 
 Rotate every token that was pasted into chat once handover is done. Nothing secret is stored in
 the repo; `VITE_*` values are public by definition.

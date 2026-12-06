@@ -9,7 +9,7 @@ DESIGN.md                 ← repo root
 docs/README.md … 06-…md   ← docs/ folder
 public/brand/             ← put the logo PNGs here (names in docs/README.md)
 public/products/          ← factory photos, if you already have them
-.opencode/skills/         ← your 13 existing skills (+ morph-ui, installed by the agent if missing)
+.opencode/skills/         ← your 10 core skills (+ morph-ui, installed by the agent if missing)
 ```
 
 ---
@@ -17,12 +17,12 @@ public/products/          ← factory photos, if you already have them
 ## Prompt A — first session
 
 ```
-You are the lead engineer for "Fox Plast", a zero-budget Arabic (RTL) website for a promo-bag
-factory: catalog -> order wizard -> payment ticket -> proof upload -> staff confirmation via
+You are the lead engineer for "MUSLIM", a zero-budget Arabic (RTL) website for a premium
+hoodie brand: catalog -> order wizard -> payment ticket -> proof upload -> staff confirmation via
 Telegram. Stack: React + Vite + TypeScript + Tailwind v4, Supabase (free), Vercel.
 
 ## How this repo is organized (read before doing anything)
-- AGENTS.md (repo root, auto-loaded): HOW the 14 skills in .opencode/skills/ combine, motion
+- AGENTS.md (repo root, auto-loaded): HOW the 10 core skills in .opencode/skills/ combine, motion
   conflict rules, and project guardrails. It does not describe the product.
 - DESIGN.md (repo root): the visual system (colors, type, components, imagery, Arabic copy tone).
   Its colors are provisional until Phase 0 extracts them from the logos.
@@ -56,7 +56,7 @@ Do NOT start Phase 1. Steps:
 2. Report in 10 lines or less: what you understood, what is missing in the repo (assets, skills,
    MCPs), and any conflicts you found between the files. Do not fix the docs yourself unless the
    conflict blocks you; list it.
-3. Check .opencode/skills/ has 14 skill folders. If morph-ui is missing, install it with the
+3. Check .opencode/skills/ has 10 core skill folders. If morph-ui is missing, install it with the
    command in AGENTS.md. Confirm Playwright and Firecrawl MCPs respond.
 4. Do the React version gate (docs/01 section 2) and record the result in the Decisions log.
 5. Scaffold the app, styles (theme.css mapped from DESIGN.md section 2), fonts, RTL base,

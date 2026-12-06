@@ -35,14 +35,14 @@ UI rules: dense and calm, no decorative motion (`03` §2), big touch targets, wo
 The panel is live at `/admin`, but it needs a Supabase Auth user and a matching
 `admins` row. Both are one-time dashboard steps (service role stays out of the browser):
 
-1. **Authentication → Users → Add user**: email `<username>@admin.foxplast.app`
-   (for example `ahmed@admin.foxplast.app`), set the password, confirm the user.
+1. **Authentication → Users → Add user**: email `<username>@admin.muslim.app`
+   (for example `ahmed@admin.muslim.app`), set the password, confirm the user.
 2. **SQL editor** — link that user to the admin table:
 
    ```sql
    insert into public.admins (user_id, name)
    select id, 'أحمد' from auth.users
-    where email = 'ahmed@admin.foxplast.app'
+    where email = 'ahmed@admin.muslim.app'
    on conflict (user_id) do nothing;
    ```
 

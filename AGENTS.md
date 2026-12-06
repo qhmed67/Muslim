@@ -1,8 +1,8 @@
-# Fox-Plast — agent notes
+# MUSLIM — agent notes
 
-Storefront + order flow for a promo-bag factory (React + Vite + Supabase, zero budget).
-Design, motion, and polish guidance lives in `.opencode/skills/` (14 skills from five
-upstream packs).
+Storefront + order flow for the MUSLIM hoodie brand (React + Vite + Supabase, zero budget).
+Design, motion, and polish guidance lives in `.opencode/skills/` (10 core skills from
+four upstream packs). The Fox-Plast bag factory was the template, not this product.
 
 **Scope of this file:** how the skills combine, plus a few project guardrails.
 **What we are building** lives in `docs/` (start at `docs/README.md`).
@@ -14,8 +14,11 @@ Never copy content between these files — link instead.
 | [impeccable](https://github.com/pbakaus/impeccable) v4.7.1 | `impeccable` | Design direction, critique, audit, design-system capture |
 | [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) | `make-interfaces-feel-better` | Micro-detail polish checklist |
 | [morph-ui](https://github.com/AnmolSaini16/morph-ui) | `morph-ui` | Shared-element morphs, list/route/layout transitions via React `<ViewTransition>` + `vt-*` classes |
-| [transitions.dev](https://github.com/Jakubantalik/transitions.dev) | `transitions-dev`, `transitions-polish`, `transitions-ui-generation` | CSS state transitions + motion tokens |
-| [gsap-skills](https://github.com/greensock/gsap-skills) | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-react`, `gsap-frameworks`, `gsap-utils`, `gsap-performance` | JS animation engine |
+| [transitions.dev](https://github.com/Jakubantalik/transitions.dev) | `transitions-dev`, `transitions-polish` | CSS state transitions + motion tokens |
+| [gsap-skills](https://github.com/greensock/gsap-skills) | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-react` | JS animation engine |
+
+Only these ten skills are core. Anything else is optional: install it on explicit
+instruction and delete it again when the task is done, so the loading set stays small.
 
 ## Layering (apply in this order)
 
@@ -31,8 +34,7 @@ Never copy content between these files — link instead.
    that grow into dialogs, list add/remove/reorder, step/route transitions,
    number flips. Built on React `<ViewTransition>` and `morph.css` (`vt-*`).
 4. **`transitions.dev` — implements CSS motion.** `transitions-dev` adds
-   recipes, `transitions-polish` tunes existing motion against the token scale,
-   `transitions-ui-generation` only when explicitly requested.
+   recipes, `transitions-polish` tunes existing motion against the token scale.
 5. **`gsap-skills` — implements JS motion.** Only when motion needs GSAP:
    timeline sequencing, ScrollTrigger, plugins (Flip, SplitText, Draggable…),
    SVG, or the user names GSAP.
@@ -62,13 +64,11 @@ These packs overlap on motion. When their guidance disagrees, resolve as follows
   `var(...)` or by reading the CSS custom properties — never hardcoded numbers.
 - **Aesthetics: `impeccable` outranks `make-interfaces-feel-better`.** The
   polish skill executes inside the direction, it does not set it.
-- **`transitions-ui-generation` is opt-in.** It is a demo-flavoured "AI is
-  being built" effect; never apply it to production UI unprompted.
 - **Restraint wins ties.** If adding motion is not clearly justified by the
   design intent, keep the interface still. High-frequency UI (tabs, toggles,
   basket counters) stays ≈200ms (`vt-quick`) or static. Keyboard-driven changes
   (arrow keys, shortcuts) are never animated.
-- `prefers-reduced-motion` must be honoured by all five packs. `morph.css`
+- `prefers-reduced-motion` must be honoured by every loaded skill. `morph.css`
   already handles it for `vt-*`; where a recipe and a GSAP implementation both
   exist, the CSS one is the reduced-motion path.
 
@@ -103,6 +103,9 @@ Install the morph-ui skill if `.opencode/skills/morph-ui/` is missing:
 (its `assets/` folder holds `morph.css`, the component `.tsx` files and examples;
 `references/` holds props and class lists). Do not edit any skill's files.
 
+The core set is fixed. Do not add a skill back without an explicit instruction from
+the owner, and never delete a core skill.
+
 Licensing: transitions.dev skills are free for personal and commercial use but
 the library itself may not be redistributed; keep their `LICENSE.txt` files
 beside the skills. gsap-skills are MIT; impeccable is Apache 2.0. morph-ui: check
@@ -131,7 +134,7 @@ The commit list is part of the deliverable. Keep it readable.
 - **Author and co-author.** The owner is the author/editor:
   `qhmed67 <ahmedalmslm74@gmail.com>`. Every agent commit carries the trailer
   `Co-authored-by: qhmed67 <ahmedalmslm74@gmail.com>`.
-- **Remote:** `https://github.com/qhmed67/FoxPlast` (do not push yet).
+- **Remote:** `https://github.com/qhmed67/muslim` (do not push yet).
 
 ## Project docs (source of truth)
 

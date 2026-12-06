@@ -1,5 +1,5 @@
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
-const KEY = 'fox-plast:utm:v1'
+const KEY = 'muslim:utm:v1'
 
 export type Utm = Partial<Record<(typeof UTM_KEYS)[number], string>>
 
