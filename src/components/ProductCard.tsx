@@ -12,9 +12,9 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
   const color = product.colors[0] ?? 'black'
   const photo = productImage(product.slug, color)
   return (
-    <li className="group">
-      <Link to={target} className="block">
-        <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#E6DCCB]">
+    <li className="group muslim-home-card">
+      <Link to={target} className="muslim-home-card-link">
+        <div className="muslim-home-card-media">
           {photo ? (
             <img
               src={photo}
@@ -23,22 +23,23 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
               height="1152"
               loading={eager ? 'eager' : 'lazy'}
               decoding="async"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <HoodieGlyph color={color} className="h-[72%] w-auto transition-transform duration-300 group-hover:scale-[1.03]" />
+            <HoodieGlyph color={color} />
           )}
-          <span className="absolute start-3 top-3 bg-coal px-2 py-1 text-[10px] font-semibold text-bone">MUSLIM</span>
         </div>
-        <div className="mt-3">
-          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-coal">{title ?? product.name}</h3>
-          <div className="mt-1.5 flex items-baseline justify-between gap-3">
-            <p className="text-[11px] text-kraft-700">هودي</p>
-            <p className="shrink-0 text-xs text-coal"><Money piasters={product.pricePiasters} /></p>
+        <div className="muslim-home-card-body">
+          <h3>{title ?? product.name}</h3>
+          <p className="muslim-home-card-price"><Money piasters={product.pricePiasters} /></p>
+          <div className="muslim-home-card-colors">
+            {product.colors.map((c) => (
+              <span
+                key={c}
+                title={colorLabel(c)}
+                style={{ backgroundColor: colorHex(c) }}
+              />
+            ))}
           </div>
-        </div>
-        <div className="mt-2 flex items-center gap-1.5">
-          {product.colors.map((c) => <span key={c} title={colorLabel(c)} className="h-3 w-3 rounded-full ring-1 ring-black/10" style={{ backgroundColor: colorHex(c) }} />)}
         </div>
       </Link>
     </li>
