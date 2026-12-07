@@ -358,7 +358,15 @@ async function uploadOnce(
         }
       }
 
-      const before = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`
+      // multipart/related needs each part to carry its own headers and a blank
+      // line before the body. The file part was missing both, so Drive read the
+      // image bytes as part of the JSON part and rejected the request with 400.
+      const before =
+        `--${boundary}\r\n` +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: ${file.type}\r\n\r\n`
       const after = `\r\n--${boundary}--\r\n`
       xhr.send(new Blob([before, file, after], { type: 'multipart/related; boundary=' + boundary }))
     },
