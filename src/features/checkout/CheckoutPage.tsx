@@ -21,6 +21,34 @@ import { TurnstileWidget } from './TurnstileWidget'
 import { GoogleSignIn } from './GoogleSignIn'
 import { useCustomerSession } from './customerAuth'
 
+/**
+ * Human message for a failed `create-order` call.
+ *
+ * `error.context` is a `Response` only for `FunctionsHttpError`. For relay,
+ * fetch/timeout and non-HTTP failures it is some other object (or missing),
+ * and calling `.clone()` on it threw "e.clone is not a function" on top of the
+ * real error. Every read here is therefore guarded and falls back to the
+ * SDK's own message.
+ */
+async function orderErrorMessage(error: unknown): Promise<string> {
+  const candidate = (error as { context?: unknown } | null)?.context
+  const response =
+    candidate && typeof (candidate as Response).clone === 'function' && typeof (candidate as Response).json === 'function'
+      ? (candidate as Response)
+      : null
+  if (response) {
+    try {
+      const body = (await response.clone().json()) as { message?: string; error?: string } | null
+      if (body?.message) return body.message
+      if (body?.error === 'server_error') return copy.error
+    } catch {
+      // Not JSON (relay HTML, empty body) — fall through to the SDK message.
+    }
+  }
+  const message = error instanceof Error ? error.message : String(error)
+  return message === 'backend-not-configured' ? copy.error : message
+}
+
 const contactSchema = z.object({
   name: z.string().trim().min(2, 'اكتب اسمك بالكامل').max(80, 'الاسم طويل'),
   phone: z.string().trim().refine((value) => normalizePhone(value) !== null, 'اكتب رقم موبايل مصري صحيح'),
@@ -96,11 +124,7 @@ export default function CheckoutPage() {
           utm: getUtm(),
         },
       })
-      if (error) {
-        const context = error.context as Response | undefined
-        const response = context ? await context.clone().json().catch(() => null) as { message?: string; error?: string } | null : null
-        throw new Error(response?.message ?? (response?.error === 'server_error' ? copy.error : error.message))
-      }
+      if (error) throw new Error(await orderErrorMessage(error))
       if (!data || typeof data.code !== 'string') throw new Error('bad-response')
       const confirmed = data as RetailOrderResponse
       setOrder(confirmed)
