@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Money } from './Money'
 import { HoodieGlyph } from './productImages'
-import { productImage } from './productMedia'
+import { productImageAlt, productImageFor } from './productMedia'
 import { colorHex, colorLabel } from '../features/catalog/colors'
 import type { Product } from '../features/catalog/types'
 
@@ -10,7 +10,7 @@ type ProductCardProps = { product: Product; title?: string; href?: string; eager
 export function ProductCard({ product, title, href, eager }: ProductCardProps) {
   const target = href ?? `/product/${product.slug}`
   const color = product.colors[0] ?? 'black'
-  const photo = productImage(product.slug, color)
+  const photo = productImageFor(product, color)
   return (
     <li className="group muslim-home-card">
       <Link to={target} className="muslim-home-card-link">
@@ -18,7 +18,7 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
           {photo ? (
             <img
               src={photo}
-              alt={title ?? product.name}
+              alt={title ?? productImageAlt(product)}
               width="928"
               height="1152"
               loading={eager ? 'eager' : 'lazy'}

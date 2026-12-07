@@ -4,6 +4,9 @@ export type ProductVariant = {
   stock: number
 }
 
+/** One entry of products.images jsonb: [{ url, alt }] — admin uploads via Google Drive. */
+export type ProductImageRef = { url: string; alt?: string }
+
 export type Product = {
   slug: string
   name: string
@@ -14,6 +17,8 @@ export type Product = {
   sizes: string[]
   colors: string[]
   variants: ProductVariant[]
+  /** Uploaded photos, admin order first; empty when the brand lookbook fallback applies. */
+  images: ProductImageRef[]
   sort: number
 }
 

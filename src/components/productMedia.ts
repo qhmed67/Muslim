@@ -1,3 +1,4 @@
+import { toDriveImageUrl } from '../lib/driveUrl'
 import type { Product } from '../features/catalog/types'
 
 // Hanger shots from the launch lookbook. Catalog colors are the garment palette,
@@ -13,6 +14,24 @@ const HOODIE_PHOTOS: Record<string, string> = {
 
 export function productImage(_slug: string, color?: string | null): string | null {
   return HOODIE_PHOTOS[color ?? ''] ?? null
+}
+
+/**
+ * The photo to show for a real product: an uploaded image (products.images,
+ * first slot) always wins over the launch-lookbook fallback. Drive URLs are
+ * rewritten through toDriveImageUrl so legacy `uc?export=view` rows still
+ * render. Returns null when there is no image at all (glyph fallback).
+ */
+export function productImageFor(product: Product, color?: string | null): string | null {
+  const uploaded = product.images?.find((image) => image.url)?.url
+  if (uploaded) return toDriveImageUrl(uploaded)
+  return productImage(product.slug, color)
+}
+
+/** Alt text for the winning image: the admin's stored alt, else the product name. */
+export function productImageAlt(product: Product): string {
+  const withAlt = product.images?.find((image) => image.alt?.trim())
+  return withAlt?.alt?.trim() || product.name
 }
 
 export function productGlyphColor(product: Product): string | undefined {

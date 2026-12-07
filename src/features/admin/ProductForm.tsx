@@ -257,6 +257,7 @@ export default function ProductForm({
                 <DriveUploadField
                   label={`صورة ${index + 1}`}
                   value={image.url}
+                  alt={image.alt}
                   onChange={(url) =>
                     setImages((current) => {
                       const next = [...current]
@@ -306,7 +307,7 @@ export default function ProductForm({
             <Note>ضيف مقاس ولون على الأقل عشان يظهر جدول المخزون.</Note>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-xs">
+              <table className="w-full min-w-[640px] border-collapse text-xs">
                 <caption className="sr-only">كمية المخزون لكل مقاس مع كل لون</caption>
                 <thead>
                   <tr>

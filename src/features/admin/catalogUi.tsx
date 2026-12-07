@@ -215,7 +215,7 @@ export function SwitchField({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative h-8 w-14 shrink-0 border transition-colors ${
-          checked ? 'border-coal bg-coal' : 'border-sand bg-bone'
+          checked ? 'border-green-600 bg-green-600' : 'border-sand bg-bone'
         }`}
       >
         <span

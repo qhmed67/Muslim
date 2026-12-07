@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { seedCategories, seedProducts } from './seed'
-import type { Category, Product } from './types'
+import type { Category, Product, ProductImageRef } from './types'
 
 /**
  * The Supabase client is big and only needed once a query actually runs, so it
@@ -23,11 +23,24 @@ type ProductRow = {
   sizes: string[] | null
   sort: number
   category: { slug: string; name_ar: string } | null
+  images: unknown
   product_variants: VariantRow[] | null
 }
 
 const PRODUCT_COLUMNS =
-  'slug,name_ar,description_ar,material,retail_price_piasters,colors,sizes,sort,category:categories(slug,name_ar),product_variants(size,color,stock)'
+  'slug,name_ar,description_ar,material,retail_price_piasters,colors,sizes,sort,category:categories(slug,name_ar),images,product_variants(size,color,stock)'
+
+/** products.images jsonb: [{ url, alt }] — tolerate null rows and legacy { src } keys. */
+function toImageRefs(value: unknown): ProductImageRef[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((item) => ({
+      url: typeof item.url === 'string' ? item.url.trim() : typeof item.src === 'string' ? String(item.src).trim() : '',
+      alt: typeof item.alt === 'string' && item.alt.trim() ? item.alt.trim() : undefined,
+    }))
+    .filter((image) => image.url.length > 0)
+}
 
 function toProduct(row: ProductRow): Product {
   const variants = row.product_variants ?? []
@@ -41,6 +54,7 @@ function toProduct(row: ProductRow): Product {
     sizes: row.sizes ?? [...new Set(variants.map((variant) => variant.size))],
     colors: row.colors ?? [...new Set(variants.map((variant) => variant.color))],
     variants,
+    images: toImageRefs(row.images),
     sort: row.sort,
   }
 }
