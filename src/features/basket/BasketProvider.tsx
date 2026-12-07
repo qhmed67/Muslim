@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BasketContext, type BasketContextValue } from './context'
 import { readBasket, writeBasket } from './storage'
@@ -10,14 +10,14 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   // Persist only on a real change. Writing on mount would let a tab that opened
   // with an empty basket (another host, a private window, a restored session)
   // overwrite the basket saved by the tab the customer actually shopped in.
-  const [hydrated, setHydrated] = useState(false)
+  const mounted = useRef(false)
   useEffect(() => {
-    if (!hydrated) {
-      setHydrated(true)
+    if (!mounted.current) {
+      mounted.current = true
       return
     }
     writeBasket(items)
-  }, [items, hydrated])
+  }, [items])
 
   const add = useCallback((item: BasketItem) => {
     setItems((prev) => {
