@@ -8,7 +8,7 @@ import { copy } from '../../lib/copy'
 import { trackLead, trackPurchase } from '../../lib/meta'
 import { normalizePhone } from '../../lib/phone'
 import { getUtm } from '../../lib/utm'
-import { supabase } from '../../lib/supabase'
+import { hasBackend, supabase } from '../../lib/supabase'
 import { usePublicConfig } from '../config/api'
 import { useBasket } from '../basket/context'
 import { basketKey, itemSubtotal } from '../basket/types'
@@ -116,7 +116,7 @@ export default function CheckoutPage() {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      if (!supabase || !idempotencyKey) throw new Error('backend-not-configured')
+      if (!hasBackend() || !idempotencyKey) throw new Error('backend-not-configured')
       const { data, error } = await supabase.functions.invoke('create-order', {
         body: {
           idempotency_key: idempotencyKey,

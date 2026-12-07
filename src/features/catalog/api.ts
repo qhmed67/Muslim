@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
+import { hasBackend, supabase as supabaseClient } from '../../lib/supabase'
 import { seedCategories, seedProducts } from './seed'
 import type { Category, Product, ProductImageRef } from './types'
 
 /**
- * The Supabase client is big and only needed once a query actually runs, so it
- * lives in its own dynamic chunk instead of the initial bundle.
+ * The client is created on first use inside `lib/supabase`, so importing it here
+ * costs nothing. It is a static import on purpose: a dynamic `import()` of that
+ * module made the bundler emit two chunks that imported each other, and the
+ * factory was still undefined when the first call ran.
  */
 async function getClient() {
-  const { supabase } = await import('../../lib/supabase')
-  return supabase
+  return hasBackend() ? supabaseClient : null
 }
 
 type VariantRow = { size: string; color: string; stock: number }

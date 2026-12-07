@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase'
+import { hasBackend, supabase } from '../../lib/supabase'
 import type {
   AdminCategory,
   AdminProduct,
@@ -49,7 +49,7 @@ const PRODUCT_COLUMNS = [
 ].join(',')
 
 function client() {
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!hasBackend()) throw new Error('Supabase is not configured')
   return supabase
 }
 

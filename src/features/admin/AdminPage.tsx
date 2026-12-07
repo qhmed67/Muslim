@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { BrandLogo, BrandMark } from '../../components/BrandLogo'
-import { supabase } from '../../lib/supabase'
+import { hasBackend, supabase } from '../../lib/supabase'
 import { adminEmailFor } from './api'
 import CategoriesSection from './CategoriesSection'
 import OrdersSection from './OrdersSection'
@@ -159,7 +159,7 @@ export default function AdminPage() {
   )
 
   const resolveAdmin = useCallback(async (userId: string, email: string) => {
-    if (!supabase) throw new Error('no-backend')
+    if (!hasBackend()) throw new Error('no-backend')
     const { data, error } = await supabase
       .from('admins')
       .select('name')
@@ -177,7 +177,7 @@ export default function AdminPage() {
   }, [])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!hasBackend()) return
 
     let alive = true
     void supabase.auth.getSession().then(async ({ data }) => {
@@ -209,7 +209,7 @@ export default function AdminPage() {
 
   const login = useCallback(
     async (username: string, password: string) => {
-      if (!supabase) return
+      if (!hasBackend()) return
       setAuthError(null)
       const { data, error } = await supabase.auth.signInWithPassword({
         email: adminEmailFor(username),
@@ -236,7 +236,7 @@ export default function AdminPage() {
   )
 
   async function logout() {
-    if (!supabase) return
+    if (!hasBackend()) return
     await supabase.auth.signOut()
     setSession(null)
     queryClient.clear()

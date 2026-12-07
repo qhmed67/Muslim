@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { supabase } from '../../lib/supabase'
+import { hasBackend, supabase } from '../../lib/supabase'
 
 /** Supabase OAuth provider name for Google. */
 const GOOGLE_PROVIDER = 'google'
@@ -65,7 +65,7 @@ function checkoutReturnUrl(): string {
  * happy path — the session is picked up by `useCustomerSession` afterwards.
  */
 export async function signInWithGoogle(): Promise<{ error: string | null }> {
-  if (!supabase) return { error: 'الدفع مش متاح حاليًا. جرّب بعد شوية.' }
+  if (!hasBackend()) return { error: 'الدفع مش متاح حاليًا. جرّب بعد شوية.' }
   const { error } = await supabase.auth.signInWithOAuth({
     provider: GOOGLE_PROVIDER,
     options: { redirectTo: checkoutReturnUrl() },
@@ -91,7 +91,7 @@ export function useAuthCallback() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    if (!supabase) return
+    if (!hasBackend()) return
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     // A failed sign-in also has to be cleaned up, otherwise the error stays in
@@ -118,13 +118,13 @@ export function useAuthCallback() {
  */
 export function useCustomerSession() {
   const [session, setSession] = useState<CustomerSession | null>(null)
-  const [ready, setReady] = useState(!supabase)
+  const [ready, setReady] = useState(!hasBackend())
 
   const accept = (session: { user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> } } | null) =>
     session && !isAdminEmail(session.user.email ?? null) ? toSession(session.user) : null
 
   useEffect(() => {
-    if (!supabase) return
+    if (!hasBackend()) return
     let active = true
     supabase.auth
       .getSession()

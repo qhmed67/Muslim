@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase'
+import { hasBackend, supabase } from '../../lib/supabase'
 import { STATUS_LABELS, type AdminOrder, type OrderStatus } from './types'
 
 const ORDER_COLUMNS = [
@@ -29,7 +29,7 @@ const ORDER_COLUMNS = [
 ].join(',')
 
 export async function fetchAdminOrders(): Promise<AdminOrder[]> {
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!hasBackend()) throw new Error('Supabase is not configured')
 
   const { data, error } = await supabase
     .from('orders')
@@ -54,7 +54,7 @@ export async function setOrderStatus(
   to: OrderStatus,
   note: string | null,
 ): Promise<TransitionResult> {
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!hasBackend()) throw new Error('Supabase is not configured')
 
   const { data, error } = await supabase.rpc('admin_set_order_status', {
     p_code: code,
@@ -67,7 +67,7 @@ export async function setOrderStatus(
 }
 
 export async function signProof(filePath: string): Promise<string> {
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!hasBackend()) throw new Error('Supabase is not configured')
 
   const { data, error } = await supabase.storage
     .from('payment-proofs')
