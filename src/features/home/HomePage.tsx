@@ -12,11 +12,25 @@ export default function HomePage() {
     <div className="bg-bone text-coal">
       <section className="muslim-hero" aria-labelledby="home-title">
         <picture className="muslim-hero-picture">
+          <source
+            type="image/webp"
+            media="(min-width: 1024px)"
+            srcSet="/products/hero-hoodies-1920.webp 1920w, /products/hero-hoodies-1280.webp 1280w"
+            sizes="100vw"
+          />
+          <source
+            type="image/webp"
+            media="(max-width: 1023px)"
+            srcSet="/products/hero-hoodies-768.webp 768w"
+            sizes="100vw"
+          />
           <img
-            src="/products/hero-hoodies.jpg"
-            alt="هوديز بألوان كريمية وبرغندي وفحمية وخضراء وسوداء معلقة على حامل في استوديو هادئ"
-            width="1376"
-            height="768"
+            src="/products/hero-hoodies-hi.jpg"
+            srcSet="/products/hero-hoodies-hi.jpg 2000w"
+            sizes="100vw"
+            alt="خمسة هوديز بالكريمي والبرغندي والرمادي الفحمي والأخضر الغابي والأسود معلقة على شماعات خشبية على سلك كروم، وهوديان مطويان بالكريمي والبرغندي على قاعدة ترافرتين، بإضاءة استوديو دافئة وظل نخيل ناعم على حائط جصي"
+            width="2000"
+            height="1116"
             fetchPriority="high"
           />
           <span className="muslim-hero-wash" aria-hidden="true" />

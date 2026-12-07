@@ -1,0 +1,396 @@
+import { supabase } from '../../lib/supabase'
+import type {
+  AdminCategory,
+  AdminProduct,
+  CategoryInput,
+  DeleteCategoryResult,
+  ProductInput,
+  ProductImage,
+  SortRow,
+  VariantRow,
+} from './types'
+
+/**
+ * Typed CRUD for the catalog: public.categories, public.products and
+ * public.product_variants. Column names match the migrations exactly
+ * (0001_catalog.sql + 0004_muslim_retail_cod.sql) — nothing here invents a field.
+ *
+ * Admin writes need BOTH a table grant and an RLS policy; 0008 +
+ * 0009_admin_catalog_writes.sql provide them (is_admin()).
+ *
+ * The owner rule "a product must belong to a category" is enforced in three places:
+ * the product form requires a category, 0011 adds a CHECK (category_id IS NOT NULL)
+ * for everything written from now on, and deleting a non-empty category is refused
+ * (ON DELETE RESTRICT in 0009, pre-checked by admin_delete_category so the UI can
+ * explain the count in Arabic and offer reassignment).
+ */
+
+const CATEGORY_COLUMNS =
+  'id,slug,name_ar,sort,active,products(count)'
+
+const PRODUCT_COLUMNS = [
+  'id',
+  'category_id',
+  'slug',
+  'name_ar',
+  'description_ar',
+  'material',
+  'min_qty',
+  'sizes',
+  'handle_types',
+  'colors',
+  'images',
+  'retail_price_piasters',
+  'active',
+  'sort',
+  'updated_at',
+  'category:categories(slug,name_ar)',
+  'product_variants(id,size,color,stock)',
+].join(',')
+
+function client() {
+  if (!supabase) throw new Error('Supabase is not configured')
+  return supabase
+}
+
+function fail(context: string, error: { message?: string; code?: string; details?: string } | null) {
+  if (!error) return
+  const suffix = error.message ? ` (${error.message})` : ''
+  throw new Error(`${context}${suffix}`)
+}
+
+function textList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((item) => (typeof item === 'string' ? item.trim() : typeof item === 'number' ? String(item) : ''))
+    .filter(Boolean)
+}
+
+/** products.images jsonb: [{ url, alt }] — see DriveUploadField / docs/01. */
+function imageList(value: unknown): ProductImage[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((item) => ({
+      url: typeof item.url === 'string' ? item.url : typeof item.src === 'string' ? item.src : '',
+      alt: typeof item.alt === 'string' ? item.alt : '',
+    }))
+    .filter((image) => image.url.length > 0)
+}
+
+function nullableText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+/* ------------------------------------------------------------------ categories */
+
+export async function listCategories(): Promise<AdminCategory[]> {
+  const { data, error } = await client()
+    .from('categories')
+    .select(CATEGORY_COLUMNS)
+    .order('sort', { ascending: true })
+
+  fail('تعذّر قراءة الفئات', error)
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map((row) =>
+    mapCategory(row),
+  )
+}
+
+function mapCategory(row: Record<string, unknown>): AdminCategory {
+  const counts = row.products as { count?: number }[] | null | undefined
+  return {
+    id: String(row.id),
+    slug: String(row.slug),
+    name_ar: String(row.name_ar ?? ''),
+    sort: Number(row.sort ?? 0),
+    active: Boolean(row.active),
+    product_count: Number(counts?.[0]?.count ?? row.products_count ?? 0),
+  }
+}
+
+export async function createCategory(input: CategoryInput): Promise<AdminCategory> {
+  const { data, error } = await client()
+    .from('categories')
+    .insert({
+      slug: input.slug,
+      name_ar: input.name_ar,
+      sort: input.sort,
+      active: input.active,
+    })
+    .select('id,slug,name_ar,sort,active')
+    .single()
+
+  fail('تعذّر إضافة الفئة', error)
+  return { ...(data as unknown as Omit<AdminCategory, 'product_count'>), product_count: 0 }
+}
+
+export async function updateCategory(id: string, input: CategoryInput): Promise<AdminCategory> {
+  const { data, error } = await client()
+    .from('categories')
+    .update({ slug: input.slug, name_ar: input.name_ar, sort: input.sort, active: input.active })
+    .eq('id', id)
+    .select('id,slug,name_ar,sort,active')
+    .single()
+
+  fail('تعذّر حفظ الفئة', error)
+  return { ...(data as unknown as Omit<AdminCategory, 'product_count'>), product_count: 0 }
+}
+
+/**
+ * Delete a category. The SECURITY DEFINER function refuses when products still
+ * point at it (and reports how many), unless a target category is supplied, in
+ * which case the products move first — never orphans.
+ */
+export async function deleteCategory(id: string, moveTo?: string | null): Promise<DeleteCategoryResult> {
+  const result = await localCategoryGuard(id, moveTo)
+  return result === 'missing-function' ? fallbackDeleteCategory(id, moveTo) : result
+}
+
+/** How many products a category holds — used by the fallback delete path. */
+async function countProducts(categoryId: string): Promise<number> {
+  const { count, error } = await client()
+    .from('products')
+    .select('id', { count: 'exact', head: true })
+    .eq('category_id', categoryId)
+
+  fail('تعذّر قراءة منتجات الفئة', error)
+  return count ?? 0
+}
+
+async function localCategoryGuard(
+  id: string,
+  moveTo?: string | null,
+): Promise<DeleteCategoryResult | 'missing-function'> {
+  const { data, error } = await client().rpc('admin_delete_category', {
+    p_category_id: id,
+    p_move_to: moveTo ?? null,
+  })
+
+  if (error) {
+    // PGRST202: function not deployed (migration 0009 outstanding).
+    if (/PGRST202|admin_delete_category/.test(error.message)) return 'missing-function'
+    fail('تعذّر حذف الفئة', error)
+  }
+
+  const result = (data ?? {}) as { ok?: boolean; moved?: number; error?: string; product_count?: number }
+  if (result.ok) return { ok: true, moved: Number(result.moved ?? 0) }
+  return {
+    ok: false,
+    error: result.error === 'category_not_empty' ? 'category_not_empty' : (result.error ?? 'unknown'),
+    productCount: Number(result.product_count ?? 0),
+  }
+}
+
+async function fallbackDeleteCategory(id: string, moveTo?: string | null): Promise<DeleteCategoryResult> {
+  const used = await countProducts(id)
+  if (used > 0) {
+    if (!moveTo || moveTo === id) {
+      return { ok: false, error: 'category_not_empty', productCount: used }
+    }
+    const { error } = await client().from('products').update({ category_id: moveTo }).eq('category_id', id)
+    fail('تعذّر نقل منتجات الفئة', error)
+  }
+
+  const { error } = await client().from('categories').delete().eq('id', id)
+  if (error && /foreign key|23503/i.test(error.message)) {
+    return { ok: false, error: 'category_not_empty', productCount: used }
+  }
+  fail('تعذّر حذف الفئة', error)
+  return { ok: true, moved: 0 }
+}
+
+/** Move products between categories (reassignment without deleting). */
+export async function reassignProducts(fromId: string, toId: string): Promise<number> {
+  const { data, error } = await client()
+    .from('products')
+    .update({ category_id: toId })
+    .eq('category_id', fromId)
+    .select('id')
+
+  fail('تعذّر نقل المنتجات', error)
+  return (data ?? []).length
+}
+
+/** New order = the id list; `sort` is rewritten to the position (1..n). */
+export async function reorderCategories(rows: SortRow[]): Promise<void> {
+  await applyOrder('categories', rows)
+}
+
+/* --------------------------------------------------------------------- products */
+
+export async function listProducts(categoryId?: string | null): Promise<AdminProduct[]> {
+  let query = client().from('products').select(PRODUCT_COLUMNS).order('sort', { ascending: true })
+  if (categoryId) query = query.eq('category_id', categoryId)
+
+  const { data, error } = await query
+  fail('تعذّر قراءة المنتجات', error)
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(mapProduct)
+}
+
+function mapProduct(row: Record<string, unknown>): AdminProduct {
+  const category = row.category as { slug?: string; name_ar?: string } | null
+  return {
+    id: String(row.id),
+    category_id: String(row.category_id ?? ''),
+    category: category ? { slug: String(category.slug ?? ''), name_ar: String(category.name_ar ?? '') } : null,
+    slug: String(row.slug ?? ''),
+    name_ar: String(row.name_ar ?? ''),
+    description_ar: typeof row.description_ar === 'string' ? row.description_ar : '',
+    material: typeof row.material === 'string' ? row.material : '',
+    min_qty: Number(row.min_qty ?? 1),
+    sizes: textList(row.sizes),
+    handle_types: textList(row.handle_types),
+    colors: textList(row.colors),
+    images: imageList(row.images),
+    retail_price_piasters:
+      row.retail_price_piasters === null || row.retail_price_piasters === undefined
+        ? null
+        : Number(row.retail_price_piasters),
+    active: Boolean(row.active),
+    sort: Number(row.sort ?? 0),
+    updated_at: String(row.updated_at ?? ''),
+    product_variants: Array.isArray(row.product_variants)
+      ? (row.product_variants as VariantRow[])
+      : [],
+  }
+}
+
+function productPayload(input: ProductInput) {
+  return {
+    category_id: input.category_id,
+    slug: input.slug,
+    name_ar: input.name_ar,
+    description_ar: nullableText(input.description_ar),
+    material: nullableText(input.material),
+    min_qty: input.min_qty,
+    sizes: input.sizes,
+    handle_types: input.handle_types,
+    colors: input.colors,
+    images: input.images,
+    retail_price_piasters: input.retail_price_piasters,
+    active: input.active,
+    sort: input.sort,
+  }
+}
+
+/**
+ * Insert or update the product row, then reconcile product_variants so the
+ * size × color grid and the database agree. Variant rows are part of saving a
+ * product, so the call is atomic from the caller's point of view.
+ */
+export async function saveProduct(input: ProductInput, id?: string): Promise<string> {
+  const db = client()
+  const payload = productPayload(input)
+
+  const request = id ? db.from('products').update(payload).eq('id', id) : db.from('products').insert(payload)
+  const { data, error } = await request.select('id').single()
+  fail(id ? 'تعذّر حفظ المنتج' : 'تعذّر إضافة المنتج', error)
+
+  const productId = String((data as { id?: string } | null)?.id ?? id ?? '')
+  if (!productId) throw new Error('تعذّر تحديد المنتج بعد الحفظ')
+
+  await syncVariants(productId, input.variants)
+  return productId
+}
+
+export const createProduct = (input: ProductInput) => saveProduct(input)
+
+export const updateProduct = (id: string, input: ProductInput) => saveProduct(input, id)
+
+export async function deleteProduct(id: string): Promise<void> {
+  // Variants disappear with the product (FK on delete cascade). Drive files stay
+  // where they are: the same image URL can be referenced by another product.
+  const { error } = await client().from('products').delete().eq('id', id)
+  fail('تعذّر حذف المنتج', error)
+}
+
+/** Insert missing variants, fix changed stock, drop variants outside the grid. */
+async function syncVariants(productId: string, variants: VariantRow[]): Promise<void> {
+  const db = client()
+  const { data, error } = await db
+    .from('product_variants')
+    .select('id,size,color,stock')
+    .eq('product_id', productId)
+
+  fail('تعذّر قراءة المخزون', error)
+  const existing = (data ?? []) as VariantRow[]
+  const keyOf = (row: { size: string; color: string }) => `${row.size} ${row.color}`
+  const wanted = new Map(variants.map((row) => [keyOf(row), row]))
+  const current = new Map(existing.map((row) => [keyOf(row), row]))
+
+  const toInsert = variants.filter((row) => !current.has(keyOf(row)))
+  const toUpdate = variants.filter((row) => {
+    const found = current.get(keyOf(row))
+    return found ? found.stock !== row.stock : false
+  })
+  const toDelete = existing.filter((row) => !wanted.has(keyOf(row)))
+
+  const writes: PromiseLike<{ error: { message?: string } | null }>[] = []
+
+  if (toInsert.length > 0) {
+    writes.push(
+      db
+        .from('product_variants')
+        .insert(toInsert.map((row) => ({ product_id: productId, size: row.size, color: row.color, stock: row.stock }))),
+    )
+  }
+  for (const row of toUpdate) {
+    writes.push(
+      db.from('product_variants').update({ stock: row.stock }).eq('product_id', productId).eq('size', row.size).eq('color', row.color),
+    )
+  }
+  if (toDelete.length > 0) {
+    writes.push(db.from('product_variants').delete().in('id', toDelete.map((row) => row.id)))
+  }
+
+  const settled = await Promise.all(writes)
+  for (const result of settled) {
+    fail('تعذّر حفظ المخزون', result.error ?? null)
+  }
+}
+
+export async function reorderProducts(rows: SortRow[]): Promise<void> {
+  await applyOrder('products', rows)
+}
+
+/** One write per row whose position actually changed; the rest stay untouched. */
+async function applyOrder(table: 'categories' | 'products', rows: SortRow[]): Promise<void> {
+  const db = client()
+  const changed = rows.filter((row) => row.sort !== row.next)
+  const settled = await Promise.all(
+    changed.map((row) => db.from(table).update({ sort: row.next }).eq('id', row.id)),
+  )
+  for (const result of settled) {
+    fail(`تعذّر ترتيب ${table === 'categories' ? 'الفئات' : 'المنتجات'}`, result.error ?? null)
+  }
+}
+
+/* ---------------------------------------------------------------- error message */
+
+/** Turn a Supabase/Postgres error into something an Arabic-speaking admin reads. */
+export function catalogError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  const value = message.toLowerCase()
+
+  if (value.includes('duplicate key') || value.includes('23505')) {
+    return value.includes('slug')
+      ? 'الرابط المختصر مستخدم بالفعل. اختار غيره.'
+      : 'فيه سجل بنفس القيمة. راجع الحقول.'
+  }
+  if (value.includes('foreign key') || value.includes('23503')) {
+    return 'الفئة دي لسه مرتبطة بمنتجات. انقل المنتجات لفئة تانية الأول.'
+  }
+  if (value.includes('row-level security') || value.includes('insufficient privilege') || value.includes('403')) {
+    return 'الحساب ده مفيش فيه صلاحية يعدّل الكتالوج. تأكد إن migration 0009 متطبقة.'
+  }
+  if (value.includes('not configured')) return 'الموقع مش متظبط على قاعدة البيانات.'
+  if (value.includes('fetch') || value.includes('networkerror')) return 'حصل خطأ في الاتصال. جرّب تاني.'
+  return message || 'حصل خطأ غير متوقع.'
+}
+
+/* --------------------------------------------------------------------- money */
+
+export const piastersToEgp = (piasters: number | null): number => (piasters === null ? 0 : piasters / 100)
+
+export const egpToPiasters = (egp: number): number => Math.round(egp * 100)

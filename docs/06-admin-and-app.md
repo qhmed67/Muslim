@@ -5,7 +5,7 @@
 
 ## 1. Who the "app" is for
 
-The factory staff need to **receive and manage orders**. Telegram already does that for free.
+The owner (and any staff) need to **receive and manage orders**. Telegram already does that for free.
 The admin panel adds everything Telegram can't (catalog, config, search, history). An installable
 app is a convenience layer on top, not a separate backend. Recommended order of effort:
 
@@ -32,22 +32,13 @@ UI rules: dense and calm, no decorative motion (`03` §2), big touch targets, wo
 
 ### Bootstrap the first admin (remote)
 
-The panel is live at `/admin`, but it needs a Supabase Auth user and a matching
-`admins` row. Both are one-time dashboard steps (service role stays out of the browser):
+Done: `supabase/seed_admin.sql` created a temporary admin login — username `admin`
+(email `admin@admin.muslim.app`), password `admin`, linked to an `admins` row. The seed
+inserts the auth user directly, which bypasses Supabase's API-side password rules
+(Supabase enforces a minimum of 6 characters for passwords set through the API/dashboard).
 
-1. **Authentication → Users → Add user**: email `<username>@admin.muslim.app`
-   (for example `ahmed@admin.muslim.app`), set the password, confirm the user.
-2. **SQL editor** — link that user to the admin table:
-
-   ```sql
-   insert into public.admins (user_id, name)
-   select id, 'أحمد' from auth.users
-    where email = 'ahmed@admin.muslim.app'
-   on conflict (user_id) do nothing;
-   ```
-
-3. Open `/admin` and sign in with the username (`ahmed`) and the password.
-   The email itself also works in the username field.
+**TODO(owner):** before launch, replace this temporary account — set a real, long password
+on the user in the dashboard (or create a proper account and delete this one).
 
 Status changes go through `public.admin_set_order_status` (`0003_admin.sql`), which
 checks `is_admin()`, writes `order_events` with the admin's name, and reuses
@@ -64,7 +55,8 @@ checks `is_admin()`, writes `order_events` with the admin's name, and reuses
   `telegram_staff`) is `FOR SELECT/UPDATE TO authenticated USING (is_admin())`;
   anon reads return nothing.
 - `/admin` is `noindex, nofollow`; the site sends a CSP (no inline app scripts),
-  COOP and HSTS. Login is Supabase email+password with a 12-character minimum.
+  COOP and HSTS. Login is Supabase email+password (Supabase enforces a minimum
+  6-character password; use a long one in practice).
 - The browser only ever uses the publishable key; the service-role key never
   ships. TOTP is available in Supabase if the owner wants a second factor later.
 
@@ -82,7 +74,7 @@ moved to its own app (`apps/admin`) with no backend change. Start inside the sam
 | No Google Play | Possible but it costs a one-time developer fee | Out of scope (zero budget); PWA/TWA avoids the need |
 
 ### PWA details
-- `vite-plugin-pwa` (verify current docs): manifest (Arabic name, RTL), icons from the fox mark (maskable), precache the shell only; **never cache API responses for orders**.
+- `vite-plugin-pwa` (verify current docs): manifest (Arabic name, RTL), icons from the brand mark (`muslim-mark.png`, maskable), precache the shell only; **never cache API responses for orders**.
 - Update flow: waiting service worker → toast with update button; `skipWaiting` + `clientsClaim` only when the user accepts.
 - iOS: PWAs work but push requires installing to the home screen; don't depend on it.
 

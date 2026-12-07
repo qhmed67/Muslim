@@ -3,6 +3,7 @@
 > Owner of: visual tokens, type, components, imagery, voice.
 > Not the owner of: motion implementation choices (see `AGENTS.md`), data/flows, checkout
 > or order contracts. The existing order ticket is frozen by `STABLE.md`.
+> Repo map and ownership of every document: [`docs/README.md`](docs/README.md).
 
 ## 1. Overview
 

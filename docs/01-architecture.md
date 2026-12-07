@@ -66,11 +66,11 @@ tell the owner. If neither exists, stop; do not polyfill or swap libraries.
 ├─ .opencode/skills/              # 10 core skills, never edited
 ├─ public/
 │  ├─ brand/                      # logos (see docs/README.md)
-│  └─ products/                   # factory photos until the admin uploads exist
+│  └─ products/                   # product photos until the admin uploads exist
 ├─ src/
 │  ├─ app/                        # routes, layouts, providers
 │  ├─ features/
-│  │  ├─ catalog/  basket/  order/  ticket/  track/  customizer/  portfolio/
+│  │  ├─ catalog/  basket/  checkout/  orders/  home/  pages/  config/
 │  │  └─ admin/                   # lazy-loaded chunk, route group /admin
 │  ├─ components/
 │  │  ├─ ui/                      # buttons, inputs, chips (project-owned)
@@ -82,14 +82,19 @@ tell the owner. If neither exists, stop; do not polyfill or swap libraries.
 │     └─ motion.css               # bridge: transitions.dev tokens → --vt-* → GSAP reads
 ├─ supabase/
 │  ├─ migrations/  seed.sql  config.toml
-│  └─ functions/  create-order  get-upload-url  attach-proof  track-order  telegram-webhook  notify  _shared
+│  └─ functions/  create-order  telegram-webhook  _shared
 ├─ tests/e2e/
 └─ .github/workflows/             # ci.yml, keepalive.yml, db-backup.yml
 ```
 
-## 4. Data model (sketch — write real migrations, one per concern)
+## 4. Data model (sketch — the real schema is the migrations)
 
 Money is stored as **integer piasters** (قروش). Never floats.
+
+> **Note:** this sketch predates the retail-hoodies pivot. The authoritative schema is
+> `supabase/migrations/0001`–`0008` (catalog, orders, admin, retail COD in `0004`, payment
+> config in `0005`, and role grants in `0006`–`0008`) plus `seed.sql` / `seed_admin.sql`.
+> Read the migrations before writing any SQL against the live project.
 
 ```sql
 create type order_status as enum (
@@ -140,7 +145,7 @@ past orders.
 - Customer tracking uses `track-order` with `code + token`; compare tokens in constant time;
   return only the fields the tracking page needs (no phone, no address).
 - Tokens: `public_token` is 128-bit random (url-safe base64). Order `code` is human-friendly
-  (`FP-` + 6 chars from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`) and is **not** a secret.
+  and is **not** a secret.
 - Service-role key exists only as an Edge Function secret. It must never be in any `VITE_*` var,
   commit, log, or chat message.
 - Validate every function input with zod; reject unknown fields; cap body size.
@@ -162,6 +167,9 @@ past orders.
 - Staff see private files through short-lived signed URLs (60 s).
 
 ## 7. Edge Functions
+
+**Deployed and active today:** `create-order` and `telegram-webhook`. The remaining rows
+are planned (Phase 3) and have no function directory yet.
 
 | Function | Caller | Does |
 | --- | --- | --- |
@@ -203,9 +211,10 @@ Commit `.env.example` with names only. `.env*` stays in `.gitignore`.
 The dashboard SQL editor is enough. Run the files **in order** and re-run is safe
 (every statement is idempotent):
 
-1. `supabase/migrations/0001_catalog.sql`
-2. `supabase/seed.sql` (placeholder catalog — replace in Phase 7)
-3. `supabase/migrations/0002_orders.sql`
+1. `supabase/migrations/0001_catalog.sql` … `0008_authenticated_grants.sql` — all eight,
+   in file-name order
+2. `supabase/seed.sql` (catalog seed — replace placeholder content in Phase 7)
+3. `supabase/seed_admin.sql` (temporary admin login — see `06`)
 
 Verify from a terminal (publishable key only — these must answer `200 []`, not `404`):
 
@@ -256,16 +265,17 @@ curl -s "https://api.telegram.org/bot<token>/getWebhookInfo"
   from a catalog snapshot, so Facebook/WhatsApp previews work without SSR.
 - Previews: every PR gets a Vercel preview; Playwright runs against it.
 
-### Current deployment (2026-10-27)
+### Current deployment
 
 | Piece | Where |
 | --- | --- |
 | Frontend | `https://muslim-store.vercel.app` (Vercel project `muslim`, linked locally) |
-| Database | Supabase `qgsjcnhakpwbpdevovsa` (project `muslim`); migrations `0001`–`0006` applied and `seed.sql` loaded |
-| Functions | `create-order`, `telegram-webhook` (project ref above) |
+| Database | Supabase `qgsjcnhakpwbpdevovsa` (project `muslim`, West EU / Ireland); migrations `0001`–`0008` all applied; seed loaded: 6 hoodies, 52 variants, 1 category, 4 `app_config` rows |
+| Functions | `create-order`, `telegram-webhook` — deployed and ACTIVE |
 | Webhook | `https://qgsjcnhakpwbpdevovsa.supabase.co/functions/v1/telegram-webhook` |
-| Public env | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_VERSION` set for production/preview/development |
+| Public env | `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` (no `SUPABASE_*`/`NEXT_PUBLIC_*` variable names) |
 | Function secrets | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ACCESS_PASSWORD`, `IP_HASH_SALT`, `ALLOWED_ORIGINS` |
+| Admin login | temporary `admin` / `admin` via `supabase/seed_admin.sql` — `TODO(owner)` replace before launch (see `06`) |
 
 Still unset on purpose: `TELEGRAM_STAFF_CHAT_ID`, `TELEGRAM_STAFF_IDS` (optional; the
 `telegram_staff` allowlist is the normal path),
@@ -274,7 +284,6 @@ placeholder `whatsapp_number` and no `payment_methods`; replace both in Phase 7.
 
 To finish Telegram: the owner sends `/start` to the project bot, then read the id with
 `getUpdates` and set both secrets to that chat id (a private chat id equals the user id).
-The bot handle still carries the old Fox-Plast name — rename it in BotFather when convenient.
 
 Rotate every token that was pasted into chat once handover is done. Nothing secret is stored in
 the repo; `VITE_*` values are public by definition.

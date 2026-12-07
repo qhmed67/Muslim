@@ -1,0 +1,411 @@
+import { useId, useState } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
+
+/**
+ * Small shared UI atoms for the admin catalog screens, matching the visual language
+ * of the existing orders screen: bone background, sand hairlines, square corners,
+ * uppercase micro-labels, 40px touch targets. All Arabic + RTL — logical properties
+ * only (`ps-`/`pe-`, `text-start`, `ms-auto`).
+ */
+
+/**
+ * Chips of free text (sizes, handle types, extra colors). Enter or "add" pushes the
+ * value; a chip removal is a normal button so the change stays a plain state update.
+ */
+
+export const ADMIN_INPUT_CLASS =
+  'h-10 w-full rounded-none border border-sand bg-white px-3 text-sm outline-none transition-colors focus:border-coal aria-[invalid=true]:border-rose-300'
+
+export function FieldShell({
+  id,
+  label,
+  hint,
+  error,
+  ltr = false,
+  children,
+}: {
+  id?: string
+  label: string
+  hint?: string
+  error?: string
+  ltr?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[11px] font-semibold" dir={ltr ? 'ltr' : undefined}>
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p role="alert" className="mt-1 text-[11px] text-rose-700">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="mt-1 text-[11px] text-coal/50">{hint}</p>
+      ) : null}
+    </div>
+  )
+}
+
+export function TextField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  type = 'text',
+  ltr = false,
+ placeholder,
+  inputMode,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  hint?: string
+  type?: string
+  ltr?: boolean
+  placeholder?: string
+  inputMode?: 'text' | 'numeric' | 'decimal'
+}) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} ltr={ltr}>
+      <input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        placeholder={placeholder}
+        value={value}
+        dir={ltr ? 'ltr' : 'auto'}
+        aria-invalid={error ? true : undefined}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
+        className={ADMIN_INPUT_CLASS}
+      />
+    </FieldShell>
+  )
+}
+
+export function NumberField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  min,
+  max,
+  step,
+}: {
+  label: string
+  value: number
+  onChange: (value: number) => void
+  error?: string
+  hint?: string
+  min?: number
+  max?: number
+  step?: number
+}) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} ltr>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        dir="ltr"
+        value={Number.isFinite(value) ? String(value) : ''}
+        min={min}
+        max={max}
+        step={step}
+        aria-invalid={error ? true : undefined}
+        onChange={(event) => onChange(event.target.value === '' ? 0 : Number(event.target.value))}
+        className={ADMIN_INPUT_CLASS}
+      />
+    </FieldShell>
+  )
+}
+
+export function TextAreaField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  rows = 4,
+  placeholder,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  hint?: string
+  rows?: number
+  placeholder?: string
+}) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error}>
+      <textarea
+        id={id}
+        rows={rows}
+        placeholder={placeholder}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value)}
+        className="w-full rounded-none border border-sand bg-white px-3 py-2 text-sm leading-6 outline-none transition-colors focus:border-coal aria-[invalid=true]:border-rose-300 resize-y min-h-24"
+      />
+    </FieldShell>
+  )
+}
+
+export function SelectField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  hint?: string
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error}>
+      <select
+        id={id}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value)}
+        className={`${ADMIN_INPUT_CLASS} pe-2`}
+      >
+        {children}
+      </select>
+    </FieldShell>
+  )
+}
+
+export function SwitchField({
+  label,
+  checked,
+  onChange,
+  hint,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  hint?: string
+}) {
+  const id = useId()
+  return (
+    <div className="flex items-center justify-between gap-3 border border-sand bg-white px-3 py-2">
+      <label htmlFor={id} className="text-[11px] font-semibold">
+        {label}
+        {hint && <span className="mt-0.5 block text-[10px] font-normal text-coal/50">{hint}</span>}
+      </label>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative h-8 w-14 shrink-0 border transition-colors ${
+          checked ? 'border-coal bg-coal' : 'border-sand bg-bone'
+        }`}
+      >
+        <span
+          aria-hidden
+          className="absolute top-1 block h-6 w-6 bg-bone transition-[inset-inline-start] duration-200"
+          style={{ insetInlineStart: checked ? 'calc(100% - 1.75rem)' : '0.25rem' }}
+        />
+        <span className="sr-only">{checked ? 'مفعّل' : 'متوقف'}</span>
+      </button>
+    </div>
+  )
+}
+
+export function TagInput({
+  label,
+  values,
+  onChange,
+  error,
+  hint,
+  placeholder,
+  suggestions,
+  maxLength = 40,
+}: {
+  label: string
+  values: string[]
+  onChange: (values: string[]) => void
+  error?: string
+  hint?: string
+  placeholder?: string
+  suggestions?: string[]
+  maxLength?: number
+}) {
+  const id = useId()
+  const [draft, setDraft] = useState('')
+
+  function add() {
+    const value = draft.trim().slice(0, maxLength)
+    if (!value) return
+    if (values.some((item) => item.toLowerCase() === value.toLowerCase())) {
+      setDraft('')
+      return
+    }
+    onChange([...values, value])
+    setDraft('')
+  }
+
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error}>
+      <div className="flex gap-2">
+        <input
+          id={id}
+          value={draft}
+          placeholder={placeholder}
+          list={suggestions && suggestions.length > 0 ? `${id}-list` : undefined}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              add()
+            }
+          }}
+          className={ADMIN_INPUT_CLASS}
+        />
+        <button
+          type="button"
+          onClick={add}
+          disabled={!draft.trim()}
+          className="h-10 shrink-0 border border-coal/20 px-3 text-xs font-semibold transition-colors hover:border-coal disabled:opacity-40"
+        >
+          إضافة
+        </button>
+      </div>
+      {suggestions && suggestions.length > 0 && (
+        <datalist id={`${id}-list`}>
+          {suggestions.map((item) => (
+            <option key={item} value={item} />
+          ))}
+        </datalist>
+      )}
+      {values.length > 0 ? (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {values.map((item, index) => (
+            <li key={`${item}-${index}`}>
+              <button
+                type="button"
+                onClick={() => onChange(values.filter((_, position) => position !== index))}
+                disabled={values.length === 1}
+                aria-label={`حذف ${item}`}
+                className="inline-flex items-center gap-1.5 border border-sand bg-bone px-2 py-1 text-[11px] font-semibold transition-colors hover:border-rose-300 hover:text-rose-700 disabled:opacity-40"
+              >
+                {item}
+                <span aria-hidden className="text-coal/40">
+                  ×
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[11px] text-coal/45">افضل اختيار واحد على الأقل.</p>
+      )}
+    </FieldShell>
+  )
+}
+
+export function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border border-sand bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sand px-4 py-3">
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">{title}</h2>
+        {actions}
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
+  )
+}
+
+export function Note({ tone = 'info', children }: { tone?: 'info' | 'error' | 'warn'; children: ReactNode }) {
+  const styles = {
+    info: 'border-sand bg-bone/60 text-coal/70',
+    error: 'border-rose-200 bg-rose-50 text-rose-800',
+    warn: 'border-amber-200 bg-amber-50 text-amber-900',
+  }[tone]
+  return (
+    <p
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={`border px-3 py-2 text-[11px] leading-5 ${styles}`}
+    >
+      {children}
+    </p>
+  )
+}
+
+export function GhostButton({
+  children,
+  onClick,
+  disabled,
+  tone = 'default',
+  type = 'button',
+}: {
+  children: ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  tone?: 'default' | 'primary' | 'danger'
+  type?: 'button' | 'submit'
+}) {
+  const styles = {
+    default: 'border-coal/20 text-coal hover:border-coal',
+    primary: 'border-coal bg-coal text-bone hover:bg-black',
+    danger: 'border-rose-300 text-rose-700 hover:bg-rose-50',
+  }[tone]
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-40 ${styles}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function IconButton({
+  label,
+  onClick,
+  children,
+  disabled,
+}: {
+  label: string
+  onClick: () => void
+  children: ReactNode
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="grid h-9 w-9 shrink-0 place-items-center border border-sand text-xs text-coal/60 transition-colors hover:border-coal hover:text-coal disabled:opacity-30"
+    >
+      {children}
+    </button>
+  )
+}
+
+export function SectionEmpty({ children }: { children: ReactNode }) {
+  return (
+    <div className="border border-dashed border-sand p-8 text-center text-xs leading-6 text-coal/45">{children}</div>
+  )
+}

@@ -123,3 +123,72 @@ export type AdminOrder = {
   order_events: AdminOrderEvent[] | null
   payment_proofs: AdminProof[] | null
 }
+
+/* ------------------------------------------------------------------ catalog */
+/* The admin catalog screens (categories + products). Column names match
+   0001_catalog.sql and 0004_muslim_retail_cod.sql exactly. */
+
+/** One entry of products.images jsonb: [{ url, alt }]. */
+export type ProductImage = { url: string; alt: string }
+
+export type VariantRow = { id?: string; size: string; color: string; stock: number }
+
+export type AdminCategory = {
+  id: string
+  slug: string
+  name_ar: string
+  sort: number
+  active: boolean
+  /** Products currently in the category — the guard for deleting it. */
+  product_count: number
+}
+
+export type AdminProduct = {
+  id: string
+  category_id: string
+  category: { slug: string; name_ar: string } | null
+  slug: string
+  name_ar: string
+  description_ar: string
+  material: string
+  min_qty: number
+  sizes: string[]
+  handle_types: string[]
+  colors: string[]
+  images: ProductImage[]
+  retail_price_piasters: number | null
+  active: boolean
+  sort: number
+  updated_at: string
+  product_variants: VariantRow[]
+}
+
+export type CategoryInput = Pick<AdminCategory, 'slug' | 'name_ar' | 'sort' | 'active'>
+
+export type ProductInput = {
+  category_id: string
+  slug: string
+  name_ar: string
+  description_ar: string
+  material: string
+  min_qty: number
+  sizes: string[]
+  handle_types: string[]
+  colors: string[]
+  images: ProductImage[]
+  retail_price_piasters: number
+  active: boolean
+  sort: number
+  variants: VariantRow[]
+}
+
+export type DeleteCategoryResult =
+  | { ok: true; moved: number }
+  | {
+      ok: false
+      error: 'category_not_empty' | 'target_missing' | 'forbidden' | 'unknown' | string
+      productCount: number
+    }
+
+/** A row whose `sort` is being rewritten to `next`. */
+export type SortRow = { id: string; sort: number; next: number }
