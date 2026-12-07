@@ -42,7 +42,7 @@
   display: grid;
   direction: ltr;
   grid-template-columns: 1fr auto 1fr;
-  min-height: 88px;
+  min-height: 68px;
   align-items: center;
   gap: 24px;
   padding-inline: clamp(16px, 2.4vw, 30px);
@@ -59,7 +59,7 @@
 .muslim-brand-lockup {
   display: block;
   width: auto;
-  height: 52px;
+  height: 40px;
   object-fit: contain;
   outline: 0;
 }
