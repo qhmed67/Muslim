@@ -129,12 +129,16 @@ The commit list is part of the deliverable. Keep it readable.
   branch may exist, but it is never pushed.
 - **Never push `main`/`master`.** Push only the feature branch, even when the
   owner asks for a push.
-- **Never push without an explicit instruction.** Commit locally; the owner
-  decides when to push. Once told to push, push the branch (never `main`).
+- **Push after every edit** (owner instruction, 2026). Each finished, verified
+  change is committed *and* pushed to its feature branch in the same step —
+  no local-only commits are left sitting. The owner reviews and merges the
+  pull request, so pushing is not the same as shipping: the owner alone
+  accepts or rejects a PR.
 - **Author and co-author.** The owner is the author/editor:
   `qhmed67 <ahmedalmslm74@gmail.com>`. Every agent commit carries the trailer
   `Co-authored-by: qhmed67 <ahmedalmslm74@gmail.com>`.
-- **Remote:** `https://github.com/qhmed67/muslim` (do not push yet).
+- **Remote:** `https://github.com/qhmed67/Muslim` (the old lowercase URL
+  redirects here; push to this one).
 
 ## Project docs (source of truth)
 
