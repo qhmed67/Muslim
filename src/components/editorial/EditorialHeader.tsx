@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { BrandLogo } from '../BrandLogo'
@@ -18,6 +18,23 @@ export function EditorialHeader() {
   const { count } = useBasket()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+
+  // Pop the badge only when the bag actually grew in this visit. Firing on the
+  // value itself would also flash on every restore and on removal.
+  const [fresh, setFresh] = useState(false)
+  const previousCount = useRef(count)
+
+  useEffect(() => {
+    const grew = count > previousCount.current
+    previousCount.current = count
+    if (!grew) {
+      setFresh(false)
+      return
+    }
+    setFresh(true)
+    const timer = window.setTimeout(() => setFresh(false), 600)
+    return () => window.clearTimeout(timer)
+  }, [count])
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 24)
@@ -54,10 +71,10 @@ export function EditorialHeader() {
           <Link
             to="/basket"
             aria-label={count > 0 ? `السلة، ${count} منتجات` : 'السلة'}
-            className="muslim-icon-button muslim-cart-button"
+            className={`muslim-icon-button muslim-cart-button${fresh ? ' is-fresh' : ''}`}
           >
             <ShoppingBag aria-hidden="true" />
-            {count > 0 && <span className="muslim-cart-count">{count}</span>}
+            {count > 0 && <span className={`muslim-cart-count${fresh ? ' is-fresh' : ''}`}>{count}</span>}
           </Link>
           <button
             type="button"

@@ -152,6 +152,30 @@
   line-height: 1;
 }
 
+/* A product just landed in the bag: the badge pops and the icon gives one
+   small hop, so the tap is acknowledged where the customer is looking. Kept
+   at the quick token because this is a high-frequency counter. */
+.muslim-cart-count.is-fresh {
+  animation: muslim-cart-pop var(--vt-quick) var(--vt-ease) both;
+}
+
+.muslim-cart-button.is-fresh svg {
+  animation: muslim-cart-hop var(--vt-structural) var(--vt-ease) both;
+}
+
+@keyframes muslim-cart-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes muslim-cart-hop {
+  0% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-3px) rotate(-7deg); }
+  70% { transform: translateY(0) rotate(3deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
 .muslim-menu-toggle,
 .muslim-mobile-menu { display: none; }
 
@@ -229,4 +253,43 @@
   margin-inline: auto;
   color: rgb(239 232 220 / 0.56);
   font-size: 11px;
+}
+
+/* --- Order submit: press feedback and a busy sweep ------------------------ */
+
+/* A cash-on-delivery order cannot be undone from the storefront, so the commit
+   button answers the press immediately and then holds a quiet sweep while the
+   request is in flight, instead of just fading to 50% opacity. */
+.muslim-order-submit {
+  position: relative;
+  overflow: hidden;
+  transition: transform 140ms ease, background-color 180ms ease;
+}
+
+.muslim-order-submit:not(:disabled):active { transform: scale(0.985); }
+
+.muslim-order-submit:not(:disabled):hover { filter: brightness(1.18); }
+
+.muslim-step-back {
+  transition: background-color 180ms ease, transform 140ms ease;
+}
+
+.muslim-step-back:active { transform: scale(0.985); }
+
+.muslim-order-submit.is-busy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.14) 50%,
+    transparent 80%
+  );
+  animation: muslim-order-sweep var(--vt-ticket-print) var(--vt-ease) infinite;
+}
+
+@keyframes muslim-order-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }

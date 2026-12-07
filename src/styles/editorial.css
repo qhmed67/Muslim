@@ -185,6 +185,9 @@
   .cart-action,
   .cart-action svg,
   .cart-count,
+  .muslim-cart-count.is-fresh,
+  .muslim-cart-button.is-fresh svg,
+  .muslim-order-submit.is-busy::after,
   .whatsapp-float,
   .whatsapp-float svg {
     animation: none;
