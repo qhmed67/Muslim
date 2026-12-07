@@ -39,10 +39,23 @@ function toSession(user: { id: string; email?: string | null; user_metadata?: Re
  * string that was on the page. The OAuth round-trip always lands on the
  * canonical site's checkout instead, which is where the basket lives.
  */
+/**
+ * The store the customer is actually shopping in.
+ *
+ * `window.location.origin` is not good enough as a fallback: Vercel gives this
+ * project a per-branch preview domain, and that domain can sit behind Vercel
+ * Authentication, so signing in there lands the customer on a login wall.
+ * Local development keeps its own origin; every deployed build returns to the
+ * canonical store.
+ */
+const CANONICAL_STORE_URL = 'https://muslim-store.vercel.app'
+
 function checkoutReturnUrl(): string {
-  const configured = import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined
-  const origin = configured?.trim() || window.location.origin
-  return `${origin.replace(/\/$/, '')}/checkout`
+  const configured = (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined)?.trim()
+  const origin = window.location.origin
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  const base = configured || (isLocal ? origin : CANONICAL_STORE_URL)
+  return `${base.replace(/\/$/, '')}/checkout`
 }
 
 /**
