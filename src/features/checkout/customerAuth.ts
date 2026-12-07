@@ -31,6 +31,21 @@ function toSession(user: { id: string; email?: string | null; user_metadata?: Re
 }
 
 /**
+ * Where Google sends the customer back to.
+ *
+ * Supabase echoes `redirect_to` verbatim, so `window.location.href` used to
+ * return the customer to whatever host they started on — including the
+ * long-lived per-branch `muslim-*-…vercel.app` preview domain — and any query
+ * string that was on the page. The OAuth round-trip always lands on the
+ * canonical site's checkout instead, which is where the basket lives.
+ */
+function checkoutReturnUrl(): string {
+  const configured = import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined
+  const origin = configured?.trim() || window.location.origin
+  return `${origin.replace(/\/$/, '')}/checkout`
+}
+
+/**
  * Signs the customer in with Google through Supabase OAuth. The browser is
  * redirected to Google and back to `redirectTo`, so this never resolves on the
  * happy path — the session is picked up by `useCustomerSession` afterwards.
@@ -39,7 +54,7 @@ export async function signInWithGoogle(): Promise<{ error: string | null }> {
   if (!supabase) return { error: 'الدفع مش متاح حاليًا. جرّب بعد شوية.' }
   const { error } = await supabase.auth.signInWithOAuth({
     provider: GOOGLE_PROVIDER,
-    options: { redirectTo: window.location.href },
+    options: { redirectTo: checkoutReturnUrl() },
   })
   return { error: error ? error.message : null }
 }

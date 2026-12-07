@@ -7,9 +7,17 @@ import { basketKey, itemSubtotal, type BasketItem } from './types'
 export function BasketProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<BasketItem[]>(() => readBasket())
 
+  // Persist only on a real change. Writing on mount would let a tab that opened
+  // with an empty basket (another host, a private window, a restored session)
+  // overwrite the basket saved by the tab the customer actually shopped in.
+  const [hydrated, setHydrated] = useState(false)
   useEffect(() => {
+    if (!hydrated) {
+      setHydrated(true)
+      return
+    }
     writeBasket(items)
-  }, [items])
+  }, [items, hydrated])
 
   const add = useCallback((item: BasketItem) => {
     setItems((prev) => {
