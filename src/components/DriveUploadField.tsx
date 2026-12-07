@@ -8,6 +8,7 @@ import {
   uploadToDrive,
   validateImageFile,
 } from '../features/admin/drive'
+import { toDriveImageUrl } from '../lib/driveUrl'
 
 export type DriveUploadMeta = {
   fileId: string | null
@@ -24,6 +25,8 @@ type Props = {
   onChange: (url: string | null, meta: DriveUploadMeta) => void
   /** Optional Drive folder the photo is filed under. */
   folderName?: string
+  /** Alt text stored with this image, shown under the preview and used on the <img>. */
+  alt?: string
   disabled?: boolean
   /**
    * When true, removing an image that was uploaded in this same session also
@@ -46,6 +49,7 @@ export default function DriveUploadField({
   value,
   onChange,
   folderName,
+  alt,
   disabled = false,
   deleteOnRemove = false,
   className = '',
@@ -58,6 +62,12 @@ export default function DriveUploadField({
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [configMissing, setConfigMissing] = useState(false)
+  // Preview src goes through the Drive helper so legacy `uc?export=view` URLs
+  // saved in products.images still render; remember the exact src that failed
+  // so a dead link shows a labelled box instead of a broken-image icon.
+  const previewSrc = value ? toDriveImageUrl(value) : null
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const previewBroken = previewSrc !== null && failedSrc === previewSrc
 
   const busy = phase !== 'idle'
   // Known up-front from the env, or discovered when GIS refused to start.
@@ -148,14 +158,30 @@ export default function DriveUploadField({
         >
           {value ? (
             <div className="flex items-start gap-3">
-              <img
-                src={value}
-                alt={`معاينة ${label}`}
-                className="h-24 w-24 shrink-0 border border-sand object-cover"
-                loading="lazy"
-                decoding="async"
-              />
+              {previewBroken || !previewSrc ? (
+                <div
+                  role="img"
+                  aria-label="تعذّر عرض الصورة"
+                  className="grid h-24 w-24 shrink-0 place-items-center border border-dashed border-coal/30 bg-bone px-1 text-center text-[10px] leading-4 text-coal/55"
+                >
+                  تعذّر عرض الصورة
+                </div>
+              ) : (
+                <img
+                  src={previewSrc}
+                  alt={alt ? alt : `معاينة ${label}`}
+                  className="h-24 w-24 shrink-0 border border-sand object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setFailedSrc(previewSrc)}
+                />
+              )}
               <div className="min-w-0 flex-1 space-y-2">
+                {alt && (
+                  <p className="truncate text-[11px] text-coal/70" title={alt}>
+                    النص البديل: {alt}
+                  </p>
+                )}
                 <p className="truncate text-[11px] text-coal/55" dir="ltr">
                   {value}
                 </p>

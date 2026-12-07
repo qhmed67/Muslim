@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Money } from '../../components/Money'
 import { HoodieGlyph } from '../../components/productImages'
+import { productImageAlt, productImageFor } from '../../components/productMedia'
 import { useBasket } from '../basket/context'
 import { useProduct } from './api'
 import { colorHex, colorLabel } from './colors'
@@ -36,6 +37,13 @@ export default function ProductPage() {
     if (!product) return ''
     return product.colors.includes(color) ? color : (product.colors[0] ?? '')
   }, [product, color])
+  // Uploaded product photo wins over the lookbook glyph; a dead URL falls back
+  // to the glyph via onError (keyed on the src so a re-upload retries).
+  const photo = useMemo(
+    () => (product ? productImageFor(product, selectedColor) : null),
+    [product, selectedColor],
+  )
+  const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null)
   const variant = product?.variants.find(
     (entry) => entry.size === size && entry.color === selectedColor,
   )
@@ -73,8 +81,19 @@ export default function ProductPage() {
         </Link>
       </div>
       <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-12">
-        <div className="flex aspect-[4/5] items-center justify-center bg-[#E6DCCB]">
-          <HoodieGlyph color={selectedColor} className="h-[70%] w-auto" />
+        <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#E6DCCB]">
+          {photo && brokenPhoto !== photo ? (
+            <img
+              src={photo}
+              alt={productImageAlt(product)}
+              onError={() => setBrokenPhoto(photo)}
+              className="h-full w-full object-contain"
+              loading="eager"
+              decoding="async"
+            />
+          ) : (
+            <HoodieGlyph color={selectedColor} className="h-[70%] w-auto" />
+          )}
         </div>
         <div className="max-w-[560px]">
           <p className="text-xs text-kraft-700">MUSLIM · HOODIE</p>

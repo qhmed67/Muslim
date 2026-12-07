@@ -193,11 +193,16 @@ export function validateImageFile(file: File): string | null {
 /* Upload                                                              */
 /* ------------------------------------------------------------------ */
 
+// URL maths lives in lib so the storefront can render Drive images without
+// pulling this SDK-bearing module into the public bundle.
+import { driveImageUrl } from '../../lib/driveUrl'
+
+export { driveFileId, driveImageUrl, toDriveImageUrl } from '../../lib/driveUrl'
 export type DriveUploadResult = {
   id: string
-  /** Direct-renderable URL for <img src> — `https://drive.google.com/uc?export=view&id=<id>`
-   *  is the reliable form for public Drive files (webViewLink opens the Drive viewer
-   *  page instead of the raw image, which breaks <img>). */
+  /** Direct-renderable URL for <img src> — `https://drive.google.com/thumbnail?id=<id>&sz=w1600`
+   *  (see driveImageUrl). The old `uc?export=view&id=<id>` host serves an HTML
+   *  interstitial for owner uploads, so it is no longer used or accepted. */
   url: string
   name: string
   size: number
@@ -358,7 +363,15 @@ async function uploadOnce(
         }
       }
 
-      const before = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`
+      // multipart/related needs each part to carry its own headers and a blank
+      // line before the body. The file part was missing both, so Drive read the
+      // image bytes as part of the JSON part and rejected the request with 400.
+      const before =
+        `--${boundary}\r\n` +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: ${file.type}\r\n\r\n`
       const after = `\r\n--${boundary}--\r\n`
       xhr.send(new Blob([before, file, after], { type: 'multipart/related; boundary=' + boundary }))
     },
@@ -381,7 +394,7 @@ async function uploadOnce(
 
   return {
     id: uploaded.id,
-    url: `https://drive.google.com/uc?export=view&id=${uploaded.id}`,
+    url: driveImageUrl(uploaded.id),
     name: uploaded.name,
     size: Number(uploaded.size ?? file.size),
     mimeType: uploaded.mimeType || file.type,

@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+
+/** Supabase OAuth provider name for Google. */
+const GOOGLE_PROVIDER = 'google'
+
+/**
+ * The brand's own admin account also lives in Supabase auth, so it must never
+ * satisfy the customer gate: ordering as an admin would attach staff identity to
+ * a real order.
+ */
+const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined) ?? 'admin@admin.muslim.app'
+
+export function isAdminEmail(email: string | null): boolean {
+  return Boolean(email) && email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+}
+
+export type CustomerSession = {
+  userId: string
+  email: string | null
+  /** Name Google returned, if the account granted the profile scope. */
+  fullName: string | null
+  avatarUrl: string | null
+}
+
+function toSession(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }): CustomerSession {
+  const meta = user.user_metadata ?? {}
+  const name = typeof meta.full_name === 'string' ? meta.full_name : typeof meta.name === 'string' ? meta.name : null
+  const avatar = typeof meta.avatar_url === 'string' ? meta.avatar_url : null
+  return { userId: user.id, email: user.email ?? null, fullName: name, avatarUrl: avatar }
+}
+
+/**
+ * Signs the customer in with Google through Supabase OAuth. The browser is
+ * redirected to Google and back to `redirectTo`, so this never resolves on the
+ * happy path — the session is picked up by `useCustomerSession` afterwards.
+ */
+export async function signInWithGoogle(): Promise<{ error: string | null }> {
+  if (!supabase) return { error: 'الدفع مش متاح حاليًا. جرّب بعد شوية.' }
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: GOOGLE_PROVIDER,
+    options: { redirectTo: window.location.href },
+  })
+  return { error: error ? error.message : null }
+}
+
+export async function signOutCustomer(): Promise<void> {
+  await supabase?.auth.signOut()
+}
+
+/**
+ * Current signed-in customer, or null. Subscribes to Supabase auth changes so
+ * the checkout unlocks the moment Google redirects back.
+ */
+export function useCustomerSession() {
+  const [session, setSession] = useState<CustomerSession | null>(null)
+  const [ready, setReady] = useState(!supabase)
+
+  const accept = (session: { user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> } } | null) =>
+    session && !isAdminEmail(session.user.email ?? null) ? toSession(session.user) : null
+
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return
+        setSession(accept(data.session))
+        setReady(true)
+      })
+      .catch(() => { if (active) setReady(true) })
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(accept(next))
+      setReady(true)
+    })
+    return () => {
+      active = false
+      data.subscription.unsubscribe()
+    }
+  }, [])
+
+  return { session, ready, configured: Boolean(supabase) }
+}

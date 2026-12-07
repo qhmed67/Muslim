@@ -146,7 +146,10 @@ export default function ProductsSection() {
             <ul className="divide-y divide-sand">
               {sorted.map((product, index) => (
                 <li key={product.id} className={`px-4 py-3 ${editing?.id === product.id ? 'bg-bone' : ''}`}>
-                  <div className="flex items-start justify-between gap-3">
+                  {/* Narrow screens: the name gets a full row and the reorder/delete
+                      actions sit underneath, so the title is never truncated to
+                      a couple of letters. From sm up it is the original row. */}
+                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -154,7 +157,7 @@ export default function ProductsSection() {
                         setEditing(product)
                         setMessage(null)
                       }}
-                      className="min-w-0 flex-1 text-start"
+                      className="min-w-0 w-full text-start sm:flex-1"
                       aria-label={`تعديل ${product.name_ar}`}
                     >
                       <p className="truncate text-sm font-semibold">

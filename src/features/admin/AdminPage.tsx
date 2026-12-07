@@ -255,8 +255,8 @@ export default function AdminPage() {
       <header className="sticky top-0 z-30 border-b border-coal/10 bg-coal text-bone">
         <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4">
           <BrandMark size={28} tone="paper" />
-          <div className="leading-tight">
-            <p className="text-sm font-semibold">MUSLIM</p>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-sm font-semibold">MUSLIM</p>
             <p className="text-[10px] uppercase tracking-[0.2em] text-bone/50">الإدارة</p>
           </div>
           <span className="ms-auto hidden text-xs text-bone/60 sm:inline">{session.name}</span>
@@ -269,7 +269,7 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={() => void logout()}
-            className="border border-bone/25 px-3 py-2 text-[11px] font-semibold transition-colors hover:border-bone"
+            className="shrink-0 border border-bone/25 px-3 py-2 text-[11px] font-semibold transition-colors hover:border-bone"
           >
             خروج
           </button>
