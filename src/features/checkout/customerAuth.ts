@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { supabase } from '../../lib/supabase'
 
 /** Supabase OAuth provider name for Google. */
@@ -74,6 +75,41 @@ export async function signInWithGoogle(): Promise<{ error: string | null }> {
 
 export async function signOutCustomer(): Promise<void> {
   await supabase?.auth.signOut()
+}
+
+/**
+ * Finishes a Google sign-in and puts the customer back on the checkout.
+ *
+ * The OAuth callback lands on whatever `redirect_to` Supabase honoured, and
+ * that is not always `/checkout`: an unlisted redirect falls back to the
+ * project's Site URL, and a dropped query string can leave the customer on the
+ * home page. Only the checkout used to read the returning session, so every
+ * other landing page left the code in the URL and the customer signed out.
+ * Mounting this at the app root makes the exchange happen wherever we land.
+ */
+export function useAuthCallback() {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!supabase) return
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('code')
+    // A failed sign-in also has to be cleaned up, otherwise the error stays in
+    // the address bar and fires again on every reload.
+    const failed = params.has('error') || params.has('error_description')
+    if (!code && !failed) return
+
+    void (async () => {
+      if (code) {
+        const { data } = await supabase.auth.getSession()
+        if (!data.session) await supabase.auth.exchangeCodeForSession(code).catch(() => null)
+      }
+      // The basket lives on the checkout, so that is where the customer belongs
+      // once the handshake is done — wherever Google happened to drop them off.
+      window.history.replaceState({}, '', '/checkout')
+      navigate('/checkout', { replace: true })
+    })()
+  }, [navigate])
 }
 
 /**

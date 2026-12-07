@@ -10,6 +10,7 @@ import CatalogPage from './features/catalog/CatalogPage'
 import ProductPage from './features/catalog/ProductPage'
 import HomePage from './features/home/HomePage'
 import { AboutPage, ContactPage, PortfolioPage, PrivacyPage } from './features/pages/ContentPages'
+import { useAuthCallback } from './features/checkout/customerAuth'
 
 const CheckoutPage = lazy(() => import('./features/checkout/CheckoutPage'))
 const AdminPage = lazy(() => import('./features/admin/AdminPage'))
@@ -66,10 +67,21 @@ function Layout({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * Runs the Google return handshake on every route. It has to sit inside the
+ * router but outside the routes: the OAuth callback can land on any page, and
+ * only registering it here means the customer is never stuck signed out.
+ */
+function AuthCallback() {
+  useAuthCallback()
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <BasketProvider>
+        <AuthCallback />
         <Layout>
           <Routes>
             <Route path="/" element={<HomePage />} />
