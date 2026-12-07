@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
 import { Money } from '../../components/Money'
 import { colorLabel } from '../catalog/colors'
+import { useBasketPhotos } from '../../components/useBasketPhotos'
 import { useBasket } from './context'
 import { basketKey, itemSubtotal } from './types'
 
 export default function BasketPage() {
   const { items, subtotalPiasters, setQty, remove } = useBasket()
+  const basketPhoto = useBasketPhotos()
   if (items.length === 0)
     return (
       <section className="mx-auto max-w-[1200px] px-4 py-16">
@@ -38,14 +40,28 @@ export default function BasketPage() {
         <ul className="space-y-3">
           {items.map((item) => {
             const key = basketKey(item)
+            const photo = basketPhoto(item.slug, item.color)
             return (
               <li key={key} className="border border-sand bg-white p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="font-semibold">{item.name}</h2>
-                    <p className="mt-1 text-xs text-coal/60">
-                      المقاس: {item.size} · اللون: {colorLabel(item.color)}
-                    </p>
+                  <div className="flex items-start gap-4">
+                    {photo && (
+                      <img
+                        src={photo.src}
+                        alt={photo.alt}
+                        width={80}
+                        height={96}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-24 w-20 shrink-0 border border-sand bg-bone object-contain"
+                      />
+                    )}
+                    <div>
+                      <h2 className="font-semibold">{item.name}</h2>
+                      <p className="mt-1 text-xs text-coal/60">
+                        المقاس: {item.size} · اللون: {colorLabel(item.color)}
+                      </p>
+                    </div>
                   </div>
                   <button
                     onClick={() => remove(key)}
@@ -111,7 +127,7 @@ export default function BasketPage() {
             </span>
           </p>
           <p className="mt-4 text-xs leading-6 text-coal/60">
-            الدفع نقداً عند الاستلام. رسوم التوصيل تتأكد عبر الهاتف.
+            الدفع نقداً عند الاستلام. رسوم التوصيل تتأكد بالتواصل معك.
           </p>
           <Link
             to="/checkout"
