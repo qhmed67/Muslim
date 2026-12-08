@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { catalogError } from './catalogApi'
 import { GOVERNORATES } from '../checkout/governorates'
 import { formatWeight, quoteDelivery, type DeliveryZone } from '../delivery/types'
 import { useAdminDeliveryZones, useZoneMutations, type ZoneInput } from '../delivery/api'
@@ -471,7 +472,9 @@ export default function DeliverySection() {
       </div>
 
       {zonesQuery.isError && (
-        <Note tone="error">مش قادر أجيب المناطق. تأكد إن حسابك أدمن.</Note>
+        <Note tone="error">
+          {catalogError(zonesQuery.error)} — ده بيحصل كمان لو migration 0013 لسه متطبقة.
+        </Note>
       )}
 
       {uncovered.length > 0 && (

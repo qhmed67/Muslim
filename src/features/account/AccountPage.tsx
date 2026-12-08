@@ -7,6 +7,7 @@ import { colorLabel } from '../catalog/colors'
 import {
   CUSTOMER_STATUS_LABEL,
   CUSTOMER_STATUS_NOTE,
+  failedByPolicy,
   isTerminal,
   timelineFor,
   useMyOrders,
@@ -196,6 +197,9 @@ export default function AccountPage() {
   const { session, ready } = useCustomerSession()
   const orders = useMyOrders(Boolean(session))
   const showProfile = pathname.endsWith('/profile')
+  // A refused read is either "the schema is behind" or "the connection dropped".
+  // Blaming the account for the first one is noise, so say which it was.
+  const ordersPermissionRefused = failedByPolicy(orders.error)
 
   if (!ready) {
     return (
@@ -256,7 +260,9 @@ export default function AccountPage() {
 
             {orders.isError && (
               <p role="alert" className="border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                مش قادرين نجيب طلباتك دلوقتي. جرّب تحديث الصفحة.
+                {ordersPermissionRefused
+                  ? 'مش قادرين نجيب طلباتك دلوقتي. جرّب تحديث الصفحة. لو الموضوع متكرر، المشكلة في إعدادات الموقع مش في حسابك.'
+                  : 'مش قادرين نجيب طلباتك دلوقتي. جرّب تحديث الصفحة. اتأكد إن الإنترنت شغال.'}
               </p>
             )}
 
