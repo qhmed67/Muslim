@@ -384,15 +384,75 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* --- Continue to checkout: a quiet lift plus one shine pass on hover --- */
+
+/* Navigation link, so no success state: it just answers hover and press,
+   matching the add-to-basket CTA without implying anything was added. */
+.muslim-checkout-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform var(--vt-quick) var(--vt-ease),
+    box-shadow var(--vt-ui) var(--vt-ease),
+    filter var(--vt-quick) var(--vt-ease);
+}
+
+.muslim-checkout-cta:hover {
+  filter: brightness(1.16);
+  box-shadow: 0 10px 24px -14px rgb(26 26 26 / 0.55);
+  transform: translateY(-1px);
+}
+
+.muslim-checkout-cta:active {
+  transform: scale(0.98);
+  filter: brightness(0.92);
+}
+
+.muslim-checkout-cta:focus-visible {
+  outline: 2px solid var(--olive, #5B6341);
+  outline-offset: 2px;
+}
+
+/* One light sweep across the link while it is hovered. */
+.muslim-checkout-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgb(255 255 255 / 0.2) 50%,
+    transparent 68%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.muslim-checkout-cta:hover::before {
+  animation: muslim-checkout-shine var(--vt-ticket-print) var(--vt-ease) both;
+}
+
+@keyframes muslim-checkout-shine {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .muslim-add-basket,
   .muslim-add-basket.is-added,
   .muslim-add-basket.is-added::before,
   .muslim-add-basket__label,
-  .muslim-add-status {
+  .muslim-add-status,
+  .muslim-checkout-cta,
+  .muslim-checkout-cta::before {
     animation: none;
     transition: none;
   }
   /* Keep the success colour change, drop every movement. */
   .muslim-add-basket.is-added::before { display: none; }
+  .muslim-checkout-cta:hover,
+  .muslim-checkout-cta:active { transform: none; }
+  .muslim-checkout-cta::before { display: none; }
 }
