@@ -19,3 +19,43 @@
     radial-gradient(circle at 50% 100%, transparent 6px, #000 6.5px) 0 100% / var(--tooth) var(--tooth)
       repeat-x;
 }
+/*
+ * Printing the ticket. The card carries data-print="ticket"; when it is on the page,
+ * printing shows only that card — no header, no buttons, no footer.
+ *
+ * `body *` would also match the ticket, and with !important on both rules the hide wins
+ * on source order, so the sheet came out blank. `:not()` keeps the ticket out of the
+ * hide rule entirely.
+ * */
+@media print {
+  body:has([data-print='ticket']) *:not([data-print='ticket']):not([data-print='ticket'] *) {
+    visibility: hidden !important;
+  }
+  [data-print='ticket'],
+  [data-print='ticket'] * {
+    visibility: visible !important;
+  }
+  [data-print='ticket'] {
+    position: absolute !important;
+    inset-inline: 0 !important;
+    top: 0 !important;
+    margin: 0 auto !important;
+    filter: none !important;
+  }
+  /* Controls mean nothing on paper — but the account details must survive, so only
+     the action row (WhatsApp, print) is dropped, not the transfer links. */
+  [data-print='ticket'] button,
+  [data-print='ticket'] [data-print-hide] {
+    display: none !important;
+  }
+  [data-print='ticket'] a[target='_blank'] {
+    display: inline !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  @page {
+    margin: 10mm;
+  }
+}
+
