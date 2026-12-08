@@ -36,5 +36,9 @@ export type RetailOrderResponse = {
   deliveryFeePiasters: number
   deliveryFeeConfigured: boolean
   totalPiasters: number
+  /** `cod` pays on delivery; `deposit` transfers a part now to reserve stock. */
+  paymentMode?: 'cod' | 'deposit'
+  depositPiasters?: number
+  expiresAt?: string | null
   items: RetailOrderItem[]
 }

@@ -78,7 +78,7 @@ export function Ticket({
             <BrandMark size={30} />
             <div>
               <p className="text-sm font-bold leading-tight">MUSLIM</p>
-              <p className="text-[11px] leading-tight text-kraft-700">🎫 تذكرة طلب</p>
+              <p className="text-[11px] leading-tight text-kraft-700">تذكرة طلب</p>
             </div>
           </div>
           <div className="text-end">
@@ -130,7 +130,7 @@ export function Ticket({
         <section aria-labelledby="ticket-payment">
           <div className="flex items-center justify-between gap-2">
             <h2 id="ticket-payment" className="text-sm font-bold">
-              🎟️ الدفع
+              الدفع
             </h2>
             <span className="rounded-full border border-dashed border-kraft-400 px-2 py-0.5 text-[10px] text-kraft-700">
               عربون لتأكيد الطلب

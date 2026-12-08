@@ -13,10 +13,11 @@ import { usePublicConfig } from '../config/api'
 import { useBasket } from '../basket/context'
 import { basketKey, itemSubtotal } from '../basket/types'
 import { colorLabel } from '../catalog/colors'
+import { Ticket } from '../orders/Ticket'
 import type { RetailOrderResponse } from '../orders/types'
 import { GOVERNORATES } from './governorates'
 import { deliveryFeeFor } from './fees'
-import { PAYMENT_MODE } from './payment'
+import { PAYMENT_MODE, PAYMENT_MODES } from './payment'
 import { TurnstileWidget } from './TurnstileWidget'
 import { GoogleSignIn } from './GoogleSignIn'
 import { useCustomerSession } from './customerAuth'
@@ -69,15 +70,108 @@ function StepIndicator({ step }: { step: number }) {
   return <ol className="mb-8 flex items-center gap-2 text-xs" aria-label="خطوات الطلب">{STEPS.map((label, index) => { const n = index + 1; return <li key={label} className="flex flex-1 items-center gap-2"><span aria-current={step === n ? 'step' : undefined} className={`grid h-8 w-8 shrink-0 place-items-center border text-[11px] font-semibold ${step === n ? 'border-coal bg-coal text-bone' : step > n ? 'border-clay bg-clay text-white' : 'border-sand bg-white text-coal/45'}`}>{step > n ? '✓' : n}</span><span className={step === n ? 'font-semibold' : 'text-coal/50'}>{label}</span>{index < STEPS.length - 1 && <span className="h-px flex-1 bg-sand" />}</li> })}</ol>
 }
 
+/**
+ * What the customer sees after the order is created.
+ *
+ * This is the Fox-Plast ticket, reused rather than rebuilt: it already carries
+ * the order code, the lines, the amount due now, and the transfer accounts from
+ * `app_config`. The accompanying copy is the part that matters — the price is
+ * payable by InstaPay or a wallet, and the customer sends the receipt.
+ */
 function OrderConfirmation({ order, address }: { order: RetailOrderResponse; address: Contact }) {
-  return <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
-    <header className="mb-7 border-b border-sand pb-5"><p className="text-xs text-kraft-700">MUSLIM · تأكيد الطلب</p><h1 className="mt-3 text-3xl font-semibold">تم استلام طلبك</h1><p className="mt-2 text-sm text-coal/60">رقم الطلب <bdi dir="ltr" className="font-mono">{order.code}</bdi></p></header>
-    <div className="space-y-3">{order.items.map((item, index) => <div key={`${item.name}-${item.size}-${item.color}-${index}`} className="flex justify-between gap-4 border border-sand bg-white p-4"><div><h2 className="font-semibold">{item.name}</h2><p className="mt-1 text-xs text-coal/60">مقاس {item.size} · {colorLabel(item.color)} · الكمية {item.qty}</p></div><strong className="shrink-0"><Money piasters={item.lineTotalPiasters} /></strong></div>)}</div>
-    <div className="mt-5 border border-sand bg-white p-5"><h2 className="font-semibold">عنوان التوصيل</h2><p className="mt-2 text-sm leading-7">{address.name} · {address.phone}<br />{address.governorate}، {address.city_area}، {address.street_address}، {address.building_apartment}{address.landmark ? `، ${address.landmark}` : ''}</p></div>
-    <div className="mt-5 border border-coal bg-coal p-5 text-bone"><p className="text-sm">المبلغ عند الاستلام</p><p className="mt-2 text-2xl font-semibold"><Money piasters={order.totalPiasters} /></p><p className="mt-2 text-xs text-bone/70">{order.deliveryFeeConfigured ? 'رسوم التوصيل ضمن الإجمالي.' : 'رسوم التوصيل غير مضمنة؛ هنتأكد منها بالتواصل معك.'}</p></div>
-    <p className="mt-5 text-sm leading-7">هنكلمك على الموبايل لتأكيد الطلب والتوصيل.</p>
-    <Link to="/catalog" className="mt-6 inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone">العودة للمتجر</Link>
-  </section>
+  const publicConfig = usePublicConfig()
+  const mode = order.paymentMode ?? PAYMENT_MODE
+  const deposit = order.depositPiasters ?? order.totalPiasters
+  const whatsapp = publicConfig.data?.whatsappNumber
+  const helpUrl = whatsapp ? `https://wa.me/${whatsapp}` : null
+
+  const ticketItems = order.items.map((item) => ({
+    name: item.name,
+    color: item.color,
+    qty: item.qty,
+    unitPricePiasters: item.unitPricePiasters,
+  }))
+
+  return (
+    <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
+      <header className="mb-7 border-b border-sand pb-5">
+        <p className="text-xs text-kraft-700">MUSLIM · تذكرة الطلب</p>
+        <h1 className="mt-3 text-3xl font-semibold">تم استلام طلبك</h1>
+        <p className="mt-2 text-sm text-coal/60">
+          رقم الطلب <bdi dir="ltr" className="font-mono">{order.code}</bdi>
+        </p>
+      </header>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div>
+          <div className="border border-coal bg-coal p-5 text-bone">
+            <p className="text-sm">{PAYMENT_MODES[mode].short}</p>
+            <p className="mt-2 text-2xl font-semibold"><Money piasters={deposit} /></p>
+            <p className="mt-2 text-xs text-bone/70">
+              {mode === 'deposit'
+                ? 'حوّل العربون، وابعت صورة الإيصال، وهنأكد الطلب عليك في أقرب وقت.'
+                : 'هتدفع المبلغ كامل عند استلام الشحنة.'}
+            </p>
+          </div>
+
+          {mode === 'deposit' && (
+            <div className="mt-5 border border-sand bg-white p-5">
+              <h2 className="font-semibold">إزاي تدفع</h2>
+              <ol className="mt-3 space-y-2 text-sm leading-7">
+                <li>١. حوّل العربون من الحساب اللي في التذكرة (InstaPay أو محفظة إلكترونية).</li>
+                <li>٢. صوّر الإيصال، وابعتهولنا واتساب مع رقم الطلب.</li>
+                <li>٣. هنراجع التحويل ونأكد الطلب، وتقدر تتابع حالته من رقم الطلب.</li>
+              </ol>
+              {helpUrl && (
+                <a
+                  href={helpUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone"
+                >
+                  ابعت الإيصال على واتساب
+                </a>
+              )}
+              <p className="mt-3 text-xs leading-6 text-coal/60">
+                لو اتأخرنا عليك في التواصل، كلمنا على نفس الرقم اللي في التذكرة.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-5 border border-sand bg-white p-5">
+            <h2 className="font-semibold">عنوان التوصيل</h2>
+            <p className="mt-2 text-sm leading-7">
+              {address.name} · {address.phone}<br />
+              {address.governorate}، {address.city_area}، {address.street_address}،
+              {' '}{address.building_apartment}
+              {address.landmark ? `، ${address.landmark}` : ''}
+            </p>
+          </div>
+
+          <Link
+            to="/catalog"
+            className="mt-6 inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone"
+          >
+            العودة للمتجر
+          </Link>
+        </div>
+
+        <div className="lg:sticky lg:top-6">
+          <Ticket
+            code={order.code}
+            items={ticketItems}
+            subtotalPiasters={order.subtotalPiasters}
+            depositPiasters={deposit}
+            paymentMethods={publicConfig.data?.paymentMethods ?? []}
+            status={order.status}
+            expiresAt={order.expiresAt}
+            businessHours={publicConfig.data?.businessHours ?? null}
+            helpUrl={helpUrl}
+          />
+        </div>
+      </div>
+    </section>
+  )
 }
 
 export default function CheckoutPage() {
@@ -146,7 +240,7 @@ export default function CheckoutPage() {
   const field = (name: keyof Omit<ContactValues, 'website'>, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div key={name}><label htmlFor={name} className="mb-1 block text-sm font-semibold">{label}</label><input id={name} {...form.register(name)} {...props} className="h-12 w-full border border-sand bg-white px-3 text-sm outline-none focus:border-coal" aria-invalid={Boolean(form.formState.errors[name])}/>{form.formState.errors[name] && <p role="alert" className="mt-1 text-xs text-clay">{form.formState.errors[name]?.message}</p>}</div>
 
   return <section className="mx-auto max-w-[820px] px-4 py-10 sm:px-6 lg:py-14">
-    <header className="mb-7"><p className="text-xs text-kraft-700">MUSLIM · دفع نقدي عند الاستلام</p><h1 className="mt-3 text-3xl font-semibold">إتمام الطلب</h1></header><StepIndicator step={step}/>
+    <header className="mb-7"><p className="text-xs text-kraft-700">MUSLIM · {PAYMENT_MODES[PAYMENT_MODE].label}</p><h1 className="mt-3 text-3xl font-semibold">إتمام الطلب</h1></header><StepIndicator step={step}/>
     {step === 1 && <div><ul className="space-y-3">{items.map((item) => { const key = basketKey(item); return <li key={key} className="border border-sand bg-white p-5"><div className="flex justify-between gap-3">{orderPhoto(item.slug, item.color) && <img src={orderPhoto(item.slug, item.color)!.src} alt={orderPhoto(item.slug, item.color)!.alt} width={64} height={80} loading="lazy" decoding="async" className="h-20 w-16 shrink-0 border border-sand bg-bone object-contain"/>}<div className="min-w-0"><h2 className="font-semibold">{item.name}</h2><p className="mt-1 text-xs text-coal/60">مقاس {item.size} · {colorLabel(item.color)}</p></div><button type="button" onClick={() => remove(key)} className="text-xs underline">حذف</button></div><div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-sand pt-4"><div className="flex items-center"><button type="button" onClick={() => setQty(key, item.qty - 1)} aria-label="تقليل الكمية" className="h-11 w-11 border border-sand">−</button><input aria-label={`كمية ${item.name} ${item.size}`} type="number" min={1} max={Math.min(10, item.stock)} value={item.qty} onChange={(event) => setQty(key, Number(event.target.value))} className="h-11 w-20 border-y border-sand text-center font-mono" dir="ltr"/><button type="button" onClick={() => setQty(key, item.qty + 1)} aria-label="زيادة الكمية" className="h-11 w-11 border border-sand">+</button></div><strong><Money piasters={itemSubtotal(item)}/></strong></div></li> })}</ul><div className="mt-5 flex justify-between border border-sand bg-white px-5 py-4"><span>المنتجات</span><strong><Money piasters={subtotalPiasters}/></strong></div><p className="mt-2 text-xs text-coal/60">رسوم التوصيل تتأكد بالتواصل معك، وليست ضمن الإجمالي.</p><button type="button" onClick={() => setStep(2)} className="mt-4 min-h-12 w-full bg-coal text-sm text-bone">التالي</button></div>}
     {step === 2 && !customerReady && <p className="text-sm text-coal/50">لحظة…</p>}
     {step === 2 && customerReady && !customer && <GoogleSignIn reason="بعدها بتكتب اسمك والمحافظة وتفاصيل التوصيل." />}

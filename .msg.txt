@@ -1,0 +1,17 @@
+feat(checkout): pay by InstaPay or wallet and send the receipt
+
+The checkout only offered cash on delivery, so a customer who pays by
+transfer had no way to order, and the Fox-Plast ticket that was built for
+exactly this flow was never rendered anywhere.
+
+The order confirmation is now that ticket: order code, lines, the amount due
+now, the InstaPay account from `app_config`, and a receipt button. The copy
+says what actually happens — transfer the deposit, send the receipt, and we
+confirm; if we are slow to reach you, the number on the ticket is yours to
+call.
+
+`create_cod_order` now accepts a `deposit` payment mode and returns the
+deposit, mode and expiry so the ticket shows server truth instead of
+recomputing it in the browser.
+
+Co-authored-by: qhmed67 <ahmedalmslm74@gmail.com>

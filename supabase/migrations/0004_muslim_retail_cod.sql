@@ -86,6 +86,7 @@ declare
   current_item jsonb;
   product_row record;
   line_total integer;
+  deposit_percent numeric := 0;
   subtotal integer := 0;
   line_items jsonb := '[]'::jsonb;
   new_order public.orders;
@@ -96,9 +97,14 @@ begin
 
   select value #>> '{}' into payment_mode_config
     from public.app_config where key = 'payment_mode';
-  if coalesce(payment_mode_config, 'cod') <> 'cod' then
+  if coalesce(payment_mode_config, 'cod') not in ('cod', 'deposit') then
     raise exception using errcode = 'P0001', message = 'unsupported_payment_mode';
   end if;
+  -- A deposit collects the transfer that reserves the stock; `cod` collects
+  -- nothing up front. The percentage is admin config, never hardcoded here.
+  select coalesce((value #>> '{}')::numeric, 0) into deposit_percent
+    from public.app_config where key = 'deposit_percent';
+  deposit_percent := coalesce(deposit_percent, 0);
   select value into fee_config from public.app_config where key = 'delivery_fees_egp';
   if fee_config ? (p_customer->>'governorate')
     and jsonb_typeof(fee_config->(p_customer->>'governorate')) = 'number' then
@@ -115,6 +121,9 @@ begin
       'subtotalPiasters', existing_order.subtotal_piasters,
       'deliveryFeePiasters', existing_order.delivery_fee_piasters,
       'deliveryFeeConfigured', existing_order.delivery_fee_configured,
+      'paymentMode', existing_order.payment_mode,
+      'depositPiasters', existing_order.deposit_piasters,
+      'expiresAt', existing_order.expires_at,
       'totalPiasters', existing_order.total_piasters,
       'items', coalesce((
         select jsonb_agg(jsonb_build_object(
@@ -227,9 +236,20 @@ begin
     p_customer->>'governorate', p_customer->>'street_address',
     p_customer->>'city_area', p_customer->>'building_apartment',
     nullif(p_customer->>'landmark', ''), nullif(p_customer->>'notes', ''),
-    subtotal, 0, subtotal + delivery_fee, delivery_fee, delivery_fee_configured, 'cod', p_idempotency_key::text, false, null,
+    subtotal, 0, subtotal + delivery_fee, delivery_fee, delivery_fee_configured,
+    coalesce(payment_mode_config, 'cod'), p_idempotency_key::text, false, null,
     coalesce(p_utm, '{}'::jsonb), p_ip_hash
   ) returning * into new_order;
+
+  -- Reserve the stock against a transfer when the shop asks for a deposit.
+  if new_order.payment_mode = 'deposit' and deposit_percent > 0 then
+    update public.orders
+       set deposit_piasters = ceil(subtotal * deposit_percent / 100.0)::integer,
+           status = 'awaiting_payment',
+           expires_at = now() + interval '48 hours'
+     where id = new_order.id
+     returning * into new_order;
+  end if;
 
   insert into public.order_items (
     order_id, product_id, product_name, variant, qty, unit_price_piasters
@@ -240,7 +260,8 @@ begin
     from jsonb_array_elements(line_items) item;
 
   insert into public.order_events (order_id, from_status, to_status, actor, note)
-  values (new_order.id, null, 'submitted', 'system', 'COD order created');
+  values (new_order.id, null, 'submitted', 'system',
+          format('%s order created', upper(new_order.payment_mode)));
 
   return jsonb_build_object(
     'ok', true, 'created', true, 'code', new_order.code,
@@ -249,6 +270,11 @@ begin
     'deliveryFeePiasters', new_order.delivery_fee_piasters,
     'deliveryFeeConfigured', new_order.delivery_fee_configured,
     'totalPiasters', new_order.total_piasters,
+    -- The confirmation ticket shows what is due now (a deposit for transfer
+    -- orders) and which mode it was placed in, so it never has to guess.
+    'paymentMode', new_order.payment_mode,
+    'depositPiasters', new_order.deposit_piasters,
+    'expiresAt', new_order.expires_at,
     'items', line_items
   );
 end;
