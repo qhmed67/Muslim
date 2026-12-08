@@ -13,14 +13,63 @@ async function getClient() {
   return hasBackend() ? supabaseClient : null
 }
 
-type VariantRow = { size: string; color: string; stock: number }
+type VariantRow = { size: string; color: string; stock: number; stock_status?: string | null }
+
+type OfferRow = {
+  product_id: string
+  qty: number
+  price_piasters: number
+  ends_at: string | null
+}
+
+/**
+ * Best live offer per product id: the cheapest per unit, the same rule the checkout
+ * charges by, so the badge on the card and the price at checkout cannot disagree.
+ */
+async function loadOffers(
+  supabase: NonNullable<Awaited<ReturnType<typeof getClient>>>,
+): Promise<Map<string, OfferRow>> {
+  const { data, error } = await supabase
+    .from('product_offers')
+    .select('product_id,qty,price_piasters,ends_at')
+    .eq('active', true)
+
+  // An offer is a bonus: if this query fails the shop still sells at list price.
+  if (error) {
+    if (import.meta.env.DEV) console.warn('[catalog] offers unavailable:', error.message)
+    return new Map()
+  }
+
+  const now = Date.now()
+  const best = new Map<string, OfferRow>()
+  for (const offer of (data ?? []) as OfferRow[]) {
+    if (offer.ends_at && new Date(offer.ends_at).getTime() <= now) continue
+    const current = best.get(offer.product_id)
+    const perUnit = offer.price_piasters / Math.max(1, offer.qty)
+    const currentUnit = current ? current.price_piasters / Math.max(1, current.qty) : Number.POSITIVE_INFINITY
+    if (!current || perUnit < currentUnit) best.set(offer.product_id, offer)
+  }
+  return best
+}
+
+/** The database keeps the status; older rows (or a stale cache) only have the count. */
+function stockStatus(row: VariantRow): Product['variants'][number]['status'] {
+  if (row.stock_status === 'available' || row.stock_status === 'limited' || row.stock_status === 'out') {
+    return row.stock_status
+  }
+  return (row.stock ?? 0) <= 0 ? 'out' : (row.stock ?? 0) <= 3 ? 'limited' : 'available'
+}
 
 type ProductRow = {
+  id: string
   slug: string
   name_ar: string
   description_ar: string | null
   material: string | null
   retail_price_piasters: number | null
+  sale_price_piasters?: number | null
+  sale_ends_at?: string | null
+  free_shipping?: boolean | null
   weight_grams?: number | null
   colors: string[] | null
   sizes: string[] | null
@@ -31,7 +80,7 @@ type ProductRow = {
 }
 
 const PRODUCT_COLUMNS =
-  'slug,name_ar,description_ar,material,retail_price_piasters,weight_grams,colors,sizes,sort,category:categories(slug,name_ar),images,product_variants(size,color,stock)'
+  'id,slug,name_ar,description_ar,material,retail_price_piasters,sale_price_piasters,sale_ends_at,free_shipping,weight_grams,colors,sizes,sort,category:categories(slug,name_ar),images,product_variants(size,color,stock,stock_status)'
 
 /** products.images jsonb: [{ url, alt }] — tolerate null rows and legacy { src } keys. */
 function toImageRefs(value: unknown): ProductImageRef[] {
@@ -45,8 +94,15 @@ function toImageRefs(value: unknown): ProductImageRef[] {
     .filter((image) => image.url.length > 0)
 }
 
-function toProduct(row: ProductRow): Product {
-  const variants = row.product_variants ?? []
+function toProduct(row: ProductRow, offer?: OfferRow): Product {
+  const variants = (row.product_variants ?? []).map((variant) => ({
+    size: variant.size,
+    color: variant.color,
+    stock: variant.stock,
+    status: stockStatus(variant),
+  }))
+  const saleLive =
+    row.sale_price_piasters != null && (!row.sale_ends_at || new Date(row.sale_ends_at) > new Date())
   return {
     slug: row.slug,
     name: row.name_ar,
@@ -54,6 +110,11 @@ function toProduct(row: ProductRow): Product {
     category: row.category?.slug ?? 'uncategorized',
     material: row.material ?? '—',
     pricePiasters: row.retail_price_piasters ?? 0,
+    salePricePiasters: saleLive ? (row.sale_price_piasters ?? undefined) : undefined,
+    freeShipping: row.free_shipping ?? false,
+    offer: offer
+      ? { qty: offer.qty, pricePiasters: offer.price_piasters, endsAt: offer.ends_at ?? undefined }
+      : undefined,
     weightGrams: row.weight_grams ?? undefined,
     sizes: row.sizes ?? [...new Set(variants.map((variant) => variant.size))],
     colors: row.colors ?? [...new Set(variants.map((variant) => variant.color))],
@@ -85,7 +146,8 @@ async function loadProducts(): Promise<Product[]> {
     throw error
   }
 
-  const products = ((data ?? []) as unknown as ProductRow[]).map(toProduct)
+  const offers = await loadOffers(supabase)
+  const products = ((data ?? []) as unknown as ProductRow[]).map((row) => toProduct(row, offers.get(row.id)))
   if (import.meta.env.DEV && products.length === 0) {
     console.warn('[catalog] remote catalog is empty; using seed data')
     return seedProducts
@@ -119,7 +181,9 @@ async function loadProduct(slug: string): Promise<Product | null> {
     if (import.meta.env.DEV) return seedProducts.find((p) => p.slug === slug) ?? null
     return null
   }
-  return toProduct(data as unknown as ProductRow)
+  const row = data as unknown as ProductRow
+  const offers = await loadOffers(supabase)
+  return toProduct(row, offers.get(row.id))
 }
 
 async function loadCategories(): Promise<Category[]> {

@@ -117,7 +117,13 @@ export type AdminOrder = {
 /** One entry of products.images jsonb: [{ url, alt }]. */
 export type ProductImage = { url: string; alt: string }
 
-export type VariantRow = { id?: string; size: string; color: string; stock: number }
+export type VariantRow = {
+  id?: string
+  size: string
+  color: string
+  stock: number
+  stock_status?: 'available' | 'limited' | 'out' | null
+}
 
 export type AdminCategory = {
   id: string
@@ -143,6 +149,12 @@ export type AdminProduct = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number | null
+  /** Sale price while it runs; null means no sale. Must stay below retail. */
+  sale_price_piasters: number | null
+  /** When the sale stops. Null = until the owner clears it. */
+  sale_ends_at: string | null
+  /** This product rides free: no fee and no weight in an order. */
+  free_shipping: boolean
   /** Shipping weight in grams; null when not set yet. */
   weight_grams: number | null
   active: boolean
@@ -165,6 +177,9 @@ export type ProductInput = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number
+  sale_price_piasters: number | null
+  sale_ends_at: string | null
+  free_shipping: boolean
   weight_grams?: number | null
   active: boolean
   sort: number

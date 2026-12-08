@@ -3,9 +3,23 @@ import { useMutation } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import DriveUploadField from '../../components/DriveUploadField'
+import { colorLabel, slugifyColor } from '../catalog/colors'
+import { useSaveColor } from '../catalog/colorsApi'
 import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduct } from './catalogApi'
 import { buildVariantGrid, normalizeTags, productSchema, slugify, stockKey, type ProductValues } from './catalogForms'
-import { GhostButton, Note, NumberField, SelectField, SwitchField, TagInput, TextAreaField, TextField } from './catalogUi'
+import {
+  ColorPickerField,
+  GhostButton,
+  Note,
+  NumberField,
+  SelectField,
+  StockStatusPicker,
+  SwitchField,
+  TagInput,
+  TextAreaField,
+  TextField,
+} from './catalogUi'
+import type { StockStatus } from '../catalog/types'
 import type { AdminCategory, AdminProduct, ProductImage, VariantRow } from './types'
 
 /**
@@ -61,17 +75,45 @@ export default function ProductForm({
   const [colors, setColors] = useState<string[]>(() => product?.colors ?? [])
   const [handleTypes, setHandleTypes] = useState<string[]>(() => product?.handle_types ?? [])
   const [images, setImages] = useState<ProductImage[]>(() => product?.images ?? [])
-  const [stock, setStock] = useState<Record<string, number>>(() => {
-    const map: Record<string, number> = {}
-    for (const variant of product?.product_variants ?? []) map[stockKey(variant.size, variant.color)] = variant.stock
+  // Availability, not a count: the owner answers "is it there?" and the database keeps
+  // the number the checkout needs. Anything with no recorded status starts available.
+  const [stock, setStock] = useState<Record<string, StockStatus>>(() => {
+    const map: Record<string, StockStatus> = {}
+    for (const variant of product?.product_variants ?? []) {
+      map[stockKey(variant.size, variant.color)] = statusOf(variant)
+    }
     return map
   })
   const [slugTouched, setSlugTouched] = useState(Boolean(product?.slug))
+  const [newColorKey, setNewColorKey] = useState('')
+  const [newColorName, setNewColorName] = useState('')
+  const [newColorHex, setNewColorHex] = useState('#5B6341')
+  const [colorError, setColorError] = useState<string | null>(null)
+  const [saleEgp, setSaleEgp] = useState<number>(() => piastersToEgp(product?.sale_price_piasters ?? null) || 0)
+  const [saleEndsAt, setSaleEndsAt] = useState<string>(() =>
+    product?.sale_ends_at ? new Date(product.sale_ends_at).toISOString().slice(0, 10) : '',
+  )
+  const [freeShipping, setFreeShipping] = useState<boolean>(() => product?.free_shipping ?? false)
+  const saveColor = useSaveColor()
+
+  async function addColor() {
+    setColorError(null)
+    const name = newColorName.trim() || colorLabel(newColorHex)
+    try {
+      await saveColor.mutateAsync({ name_ar: name, hex: newColorHex, key: newColorKey })
+      const key = slugifyColor(newColorKey) || `c-${newColorHex.replace('#', '').toLowerCase()}`
+      setColors((current) => (current.includes(key) ? current : [...current, key]))
+      setNewColorKey('')
+      setNewColorName('')
+    } catch (error) {
+      setColorError(catalogError(error))
+    }
+  }
 
   const cleanSizes = useMemo(() => normalizeTags(sizes, 16), [sizes])
   const cleanColors = useMemo(() => normalizeTags(colors, 40), [colors])
   const grid = useMemo(() => buildVariantGrid(cleanSizes, cleanColors), [cleanSizes, cleanColors])
-  const totalStock = grid.reduce((sum, cell) => sum + (stock[stockKey(cell.size, cell.color)] ?? 0), 0)
+  const availableCount = grid.filter((cell) => (stock[stockKey(cell.size, cell.color)] ?? 'available') !== 'out').length
 
   const save = useMutation({
     mutationFn: async (input: ProductValues) => {
@@ -81,7 +123,10 @@ export default function ProductForm({
       const variants: VariantRow[] = grid.map((cell) => ({
         size: cell.size,
         color: cell.color,
-        stock: stock[stockKey(cell.size, cell.color)] ?? 0,
+        // Kept for the sync comparison only; the trigger derives the count from the
+        // status, so the value here is never written to the row.
+        stock: 0,
+        stock_status: stock[stockKey(cell.size, cell.color)] ?? 'available',
       }))
 
       const payload = {
@@ -97,6 +142,10 @@ export default function ProductForm({
         images: normalizeImages(images),
         retail_price_piasters: egpToPiasters(input.priceEgp),
         weight_grams: input.weightGrams > 0 ? input.weightGrams : null,
+        // Empty means "no sale"; the database rejects a sale above the list price.
+        sale_price_piasters: saleEgp > 0 ? egpToPiasters(saleEgp) : null,
+        sale_ends_at: saleEgp > 0 && saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
+        free_shipping: freeShipping,
         active: input.active,
         sort: input.sort,
         variants,
@@ -188,6 +237,32 @@ export default function ProductForm({
             min={0}
           />
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField
+              label="سعر العرض (جنيه)"
+              value={saleEgp}
+              onChange={setSaleEgp}
+              hint="سيبه صفر لو مفيش عرض. لازم يبقى أقل من السعر"
+              min={0}
+            />
+            <div className="self-end">
+              <TextField
+                label="العرض لحد (اختياري)"
+                value={saleEndsAt}
+                onChange={setSaleEndsAt}
+                hint="سينتهي العرض تلقائياً في التاريخ ده"
+                ltr
+              />
+            </div>
+          </div>
+
+          <SwitchField
+            label="الشحن مجاني على المنتج ده"
+            hint="مش هيتحسب عليه شحن ولا وزن في الطلب"
+            checked={freeShipping}
+            onChange={setFreeShipping}
+          />
+
           <NumberField
             label="الوزن (جرام)"
             value={values.weightGrams ?? 0}
@@ -241,14 +316,40 @@ export default function ProductForm({
             suggestions={DEFAULT_SIZES}
             maxLength={16}
           />
-          <TagInput
-            label="الألوان"
-            values={colors}
-            onChange={setColors}
-            placeholder="مثال: black"
-            suggestions={COLOR_SUGGESTIONS}
-            maxLength={40}
-          />
+          <div className="space-y-3">
+            <TagInput
+              label="الألوان"
+              values={colors}
+              onChange={setColors}
+              placeholder="مثال: black"
+              suggestions={COLOR_SUGGESTIONS}
+              maxLength={40}
+            />
+            {/* Any colour, not just the six in the code: pick it once here and it is
+                available to every product from then on. */}
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="w-28">
+                <TextField
+                  label="كود لون جديد"
+                  value={newColorKey}
+                  onChange={setNewColorKey}
+                  placeholder="مثال: sky"
+                  hint="حروف إنجليزية"
+                  ltr
+                />
+              </div>
+              <div className="min-w-[220px] flex-1">
+                <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اختر اللون" hint="دايرة HSV / تدرّج + كود" />
+              </div>
+              <div className="w-28">
+                <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
+              </div>
+              <GhostButton type="button" onClick={() => void addColor()} disabled={saveColor.isPending}>
+                {saveColor.isPending ? 'بيضيف…' : 'ضيف اللون'}
+              </GhostButton>
+            </div>
+            {colorError && <p className="text-[11px] text-red-700">{colorError}</p>}
+          </div>
           <TagInput
             label="أنواع اليد (اختياري)"
             values={handleTypes}
@@ -311,7 +412,7 @@ export default function ProductForm({
               المخزون — مقاس × لون
             </h3>
             <span className="text-[11px] text-coal/50">
-              {grid.length} صنف · إجمالي {totalStock} قطعة
+              {grid.length} صنف · {availableCount} متاح
             </span>
           </div>
           {cleanSizes.length === 0 || cleanColors.length === 0 ? (
@@ -319,7 +420,7 @@ export default function ProductForm({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] border-collapse text-xs">
-                <caption className="sr-only">كمية المخزون لكل مقاس مع كل لون</caption>
+                <caption className="sr-only">حالة توفر كل مقاس مع كل لون</caption>
                 <thead>
                   <tr>
                     <th scope="col" className="border border-sand bg-bone px-2 py-1.5 text-start font-semibold">
@@ -345,26 +446,19 @@ export default function ProductForm({
                       >
                         {size}
                       </th>
-                      {cleanColors.map((color) => (
-                        <td key={stockKey(size, color)} className="border border-sand p-1">
-                          <input
-                            type="number"
-                            min={0}
-                            step={1}
-                            inputMode="numeric"
-                            dir="ltr"
-                            aria-label={`مخزون ${size} — ${color}`}
-                            value={stock[stockKey(size, color)] ?? 0}
-                            onChange={(event) =>
-                              setStock((current) => ({
-                                ...current,
-                                [stockKey(size, color)]: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-                              }))
-                            }
-                            className="h-9 w-full rounded-none border border-sand bg-white px-1 text-center font-mono text-xs outline-none focus:border-coal"
+                      {cleanColors.map((color) => {
+                        const key = stockKey(size, color)
+                        const value = stock[key] ?? 'available'
+                        return (
+                        <td key={key} className="border border-sand p-1">
+                          <StockStatusPicker
+                            label={`${size} — ${colorLabel(color)}`}
+                            value={value}
+                            onChange={(next) => setStock((current) => ({ ...current, [key]: next }))}
                           />
                         </td>
-                      ))}
+                        )
+                      })}
                     </tr>
                   ))}
                 </tbody>
@@ -387,6 +481,15 @@ export default function ProductForm({
       </div>
     </form>
   )
+}
+
+/** Old rows only carry a count; derive the status so the grid still opens sensibly. */
+function statusOf(variant: { stock: number; stock_status?: string | null }): StockStatus {
+  if (variant.stock_status === 'available' || variant.stock_status === 'limited' || variant.stock_status === 'out') {
+    return variant.stock_status
+  }
+  if (variant.stock <= 0) return 'out'
+  return variant.stock <= 3 ? 'limited' : 'available'
 }
 
 function normalizeImages(images: ProductImage[]): ProductImage[] {

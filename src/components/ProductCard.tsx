@@ -30,7 +30,21 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
         </div>
         <div className="muslim-home-card-body">
           <h3>{title ?? product.name}</h3>
-          <p className="muslim-home-card-price"><Money piasters={product.pricePiasters} /></p>
+          {/* A sale replaces the list price and shows what it was, struck through. */}
+          <p className="muslim-home-card-price">
+            <Money piasters={product.salePricePiasters ?? product.pricePiasters} />
+            {product.salePricePiasters != null && (
+              <s className="ms-2 text-xs text-coal/40">
+                <Money piasters={product.pricePiasters} />
+              </s>
+            )}
+          </p>
+          {product.offer && (
+            <p className="mt-1 text-[11px] font-semibold text-olive">
+              {product.offer.qty > 1 ? `اشتري ${product.offer.qty} بـ` : 'عرض خاص:'}{' '}
+              <Money piasters={product.offer.pricePiasters} />
+            </p>
+          )}
           <div className="muslim-home-card-colors">
             {product.colors.map((c) => (
               <span
