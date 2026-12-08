@@ -1,27 +1,12 @@
-export type OrderStatus =
-  | 'submitted'
-  | 'quoted'
-  | 'awaiting_payment'
-  | 'proof_uploaded'
-  | 'paid'
-  | 'in_production'
-  | 'ready'
-  | 'delivered'
-  | 'cancelled'
-  | 'expired'
+import { CUSTOMER_STATUS_LABEL } from '../account/api'
+import type { OrderStatus } from '../orders/types'
 
-export const STATUS_LABELS: Record<OrderStatus, string> = {
-  submitted: 'تم الاستلام',
-  quoted: 'تمت المراجعة',
-  awaiting_payment: 'بانتظار تأكيد الطلب',
-  proof_uploaded: 'مراجعة الطلب',
-  paid: 'تم تأكيد الطلب',
-  in_production: 'جاري التجهيز',
-  ready: 'جاهز',
-  delivered: 'تم التسليم',
-  cancelled: 'ملغي',
-  expired: 'منتهي',
-}
+export type { OrderStatus }
+
+// One vocabulary for an order's status, shared by the account page, the admin and the
+// WhatsApp message the owner sends. Re-exported rather than redefined: two copies of
+// this map is how the WhatsApp message drifted from what the customer sees.
+export const STATUS_LABELS: Record<OrderStatus, string> = CUSTOMER_STATUS_LABEL
 
 export type StatusAction = { to: OrderStatus; label: string }
 
@@ -132,7 +117,13 @@ export type AdminOrder = {
 /** One entry of products.images jsonb: [{ url, alt }]. */
 export type ProductImage = { url: string; alt: string }
 
-export type VariantRow = { id?: string; size: string; color: string; stock: number }
+export type VariantRow = {
+  id?: string
+  size: string
+  color: string
+  stock: number
+  stock_status?: 'available' | 'limited' | 'out' | null
+}
 
 export type AdminCategory = {
   id: string
@@ -158,6 +149,12 @@ export type AdminProduct = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number | null
+  /** Sale price while it runs; null means no sale. Must stay below retail. */
+  sale_price_piasters: number | null
+  /** When the sale stops. Null = until the owner clears it. */
+  sale_ends_at: string | null
+  /** This product rides free: no fee and no weight in an order. */
+  free_shipping: boolean
   /** Shipping weight in grams; null when not set yet. */
   weight_grams: number | null
   active: boolean
@@ -180,6 +177,9 @@ export type ProductInput = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number
+  sale_price_piasters: number | null
+  sale_ends_at: string | null
+  free_shipping: boolean
   weight_grams?: number | null
   active: boolean
   sort: number

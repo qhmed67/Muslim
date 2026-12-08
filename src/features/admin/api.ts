@@ -138,9 +138,18 @@ export function orderStatusMessage(
     status === 'awaiting_payment' && order.payment_mode !== 'cod'
       ? 'محتاجين تأكيد العربون عشان نبدأ التجهيز.'
       : STATUS_NEXT_STEP[status]
-  const feeLabel = order.delivery_fee_configured
-    ? `التوصيل: ${money(order.delivery_fee_piasters)}`
-    : 'التوصيل يتأكد عبر الهاتف'
+  // The same three lines the customer sees on the ticket, in the same order, so the
+  // message never quotes a different number from the page it refers to.
+  const money2 = order.delivery_fee_configured
+    ? [
+        `السعر: ${money(order.subtotal_piasters)}`,
+        `قيمة الشحن: ${money(order.delivery_fee_piasters)}`,
+        `الإجمالي: ${money(order.total_piasters)}`,
+      ]
+    : [
+        `السعر: ${money(order.subtotal_piasters)}`,
+        'قيمة الشحن: سيتم التواصل معك بشأن مصاريف الشحن',
+      ]
 
   return [
     `أهلاً ${order.customer_name}،`,
@@ -148,10 +157,7 @@ export function orderStatusMessage(
     `بخصوص طلبك *${order.code}* من MUSLIM:`,
     `الحالة الحالية: *${STATUS_LABELS[status]}*`,
     nextStep,
-    order.payment_mode === 'cod' ? feeLabel : `الإجمالي: ${money(order.subtotal_piasters)}`,
-    order.payment_mode === 'cod'
-      ? `${order.delivery_fee_configured ? 'المبلغ عند الاستلام' : 'المبلغ المتوقع قبل التوصيل'}: ${money(order.total_piasters)}`
-      : `العربون: ${money(order.deposit_piasters)}`,
+    ...money2,
     '',
     items ? `*تفاصيل الطلب*\n${items}` : '',
     '',

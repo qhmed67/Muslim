@@ -7,7 +7,7 @@ export const seedCategories: Category[] = [
 
 const sizes = ['S', 'M', 'L', 'XL']
 const variants = (colors: string[]) =>
-  colors.flatMap((color) => sizes.map((size) => ({ size, color, stock: 10 })))
+  colors.flatMap((color) => sizes.map((size) => ({ size, color, stock: 10, status: 'available' as const })))
 
 export const seedProducts: Product[] = [
   { slug: 'everyday-hoodie', name: 'The Everyday Hoodie', category: 'hoodies', material: 'هودي', pricePiasters: 65000, weightGrams: 520, sizes, colors: ['sand', 'black'], variants: variants(['sand', 'black']), images: [], sort: 10 },

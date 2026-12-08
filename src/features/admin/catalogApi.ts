@@ -41,6 +41,9 @@ const PRODUCT_COLUMNS = [
   'colors',
   'images',
   'retail_price_piasters',
+  'sale_price_piasters',
+  'sale_ends_at',
+  'free_shipping',
   'weight_grams',
   'active',
   'sort',
@@ -54,7 +57,7 @@ function client() {
   return supabase
 }
 
-function fail(context: string, error: { message?: string; code?: string; details?: string } | null) {
+export function fail(context: string, error: { message?: string; code?: string; details?: string } | null) {
   if (!error) return
   const suffix = error.message ? ` (${error.message})` : ''
   throw new Error(`${context}${suffix}`)
@@ -248,6 +251,12 @@ function mapProduct(row: Record<string, unknown>): AdminProduct {
       row.retail_price_piasters === null || row.retail_price_piasters === undefined
         ? null
         : Number(row.retail_price_piasters),
+    sale_price_piasters:
+      row.sale_price_piasters === null || row.sale_price_piasters === undefined
+        ? null
+        : Number(row.sale_price_piasters),
+    sale_ends_at: typeof row.sale_ends_at === 'string' ? row.sale_ends_at : null,
+    free_shipping: Boolean(row.free_shipping),
     weight_grams:
       row.weight_grams === null || row.weight_grams === undefined
         ? null
@@ -274,6 +283,9 @@ function productPayload(input: ProductInput) {
     colors: input.colors,
     images: input.images,
     retail_price_piasters: input.retail_price_piasters,
+    sale_price_piasters: input.sale_price_piasters,
+    sale_ends_at: input.sale_ends_at,
+    free_shipping: input.free_shipping,
     weight_grams: input.weight_grams ?? null,
     active: input.active,
     sort: input.sort,
@@ -316,7 +328,7 @@ async function syncVariants(productId: string, variants: VariantRow[]): Promise<
   const db = client()
   const { data, error } = await db
     .from('product_variants')
-    .select('id,size,color,stock')
+    .select('id,size,color,stock,stock_status')
     .eq('product_id', productId)
 
   fail('تعذّر قراءة المخزون', error)
@@ -328,7 +340,7 @@ async function syncVariants(productId: string, variants: VariantRow[]): Promise<
   const toInsert = variants.filter((row) => !current.has(keyOf(row)))
   const toUpdate = variants.filter((row) => {
     const found = current.get(keyOf(row))
-    return found ? found.stock !== row.stock : false
+    return found ? (found.stock_status ?? null) !== (row.stock_status ?? null) : false
   })
   const toDelete = existing.filter((row) => !wanted.has(keyOf(row)))
 
@@ -338,12 +350,26 @@ async function syncVariants(productId: string, variants: VariantRow[]): Promise<
     writes.push(
       db
         .from('product_variants')
-        .insert(toInsert.map((row) => ({ product_id: productId, size: row.size, color: row.color, stock: row.stock }))),
+        .insert(
+          toInsert.map((row) => ({
+            product_id: productId,
+            size: row.size,
+            color: row.color,
+            stock: row.stock,
+            stock_status: row.stock_status ?? 'available',
+          })),
+        ),
     )
   }
   for (const row of toUpdate) {
     writes.push(
-      db.from('product_variants').update({ stock: row.stock }).eq('product_id', productId).eq('size', row.size).eq('color', row.color),
+      // The trigger keeps `stock` consistent with the status, so send only the status.
+      db
+        .from('product_variants')
+        .update({ stock_status: row.stock_status ?? 'available' })
+        .eq('product_id', productId)
+        .eq('size', row.size)
+        .eq('color', row.color),
     )
   }
   if (toDelete.length > 0) {

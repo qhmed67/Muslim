@@ -38,14 +38,16 @@ type CallbackQuery = {
 
 type TelegramUpdate = { update_id: number; callback_query?: CallbackQuery }
 
+// Same words the customer reads on the site, so a status quoted here and a status
+// quoted in the WhatsApp message cannot disagree.
 const STATUS_LABEL: Record<OrderStatus, string> = {
   submitted: 'تم الاستلام',
-  quoted: 'تم التسعير',
-  awaiting_payment: 'في انتظار الدفع',
-  proof_uploaded: 'بنراجع الدفع',
-  paid: 'تم تأكيد الدفع',
+  quoted: 'تمت المراجعة',
+  awaiting_payment: 'بانتظار التأكيد',
+  proof_uploaded: 'قيد المراجعة',
+  paid: 'تم التأكيد',
   in_production: 'جاري التجهيز',
-  ready: 'جاهز',
+  ready: 'مع التوصيل',
   delivered: 'تم التسليم',
   cancelled: 'ملغي',
   expired: 'منتهي',

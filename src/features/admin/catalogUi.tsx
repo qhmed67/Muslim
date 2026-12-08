@@ -1,5 +1,8 @@
 import { useId, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
+import { colorLabel, normalizeHex } from '../catalog/colors'
+import { STOCK_STATUS_LABEL } from '../catalog/colorsApi'
+import type { StockStatus } from '../catalog/types'
 
 /**
  * Small shared UI atoms for the admin catalog screens, matching the visual language
@@ -412,3 +415,106 @@ export function SectionEmpty({ children }: { children: ReactNode }) {
     <div className="border border-dashed border-sand p-8 text-center text-xs leading-6 text-coal/45">{children}</div>
   )
 }
+/**
+ * Three-way availability for one size × colour. Three buttons rather than a select
+ * because it is set dozens of times a minute, and pressing the same one again clears
+ * nothing — a variant is always in one of the three states.
+ */
+const STOCK_ORDER: Array<{ value: StockStatus; tone: string }> = [
+  { value: 'available', tone: 'border-green-600 bg-green-600 text-white' },
+  { value: 'limited', tone: 'border-amber-500 bg-amber-500 text-white' },
+  { value: 'out', tone: 'border-red-600 bg-red-600 text-white' },
+]
+
+export function StockStatusPicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: StockStatus
+  onChange: (next: StockStatus) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-0.5">
+      {STOCK_ORDER.map((option) => {
+        const active = value === option.value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={active}
+            title={STOCK_STATUS_LABEL[option.value]}
+            className={`min-h-8 flex-1 whitespace-nowrap border px-1 text-[10px] font-semibold transition-colors ${
+              active ? option.tone : 'border-sand bg-white text-coal/50 hover:border-coal/30'
+            }`}
+          >
+            {STOCK_STATUS_LABEL[option.value]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * A colour swatch plus an inline picker. The native <input type="color"> opens the OS
+ * picker, which on Chrome and Safari includes the HSV wheel/gradient — the owner gets
+ * any colour without us shipping a picker, and a hex field covers the rest.
+ */
+export function ColorPickerField({
+  value,
+  onChange,
+  label = 'لون جديد',
+  hint,
+}: {
+  value: string
+  onChange: (hex: string) => void
+  label?: string
+  hint?: string
+}) {
+  const id = useId()
+  const [text, setText] = useState(value)
+  const normalized = normalizeHex(text) ?? value
+
+  return (
+    <FieldShell label={label} hint={hint}>
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor={id}
+          className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-full border border-sand"
+          style={{ backgroundColor: normalized }}
+          title="افتح منتقي الألوان"
+        >
+          <input
+            id={id}
+            type="color"
+            value={normalized}
+            onChange={(event) => {
+              const hex = normalizeHex(event.target.value)
+              if (!hex) return
+              setText(hex)
+              onChange(hex)
+            }}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+        </label>
+        <input
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value)
+            const hex = normalizeHex(event.target.value)
+            if (hex) onChange(hex)
+          }}
+          dir="ltr"
+          placeholder="#1A1A1A"
+          aria-label="كود اللون"
+          className="h-10 w-32 border border-sand bg-white px-2 font-mono text-xs uppercase outline-none focus:border-coal/40"
+        />
+        <span className="text-[11px] text-coal/50">{colorLabel(normalized)}</span>
+      </div>
+    </FieldShell>
+  )
+}
+

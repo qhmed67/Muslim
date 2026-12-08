@@ -101,21 +101,45 @@ export default function ProductPage() {
           <p className="mt-4 text-sm leading-7 text-coal/70">
             {product.description ?? 'اختار المقاس واللون المناسبين.'}
           </p>
-          <p className="mt-6 border-t border-sand pt-5 text-2xl font-semibold">
-            <Money piasters={product.pricePiasters} />
-          </p>
-          {product.weightGrams ? (
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-sand pt-5">
+            <p className="text-2xl font-semibold">
+              <Money piasters={product.salePricePiasters ?? product.pricePiasters} />
+            </p>
+            {product.salePricePiasters != null && (
+              <p className="text-sm text-coal/50 line-through">
+                <Money piasters={product.pricePiasters} />
+              </p>
+            )}
+          </div>
+          {product.offer && (
+            <p className="mt-3 inline-flex flex-wrap items-center gap-2 border border-clay/40 bg-white px-3 py-2 text-xs">
+              <span className="font-semibold">
+                {product.offer.qty > 1
+                  ? `اشتري ${product.offer.qty} بـ`
+                  : 'عرض خاص:'}{' '}
+                <Money piasters={product.offer.pricePiasters} />
+              </span>
+              {product.offer.endsAt && (
+                <span className="text-coal/60">
+                  لحد {new Date(product.offer.endsAt).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}
+                </span>
+              )}
+            </p>
+          )}
+          {product.freeShipping && (
+            <p className="mt-3 text-xs font-semibold text-olive">الشحن مجاني على المنتج ده</p>
+          )}
+          {product.weightGrams && !product.freeShipping ? (
             <p className="mt-2 text-sm text-coal/60">الوزن: {product.weightGrams} جرام</p>
           ) : null}
           <div className="mt-7">
             <p className="text-sm font-semibold">المقاس</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {product.sizes.map((value) => {
-                const stock =
-                  product.variants.find(
-                    (entry) =>
-                      entry.size === value && entry.color === selectedColor,
-                  )?.stock ?? 0
+                const variant = product.variants.find(
+                  (entry) => entry.size === value && entry.color === selectedColor,
+                )
+                const soldOut = !variant || variant.status === 'out'
                 return (
                   <button
                     key={value}
@@ -124,12 +148,12 @@ export default function ProductPage() {
                       setSize(value)
                       setQty(1)
                     }}
-                    disabled={stock <= 0}
+                    disabled={soldOut}
                     aria-pressed={size === value}
                     className={`min-h-11 min-w-12 border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 ${size === value ? 'border-coal bg-coal text-bone' : 'border-sand'}`}
                   >
                     {value}
-                    {stock <= 0 && (
+                    {soldOut && (
                       <span className="ms-1 text-[10px]">نفد</span>
                     )}
                   </button>
@@ -146,13 +170,10 @@ export default function ProductPage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-3">
               {product.colors.map((value) => {
-                const stock = size
-                  ? (product.variants.find(
-                      (entry) => entry.size === size && entry.color === value,
-                    )?.stock ?? 0)
-                  : product.variants
-                      .filter((entry) => entry.color === value)
-                      .reduce((sum, entry) => sum + entry.stock, 0)
+                const matching = product.variants.filter(
+                  (entry) => entry.color === value && (!size || entry.size === size),
+                )
+                const soldOut = matching.length === 0 || matching.every((entry) => entry.status === 'out')
                 return (
                   <button
                     key={value}
@@ -161,7 +182,7 @@ export default function ProductPage() {
                       setColor(value)
                       setQty(1)
                     }}
-                    disabled={stock <= 0}
+                    disabled={soldOut}
                     aria-label={colorLabel(value)}
                     aria-pressed={selectedColor === value}
                     className={`grid h-10 w-10 place-items-center rounded-full ring-offset-2 ring-offset-bone disabled:opacity-40 ${selectedColor === value ? 'ring-2 ring-coal' : 'ring-1 ring-black/20'}`}
