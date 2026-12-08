@@ -154,10 +154,15 @@ export async function notifyNewOrder(
     '📦 <b>الأصناف</b>',
     items,
     '',
-    `المنتجات  <b>${money(order.subtotalPiasters)}</b>`,
-    `التوصيل  <b>${order.deliveryFeeConfigured ? money(order.deliveryFeePiasters) : 'يتأكد عبر الهاتف'}</b>`,
+    // Same rows, order and words as the ticket the customer holds.
+    `السعر  <b>${money(order.subtotalPiasters)}</b>`,
+    `قيمة الشحن  <b>${
+      order.deliveryFeeConfigured ? money(order.deliveryFeePiasters) : 'سيتم التواصل معه بشأن مصاريف الشحن'
+    }</b>`,
+    order.deliveryFeeConfigured
+      ? `الإجمالي  <b>${money(order.totalPiasters)}</b>`
+      : 'الإجمالي — بعد تأكيد الشحن',
     deliveryDetail,
-    `${order.deliveryFeeConfigured ? 'الإجمالي عند الاستلام' : 'المبلغ المتوقع قبل التوصيل'}  <b>${money(order.totalPiasters)}</b>`,
     when ? `\n🕒 ${escapeHtml(when)}` : '',
   ].filter((line) => line !== '')
 

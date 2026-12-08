@@ -1,27 +1,12 @@
-export type OrderStatus =
-  | 'submitted'
-  | 'quoted'
-  | 'awaiting_payment'
-  | 'proof_uploaded'
-  | 'paid'
-  | 'in_production'
-  | 'ready'
-  | 'delivered'
-  | 'cancelled'
-  | 'expired'
+import { CUSTOMER_STATUS_LABEL } from '../account/api'
+import type { OrderStatus } from '../orders/types'
 
-export const STATUS_LABELS: Record<OrderStatus, string> = {
-  submitted: 'تم الاستلام',
-  quoted: 'تمت المراجعة',
-  awaiting_payment: 'بانتظار تأكيد الطلب',
-  proof_uploaded: 'مراجعة الطلب',
-  paid: 'تم تأكيد الطلب',
-  in_production: 'جاري التجهيز',
-  ready: 'جاهز',
-  delivered: 'تم التسليم',
-  cancelled: 'ملغي',
-  expired: 'منتهي',
-}
+export type { OrderStatus }
+
+// One vocabulary for an order's status, shared by the account page, the admin and the
+// WhatsApp message the owner sends. Re-exported rather than redefined: two copies of
+// this map is how the WhatsApp message drifted from what the customer sees.
+export const STATUS_LABELS: Record<OrderStatus, string> = CUSTOMER_STATUS_LABEL
 
 export type StatusAction = { to: OrderStatus; label: string }
 

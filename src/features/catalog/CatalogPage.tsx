@@ -17,7 +17,7 @@ function FilterButton({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`editorial-underline whitespace-nowrap pb-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+      className={`editorial-underline min-h-9 whitespace-nowrap pb-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
         active ? 'text-coal' : 'text-coal/45 hover:text-coal'
       }`}
     >
@@ -63,9 +63,15 @@ export default function CatalogPage() {
         </div>
       </section>
 
-      <div className="border-b border-sand bg-bone lg:sticky lg:top-[104px] lg:z-20 lg:bg-bone/95 lg:backdrop-blur">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:gap-8">
-          <div className="flex flex-wrap gap-x-6 gap-y-2" role="group" aria-label="التصنيف">
+      {/* Sticks directly under the 68px site header. It used to stick at 104px, which
+          left it floating over the product photos while they scrolled beneath it. */}
+      <div className="sticky top-[68px] z-20 border-b border-sand bg-bone/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:gap-8">
+          <div
+            className="-mx-4 flex gap-x-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            role="group"
+            aria-label="التصنيف"
+          >
             <FilterButton active={category === 'all'} onClick={() => setCategory('all')}>
               الكل
             </FilterButton>
@@ -81,7 +87,7 @@ export default function CatalogPage() {
           </div>
 
           <div
-            className="flex flex-wrap items-center gap-2.5 lg:ms-auto"
+            className="-mx-4 flex items-center gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 lg:ms-auto"
             role="group"
             aria-label="اللون"
           >
@@ -89,7 +95,7 @@ export default function CatalogPage() {
               onClick={() => setColor('all')}
               aria-label="كل الألوان"
               aria-pressed={color === 'all'}
-              className={`grid h-6 w-6 place-items-center rounded-full border text-[11px] leading-none ${
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-[11px] leading-none ${
                 color === 'all' ? 'border-coal text-coal' : 'border-coal/25 text-coal/40'
               }`}
             >
@@ -102,7 +108,7 @@ export default function CatalogPage() {
                 aria-label={colorLabel(c)}
                 aria-pressed={color === c}
                 style={{ backgroundColor: colorHex(c) }}
-                className={`h-6 w-6 rounded-full ring-offset-2 ring-offset-bone transition-shadow ${
+                className={`h-8 w-8 shrink-0 rounded-full ring-offset-2 ring-offset-bone transition-shadow ${
                   color === c ? 'ring-1 ring-coal' : 'ring-1 ring-black/10'
                 }`}
               />

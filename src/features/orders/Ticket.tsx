@@ -11,7 +11,9 @@ type TicketProps = {
   code: string | null
   items: TicketItem[]
   subtotalPiasters: number
-  depositPiasters: number
+  /** The customer's shipping price; null means it is confirmed by phone. */
+  deliveryFeePiasters: number | null
+  deliveryConfigured: boolean
   paymentMethods: PaymentMethod[]
   status?: OrderStatus
   expiresAt?: string | null
@@ -32,7 +34,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
         setCopied(true)
         window.setTimeout(() => setCopied(false), 1600)
       }}
-      className="rounded-md border border-kraft-200 px-2 py-1 text-xs text-ink-900"
+      className="min-h-9 rounded-md border border-kraft-200 px-2 py-1 text-xs text-ink-900"
       aria-label={`نسخ ${label}`}
     >
       {copied ? 'تم النسخ' : 'نسخ'}
@@ -59,7 +61,8 @@ export function Ticket({
   code,
   items,
   subtotalPiasters,
-  depositPiasters,
+  deliveryFeePiasters,
+  deliveryConfigured,
   paymentMethods,
   status = 'awaiting_payment',
   expiresAt,
@@ -69,11 +72,17 @@ export function Ticket({
   preview = false,
 }: TicketProps) {
   const expiry = formatExpiry(expiresAt)
+  const totalPiasters = subtotalPiasters + (deliveryConfigured && deliveryFeePiasters ? deliveryFeePiasters : 0)
+  // The whole amount is due on delivery, so the figure to pay is the total, not a
+  // deposit. With no shipping price there is no total yet — say so plainly.
+  const dueNow = deliveryConfigured ? formatMoney(totalPiasters) : null
 
   return (
+    // Full width on a phone, a receipt-width card above it. No fixed 360px box: that
+    // pushed the tape past the screen edge on small phones.
     <div className="ticket-shadow mx-auto w-full max-w-[360px]">
-      <article className="ticket-paper px-5 py-6 text-ink-900">
-        <header className="flex items-center justify-between gap-3">
+      <article className="ticket-paper px-4 py-6 text-ink-900 sm:px-5">
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="flex items-center gap-2">
             <BrandMark size={30} />
             <div>
@@ -83,6 +92,8 @@ export function Ticket({
           </div>
           <div className="text-end">
             <p className="text-[11px] text-kraft-700">{preview ? 'معاينة' : 'رقم الطلب'}</p>
+            {/* The code is Latin+digits only: isolate it so the dash and letters never
+                reorder against the Arabic label beside it. */}
             <p className="font-mono text-sm font-bold [unicode-bidi:isolate]" dir="ltr">
               {code ?? '—'}
             </p>
@@ -93,15 +104,15 @@ export function Ticket({
 
         <ul className="space-y-2 text-sm">
           {items.map((item, index) => (
-            <li key={`${item.name}-${item.color ?? ''}-${index}`}>
+            <li key={`${item.name}-${item.color ?? ''}-${index}`} className="min-w-0">
               <div className="flex items-start justify-between gap-2">
-                <span className="leading-snug">{item.name}</span>
+                <span className="min-w-0 leading-snug">{item.name}</span>
                 <span className="shrink-0 font-mono [unicode-bidi:isolate]" dir="ltr">
                   ×{item.qty}
                 </span>
               </div>
-              <div className="flex justify-between text-xs text-kraft-700">
-                <span>
+              <div className="mt-0.5 flex items-baseline justify-between gap-2 text-xs text-kraft-700">
+                <span className="min-w-0">
                   {item.color ? colorLabel(item.color) : ''}
                   {item.weightGrams ? ' · ' + item.weightGrams * item.qty + ' جرام' : ''}
                 </span>
@@ -113,25 +124,30 @@ export function Ticket({
 
         <div className="my-4 border-t border-dashed border-kraft-400" />
 
-        <dl className="space-y-1 text-sm">
-          {items.some((item) => item.weightGrams) ? (
-            <div className="flex justify-between">
-              <dt className="text-kraft-700">الوزن الكلي</dt>
-              <dd>
-                {items.reduce((sum, item) => sum + (item.weightGrams ?? 0) * item.qty, 0)} جرام
-              </dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between">
-            <dt className="text-kraft-700">الإجمالي</dt>
-            <dd>
-              <Money piasters={subtotalPiasters} />
+        {/* السعر + قيمة الشحن = الإجمالي — read top to bottom in that order. */}
+        <dl className="space-y-1.5 text-sm">
+          <div className="flex items-baseline justify-between gap-2">
+            <dt className="text-kraft-700">السعر</dt>
+            <dd><Money piasters={subtotalPiasters} /></dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <dt className="text-kraft-700">قيمة الشحن</dt>
+            <dd className="text-end">
+              {deliveryConfigured ? (
+                <Money piasters={deliveryFeePiasters ?? 0} />
+              ) : (
+                <span className="text-xs leading-5">سيتم التواصل معك بشأن مصاريف الشحن</span>
+              )}
             </dd>
           </div>
-          <div className="flex justify-between text-base font-bold">
-            <dt>العربون المطلوب</dt>
+          <div className="mt-1 flex items-baseline justify-between gap-2 border-t border-dashed border-kraft-400 pt-2 text-base font-bold">
+            <dt>الإجمالي</dt>
             <dd>
-              <Money piasters={depositPiasters} />
+              {deliveryConfigured ? (
+                <Money piasters={totalPiasters} />
+              ) : (
+                <span className="text-sm">السعر فقط لحد ما نحدد الشحن</span>
+              )}
             </dd>
           </div>
         </dl>
@@ -139,85 +155,89 @@ export function Ticket({
         <div className="my-4 border-t border-dashed border-kraft-400" />
 
         <section aria-labelledby="ticket-payment">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="ticket-payment" className="text-sm font-bold">
               الدفع
             </h2>
             <span className="rounded-full border border-dashed border-kraft-400 px-2 py-0.5 text-[10px] text-kraft-700">
-              عربون لتأكيد الطلب
+              عند الاستلام
             </span>
           </div>
-          {paymentMethods.length === 0 ? (
-            <p className="mt-2 text-xs text-kraft-700">
-              بيانات التحويل هتظهر هنا بعد ما المصنع يضيفها.{' '}
-              {helpUrl && (
-                <a
-                  href={helpUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-secondary underline underline-offset-4"
-                >
-                  كلمنا واتساب
-                </a>
-              )}
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-3">
-              {paymentMethods.map((method) => {
-                const link = method.note && /^https?:\/\//.test(method.note) ? method.note : null
-                return (
-                  <li
-                    key={`${method.label}-${method.number}`}
-                    className="relative rounded-lg border border-dashed border-kraft-400 bg-kraft-50/70 px-3 py-3 text-xs"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute -start-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute -end-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white"
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold">{method.label}</p>
-                      <span className="text-[10px] text-kraft-700">تحويل فوري</span>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span
-                        className="truncate font-mono text-sm font-bold [unicode-bidi:isolate]"
-                        dir="ltr"
-                      >
-                        {method.number}
-                      </span>
-                      <CopyButton value={method.number} label={method.label} />
-                    </div>
-                    {method.holder && <p className="mt-1 text-kraft-700">{method.holder}</p>}
-                    {link ? (
-                      <a
-                        href={link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-md bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
-                      >
-                        افتح {method.label} وادفع ↗
-                      </a>
-                    ) : (
-                      method.note && <p className="mt-1 text-kraft-700">{method.note}</p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-            <span className="text-kraft-700">مبلغ العربون</span>
-            <div className="flex items-center gap-2">
-              <span className="font-mono [unicode-bidi:isolate]" dir="ltr">
-                {formatMoney(depositPiasters)}
-              </span>
-              <CopyButton value={String(depositPiasters / 100)} label="مبلغ العربون" />
-            </div>
+
+          <p className="mt-2 text-xs leading-6 text-kraft-700">
+            {dueNow ? (
+              <>
+                قيمة الدفع <b className="font-mono [unicode-bidi:isolate]" dir="ltr">{dueNow}</b> — ابعتها لنا على
+                واتساب، وتقدر كمان تحتفظ بصورة للتذكرة. هنراجع ونأكد عليك في أقرب وقت، سواء
+                بعتت أو مبعتناش، عشان نأكد معاك.
+              </>
+            ) : (
+              <>
+                ابعتها لنا على واتساب، أو احتفظ بصورة للتذكرة. هنراجع ونأكد عليك في أقرب وقت، سواء
+                بعتت أو مبعتناش، عشان نأكد معاك.
+              </>
+            )}
+          </p>
+
+          <div className="mt-3 grid gap-2">
+            {helpUrl && (
+              <a
+                href={helpUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-md bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
+              >
+                ابعت على واتساب ↗
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-kraft-400 px-3 text-xs font-semibold text-ink-900"
+            >
+              احفظ التذكرة صورة/PDF
+            </button>
           </div>
+
+          {paymentMethods.length > 0 && (
+            <details className="mt-3 border border-dashed border-kraft-400 px-3 py-2">
+              <summary className="cursor-pointer text-xs font-semibold text-kraft-700">
+                حسابات التحويل
+              </summary>
+              <ul className="mt-2 space-y-3">
+                {paymentMethods.map((method) => {
+                  const link = method.note && /^https?:\/\//.test(method.note) ? method.note : null
+                  return (
+                    <li key={`${method.label}-${method.number}`} className="text-xs">
+                      <p className="font-semibold">{method.label}</p>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <span
+                          className="min-w-0 truncate font-mono text-sm font-bold [unicode-bidi:isolate]"
+                          dir="ltr"
+                        >
+                          {method.number}
+                        </span>
+                        <CopyButton value={method.number} label={method.label} />
+                      </div>
+                      {method.holder && <p className="mt-1 text-kraft-700">{method.holder}</p>}
+                      {link ? (
+                        <a
+                          href={link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-md border border-kraft-400 text-xs font-semibold"
+                        >
+                          افتح {method.label} ↗
+                        </a>
+                      ) : (
+                        method.note && <p className="mt-1 text-kraft-700">{method.note}</p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          )}
         </section>
 
         <div className="my-4 border-t border-dashed border-kraft-400" />
@@ -231,10 +251,10 @@ export function Ticket({
           }}
         />
 
-        <div className="flex items-end justify-between gap-3 text-xs text-kraft-700">
-          <div>
+        <div className="flex flex-wrap items-end justify-between gap-3 text-xs text-kraft-700">
+          <div className="min-w-0">
             {expiry && (
-              <p>
+              <p className="break-words">
                 محجوز حتى: <span className="font-mono">{expiry}</span>
               </p>
             )}

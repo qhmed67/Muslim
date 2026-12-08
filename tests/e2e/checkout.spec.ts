@@ -47,9 +47,11 @@ test('checkout success reports the order, the address and the amount due', async
   await page.getByRole('button', { name: 'أكد الطلب' }).click()
   await expect(page.getByRole('heading', { name: 'تم استلام طلبك' })).toBeVisible()
   await expect(page.getByText('MS-ABC234').first()).toBeVisible()
-  // The shop runs the deposit flow, so the ticket leads with the deposit due now and
-  // the item line is the ticket's own compact form, not the cart's wording.
-  await expect(page.getByText('العربون المطلوب').first()).toBeVisible()
+  // The ticket totals the price plus shipping, and the item line is the ticket's own
+  // compact form, not the cart's wording.
+  await expect(page.getByText('السعر', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('قيمة الشحن').first()).toBeVisible()
+  await expect(page.getByText('الإجمالي', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('The Everyday Hoodie').first()).toBeVisible()
   await expect(page.getByText(/القاهرة، مدينة نصر، شارع 45/)).toBeVisible()
   await expect(page.getByText('650 ج.م').first()).toBeVisible()

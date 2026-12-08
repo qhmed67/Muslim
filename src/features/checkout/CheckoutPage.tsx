@@ -81,8 +81,6 @@ function StepIndicator({ step }: { step: number }) {
  */
 function OrderConfirmation({ order, address }: { order: RetailOrderResponse; address: Contact }) {
   const publicConfig = usePublicConfig()
-  const mode = order.paymentMode ?? PAYMENT_MODE
-  const deposit = order.depositPiasters ?? order.totalPiasters
   const whatsapp = publicConfig.data?.whatsappNumber
   const helpUrl = whatsapp ? `https://wa.me/${whatsapp}` : null
 
@@ -107,38 +105,36 @@ function OrderConfirmation({ order, address }: { order: RetailOrderResponse; add
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div>
           <div className="border border-coal bg-coal p-5 text-bone">
-            <p className="text-sm">{PAYMENT_MODES[mode].short}</p>
-            <p className="mt-2 text-2xl font-semibold"><Money piasters={deposit} /></p>
-            <p className="mt-2 text-xs text-bone/70">
-              {mode === 'deposit'
-                ? 'حوّل العربون، وابعت صورة الإيصال، وهنأكد الطلب عليك في أقرب وقت.'
-                : 'هتدفع المبلغ كامل عند استلام الشحنة.'}
+            <p className="text-sm">
+              {order.deliveryFeeConfigured ? 'الإجمالي شامل الشحن' : 'السعر من غير الشحن'}
+            </p>
+            <p className="mt-2 text-2xl font-semibold">
+              <Money
+                piasters={
+                  order.deliveryFeeConfigured
+                    ? order.totalPiasters
+                    : order.subtotalPiasters
+                }
+              />
+            </p>
+            <p className="mt-2 text-xs leading-6 text-bone/70">
+              {order.deliveryFeeConfigured
+                ? 'قيمة الشحن اتضافت على السعر. ابعتها لنا على واتساب، وهنراجع ونأكد عليك قريب، سواء بعتت أو مبعتش.'
+                : 'مصاريف الشحن هتتأكد بالتواصل معاك. ابعتها لنا على واتساب، وهنراجع ونأكد عليك قريب.'}
             </p>
           </div>
 
-          {mode === 'deposit' && (
-            <div className="mt-5 border border-sand bg-white p-5">
-              <h2 className="font-semibold">إزاي تدفع</h2>
-              <ol className="mt-3 space-y-2 text-sm leading-7">
-                <li>١. حوّل العربون من الحساب اللي في التذكرة (InstaPay أو محفظة إلكترونية).</li>
-                <li>٢. صوّر الإيصال، وابعتهولنا واتساب مع رقم الطلب.</li>
-                <li>٣. هنراجع التحويل ونأكد الطلب، وتقدر تتابع حالته من رقم الطلب.</li>
-              </ol>
-              {helpUrl && (
-                <a
-                  href={helpUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone"
-                >
-                  ابعت الإيصال على واتساب
-                </a>
-              )}
-              <p className="mt-3 text-xs leading-6 text-coal/60">
-                لو اتأخرنا عليك في التواصل، كلمنا على نفس الرقم اللي في التذكرة.
-              </p>
-            </div>
-          )}
+          <div className="mt-5 border border-sand bg-white p-5">
+            <h2 className="font-semibold">الخطوة الجاية</h2>
+            <ol className="mt-3 space-y-2 text-sm leading-7">
+              <li>١. ابعتهالنا على واتساب من خانة التذكرة، أو احتفظ بصورة منها.</li>
+              <li>٢. هنراجع الطلب ونأكد عليك في أقرب وقت.</li>
+              <li>٣. تقدر تتابع حالة الطلب في أي وقت من رقم الطلب.</li>
+            </ol>
+            <p className="mt-3 text-xs leading-6 text-coal/60">
+              سواء بعتت أو مبعتش، هنكلمك عشان نأكد عليك.
+            </p>
+          </div>
 
           <div className="mt-5 border border-sand bg-white p-5">
             <h2 className="font-semibold">عنوان التوصيل</h2>
@@ -163,7 +159,8 @@ function OrderConfirmation({ order, address }: { order: RetailOrderResponse; add
             code={order.code}
             items={ticketItems}
             subtotalPiasters={order.subtotalPiasters}
-            depositPiasters={deposit}
+            deliveryFeePiasters={order.deliveryFeePiasters}
+            deliveryConfigured={order.deliveryFeeConfigured}
             paymentMethods={publicConfig.data?.paymentMethods ?? []}
             status={order.status}
             expiresAt={order.expiresAt}
