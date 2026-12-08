@@ -293,3 +293,106 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
 }
+
+/* --- Add to basket: press, success morph, and a travelling shine -------- */
+
+/* The tall product-page CTA answers the press before anything is added,
+   then morphs to the olive success state while the header badge pops.
+   The shine sweeps once per success and keeps travelling back and forth
+   for as long as the success state is held (2.5s), which reads as a quiet
+   loading shimmer rather than a one-off flash. */
+.muslim-add-basket {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform var(--vt-quick) var(--vt-ease),
+    background-color var(--vt-ui) var(--vt-ease),
+    box-shadow var(--vt-ui) var(--vt-ease),
+    filter var(--vt-quick) var(--vt-ease);
+}
+
+.muslim-add-basket:not(:disabled):hover {
+  filter: brightness(1.16);
+  box-shadow: 0 10px 24px -14px rgb(26 26 26 / 0.55);
+}
+
+.muslim-add-basket:not(:disabled):active {
+  transform: scale(0.975);
+  filter: brightness(0.92);
+}
+
+.muslim-add-basket.is-added {
+  background-color: var(--olive, #5B6341);
+  box-shadow: 0 12px 26px -14px rgb(91 99 65 / 0.7);
+}
+
+/* One light sweep per success, plus a travelling shimmer while held. */
+.muslim-add-basket.is-added::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgb(255 255 255 / 0.2) 50%,
+    transparent 68%
+  );
+  transform: translateX(-120%);
+  animation: muslim-add-shine var(--vt-ticket-print) var(--vt-ease) both;
+}
+
+@keyframes muslim-add-shine {
+  0% { transform: translateX(-120%); }
+  45% { transform: translateX(120%); }
+  70% { transform: translateX(120%); }
+  100% { transform: translateX(-120%); }
+}
+
+/* The label swaps with a small rise + fade instead of snapping. */
+.muslim-add-basket__label {
+  display: inline-block;
+  animation: muslim-add-label var(--vt-ui) var(--vt-ease) both;
+}
+
+@keyframes muslim-add-label {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Success needs a pop on top of the colour change, so a click on a thumb
+   (no cursor) still registers. One short hop, never a loop. */
+.muslim-add-basket.is-added {
+  animation: muslim-add-pop var(--vt-structural) var(--vt-ease) both;
+}
+
+@keyframes muslim-add-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.97); }
+  65% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+/* The status line under the button fades/rises in instead of appearing. */
+.muslim-add-status {
+  animation: muslim-add-status var(--vt-ui) var(--vt-ease) both;
+}
+
+@keyframes muslim-add-status {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muslim-add-basket,
+  .muslim-add-basket.is-added,
+  .muslim-add-basket.is-added::before,
+  .muslim-add-basket__label,
+  .muslim-add-status {
+    animation: none;
+    transition: none;
+  }
+  /* Keep the success colour change, drop every movement. */
+  .muslim-add-basket.is-added::before { display: none; }
+}
