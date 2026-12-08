@@ -54,6 +54,9 @@ type CreatedOrder = {
   deliveryFeePiasters: number
   deliveryFeeConfigured: boolean
   totalPiasters: number
+  paymentMode?: string
+  depositPiasters?: number
+  expiresAt?: string | null
   items: {
     name: string
     size: string
