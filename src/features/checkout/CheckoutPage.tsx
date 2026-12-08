@@ -103,7 +103,24 @@ function OrderConfirmation({ order, address }: { order: RetailOrderResponse; add
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div>
+        {/* On a phone the ticket comes first: it is the thing the customer needs to
+            screenshot and send. */}
+        <div className="order-first lg:order-none lg:col-start-2 lg:row-start-1 lg:sticky lg:top-6">
+          <Ticket
+            code={order.code}
+            items={ticketItems}
+            subtotalPiasters={order.subtotalPiasters}
+            deliveryFeePiasters={order.deliveryFeePiasters}
+            deliveryConfigured={order.deliveryFeeConfigured}
+            paymentMethods={publicConfig.data?.paymentMethods ?? []}
+            status={order.status}
+            expiresAt={order.expiresAt}
+            businessHours={publicConfig.data?.businessHours ?? null}
+            helpUrl={helpUrl}
+          />
+        </div>
+
+        <div className="lg:col-start-1 lg:row-start-1">
           <div className="border border-coal bg-coal p-5 text-bone">
             <p className="text-sm">
               {order.deliveryFeeConfigured ? 'الإجمالي شامل الشحن' : 'السعر من غير الشحن'}
@@ -146,27 +163,16 @@ function OrderConfirmation({ order, address }: { order: RetailOrderResponse; add
             </p>
           </div>
 
-          <Link
-            to="/catalog"
-            className="mt-6 inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone"
-          >
-            العودة للمتجر
-          </Link>
-        </div>
-
-        <div className="lg:sticky lg:top-6">
-          <Ticket
-            code={order.code}
-            items={ticketItems}
-            subtotalPiasters={order.subtotalPiasters}
-            deliveryFeePiasters={order.deliveryFeePiasters}
-            deliveryConfigured={order.deliveryFeeConfigured}
-            paymentMethods={publicConfig.data?.paymentMethods ?? []}
-            status={order.status}
-            expiresAt={order.expiresAt}
-            businessHours={publicConfig.data?.businessHours ?? null}
-            helpUrl={helpUrl}
-          />
+          {/* A wrapper, not mt-6 on the link: a margin on the last child collapsed
+              against the grid row and let the ticket's torn edge sit on the button. */}
+          <div className="mt-6 pb-2">
+            <Link
+              to="/catalog"
+              className="inline-flex min-h-12 items-center bg-coal px-6 text-sm text-bone"
+            >
+              العودة للمتجر
+            </Link>
+          </div>
         </div>
       </div>
     </section>

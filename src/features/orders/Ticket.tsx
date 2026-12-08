@@ -23,6 +23,48 @@ type TicketProps = {
   preview?: boolean
 }
 
+/**
+ * Where to send the money. Always open, and above the buttons: the customer comes to
+ * this card to copy an account, so making them tap an arrow first was backwards.
+ */
+function TransferAccounts({ methods }: { methods: PaymentMethod[] }) {
+  if (methods.length === 0) return null
+  return (
+    <div className="mt-3 border border-dashed border-kraft-400 px-3 py-2">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-kraft-700">حوّل على</p>
+      <ul className="mt-2 space-y-3">
+        {methods.map((method) => {
+          const link = method.note && /^https?:\/\//.test(method.note) ? method.note : null
+          return (
+            <li key={method.label + method.number} className="text-xs">
+              <p className="font-semibold">{method.label}</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate font-mono text-sm font-bold [unicode-bidi:isolate]" dir="ltr">
+                  {method.number}
+                </span>
+                <CopyButton value={method.number} label={method.label} />
+              </div>
+              {method.holder && <p className="mt-1 text-kraft-700">{method.holder}</p>}
+              {link ? (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-md border border-kraft-400 text-xs font-semibold"
+                >
+                  افتح {method.label} ↗
+                </a>
+              ) : (
+                method.note && <p className="mt-1 text-kraft-700">{method.note}</p>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
   return (
@@ -80,7 +122,10 @@ export function Ticket({
   return (
     // Full width on a phone, a receipt-width card above it. No fixed 360px box: that
     // pushed the tape past the screen edge on small phones.
-    <div className="ticket-shadow mx-auto w-full max-w-[360px]">
+    // The teeth are a CSS mask, so anything behind the paper shows through them. The
+    // watch wrapper gives the ticket its own bone backing instead of the page text.
+    <div className="mx-auto w-full max-w-[360px] bg-bone px-1 py-2 print:bg-transparent print:p-0">
+    <div className="ticket-shadow" data-print="ticket">
       <article className="ticket-paper px-4 py-6 text-ink-900 sm:px-5">
         <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="flex items-center gap-2">
@@ -179,7 +224,9 @@ export function Ticket({
             )}
           </p>
 
-          <div className="mt-3 grid gap-2">
+          <TransferAccounts methods={paymentMethods} />
+
+          <div className="mt-3 grid gap-2" data-print-hide>
             {helpUrl && (
               <a
                 href={helpUrl}
@@ -199,45 +246,6 @@ export function Ticket({
             </button>
           </div>
 
-          {paymentMethods.length > 0 && (
-            <details className="mt-3 border border-dashed border-kraft-400 px-3 py-2">
-              <summary className="cursor-pointer text-xs font-semibold text-kraft-700">
-                حسابات التحويل
-              </summary>
-              <ul className="mt-2 space-y-3">
-                {paymentMethods.map((method) => {
-                  const link = method.note && /^https?:\/\//.test(method.note) ? method.note : null
-                  return (
-                    <li key={`${method.label}-${method.number}`} className="text-xs">
-                      <p className="font-semibold">{method.label}</p>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <span
-                          className="min-w-0 truncate font-mono text-sm font-bold [unicode-bidi:isolate]"
-                          dir="ltr"
-                        >
-                          {method.number}
-                        </span>
-                        <CopyButton value={method.number} label={method.label} />
-                      </div>
-                      {method.holder && <p className="mt-1 text-kraft-700">{method.holder}</p>}
-                      {link ? (
-                        <a
-                          href={link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-md border border-kraft-400 text-xs font-semibold"
-                        >
-                          افتح {method.label} ↗
-                        </a>
-                      ) : (
-                        method.note && <p className="mt-1 text-kraft-700">{method.note}</p>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </details>
-          )}
         </section>
 
         <div className="my-4 border-t border-dashed border-kraft-400" />
@@ -277,6 +285,7 @@ export function Ticket({
           </p>
         )}
       </article>
+    </div>
     </div>
   )
 }
