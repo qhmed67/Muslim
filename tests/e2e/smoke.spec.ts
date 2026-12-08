@@ -21,6 +21,11 @@ const ARRIVALS = ['sand', 'rust', 'black'].map((color, index) => ({
 }))
 
 async function stubArrivals(page: import('@playwright/test').Page) {
+  // The catalog also asks for live offers; answer here so the page never waits on the
+  // network during a test.
+  await page.route('**/rest/v1/product_offers**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
   await page.route('**/rest/v1/products**', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
