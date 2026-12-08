@@ -223,9 +223,15 @@ export default function ProductPage() {
               })
               setAdded(true)
             }}
-            className="mt-7 min-h-12 w-full bg-coal px-5 text-sm font-semibold text-bone disabled:cursor-not-allowed disabled:opacity-40"
+            className={`muslim-add-basket mt-7 min-h-12 w-full bg-coal px-5 text-sm font-semibold text-bone disabled:cursor-not-allowed disabled:opacity-40 ${added ? 'is-added text-white' : ''}`}
           >
-            {maximum === 0 && size ? 'نفد هذا الاختيار' : 'أضف إلى السلة'}
+            <span key={added ? 'added' : 'idle'} className="muslim-add-basket__label">
+              {maximum === 0 && size
+                ? 'نفد هذا الاختيار'
+                : added
+                  ? 'تمت الإضافة ✓'
+                  : 'أضف إلى السلة'}
+            </span>
           </button>
           <div
             role="status"
@@ -233,7 +239,7 @@ export default function ProductPage() {
             className="mt-3 min-h-6 text-sm"
           >
             {added && (
-              <span>
+              <span className="muslim-add-status">
                 تمت الإضافة للسلة ·{' '}
                 <Link to="/basket" className="underline">
                   عرض السلة
