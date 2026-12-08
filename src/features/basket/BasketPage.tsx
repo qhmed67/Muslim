@@ -131,7 +131,7 @@ export default function BasketPage() {
           </p>
           <Link
             to="/checkout"
-            className="mt-5 flex min-h-12 w-full items-center justify-center bg-coal px-4 text-sm font-semibold text-bone"
+            className="muslim-checkout-cta mt-5 flex min-h-12 w-full items-center justify-center bg-coal px-4 text-sm font-semibold text-bone"
           >
             كمّل الطلب
           </Link>
