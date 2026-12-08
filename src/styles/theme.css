@@ -95,6 +95,7 @@
   --color-coal: var(--coal);
   --color-sand: var(--sand);
   --color-clay: var(--clay);
+  --color-olive: var(--olive);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: var(--radius);

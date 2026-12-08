@@ -1,0 +1,67 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { hasBackend, supabase as supabaseClient } from '../../lib/supabase'
+import { FALLBACK_COLORS, registerColors, slugifyColor, type ColorChoice } from './colors'
+import type { StockStatus } from './types'
+
+type ColorRow = { key: string; name_ar: string; hex: string }
+
+async function loadColors(): Promise<ColorChoice[]> {
+  if (!hasBackend()) return FALLBACK_COLORS
+  const { data, error } = await supabaseClient
+    .from('product_colors')
+    .select('key,name_ar,hex')
+    .order('sort')
+    .order('name_ar')
+
+  // A missing table (migration not applied yet) must not blank the storefront.
+  if (error) {
+    if (import.meta.env.DEV) console.warn('[colors] falling back to seed colours:', error.message)
+    return FALLBACK_COLORS
+  }
+
+  const colors = ((data ?? []) as ColorRow[]).map((row) => ({
+    key: row.key,
+    label: row.name_ar,
+    hex: row.hex,
+  }))
+  if (colors.length === 0) return FALLBACK_COLORS
+  registerColors(colors)
+  return colors
+}
+
+export function useColors() {
+  return useQuery({
+    queryKey: ['product-colors'],
+    queryFn: loadColors,
+    staleTime: 5 * 60_000,
+    // Everything that prints a colour name reads the registry, so keep it warm and
+    // fall back quietly rather than showing a raw key to a customer.
+    placeholderData: FALLBACK_COLORS,
+  })
+}
+
+export type NewColor = { name_ar: string; hex: string; key?: string }
+
+export function useSaveColor() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (color: NewColor) => {
+      if (!hasBackend()) throw new Error('backend-not-configured')
+      const name = color.name_ar.trim()
+      if (!name) throw new Error('اسم اللون مطلوب')
+      // Arabic names slugify to nothing, so fall back to the hex when no key is given.
+      const key = slugifyColor(color.key || '') || `c-${color.hex.replace('#', '').toLowerCase()}`
+      const { error } = await supabaseClient
+        .from('product_colors')
+        .upsert({ key, name_ar: name, hex: color.hex.toUpperCase() }, { onConflict: 'key' })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['product-colors'] }),
+  })
+}
+
+export const STOCK_STATUS_LABEL: Record<StockStatus, string> = {
+  available: 'متاح',
+  limited: 'كمية محدودة',
+  out: 'غير متاح',
+}

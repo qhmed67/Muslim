@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { copy } from '../../lib/copy'
 import { ProductCard } from '../../components/ProductCard'
 import { useCategories, useProducts } from './api'
-import { COLORS, colorHex, colorLabel } from './colors'
+import { colorLabel } from './colors'
+import { useColors } from './colorsApi'
 
 function FilterButton({
   active,
@@ -31,11 +32,21 @@ export default function CatalogPage() {
   const [color, setColor] = useState('all')
   const { data: products = [], isPending, isError, refetch } = useProducts()
   const { data: categories = [] } = useCategories()
+  // The colour list is data now, so a colour added in the admin shows up here without a
+  // deploy. Only colours some product actually uses are worth a filter.
+  const { data: allColors = [] } = useColors()
+  const [colorQuery, setColorQuery] = useState('')
 
   const colorOptions = useMemo(() => {
     const used = new Set(products.flatMap((p) => p.colors))
-    return Object.keys(COLORS).filter((c) => used.has(c))
-  }, [products])
+    return allColors.filter((entry) => used.has(entry.key))
+  }, [products, allColors])
+
+  const visibleColors = useMemo(() => {
+    const query = colorQuery.trim()
+    if (!query) return colorOptions
+    return colorOptions.filter((entry) => entry.label.includes(query) || entry.key.includes(query.toLowerCase()))
+  }, [colorOptions, colorQuery])
 
   const filtered = useMemo(
     () =>
@@ -101,18 +112,34 @@ export default function CatalogPage() {
             >
               ×
             </button>
-            {colorOptions.map((c) => (
+            {visibleColors.map((entry) => (
               <button
-                key={c}
-                onClick={() => setColor(c)}
-                aria-label={colorLabel(c)}
-                aria-pressed={color === c}
-                style={{ backgroundColor: colorHex(c) }}
+                key={entry.key}
+                onClick={() => setColor(color === entry.key ? 'all' : entry.key)}
+                aria-label={entry.label}
+                title={entry.label}
+                aria-pressed={color === entry.key}
+                style={{ backgroundColor: entry.hex }}
                 className={`h-8 w-8 shrink-0 rounded-full ring-offset-2 ring-offset-bone transition-shadow ${
-                  color === c ? 'ring-1 ring-coal' : 'ring-1 ring-black/10'
+                  color === entry.key ? 'ring-1 ring-coal' : 'ring-1 ring-black/10'
                 }`}
               />
             ))}
+            {/* Only owners with many colours will ever see this; with six swatches it is
+                noise on a phone. */}
+            {colorOptions.length > 8 && (
+              <input
+                type="search"
+                value={colorQuery}
+                onChange={(event) => setColorQuery(event.target.value)}
+                placeholder="دوّر على لون"
+                aria-label="دوّر على لون"
+                className="h-9 w-32 shrink-0 border border-sand bg-white px-2 text-xs"
+              />
+            )}
+            {color !== 'all' && (
+              <span className="shrink-0 text-[11px] text-coal/60">{colorLabel(color)}</span>
+            )}
           </div>
         </div>
       </div>
