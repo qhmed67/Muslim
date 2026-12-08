@@ -41,7 +41,7 @@ test('checkout success reports the order, the address and the amount due', async
     }) })
   })
   await reachReview(page)
-  await expect(page.getByText('يتأكد بالتواصل معك')).toBeVisible()
+  await expect(page.getByText('سيتم التواصل معك بشأن مصاريف الشحن')).toBeVisible()
   // The shop is in `deposit` mode (src/features/checkout/payment.ts), so the submit
   // button reads "أكد الطلب"; the COD wording only appears when the mode is `cod`.
   await page.getByRole('button', { name: 'أكد الطلب' }).click()

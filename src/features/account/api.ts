@@ -118,6 +118,22 @@ const JOURNEY: { key: string; label: string; statuses: OrderStatus[] }[] = [
   { key: 'delivered', label: 'تم التسليم', statuses: ['delivered'] },
 ]
 
+/**
+ * The database turned the read down (missing policy, missing column, missing table)
+ * rather than the network dropping it. PostgREST answers a policy refusal with 403
+ * surface; Postgres codes 42501 / 42P01 / 42703 all arrive in the same shape.
+ */
+export function failedByPolicy(error: unknown): boolean {
+  const text = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase()
+  return (
+    text.includes('permission denied') ||
+    text.includes('row-level security') ||
+    text.includes('insufficient_privilege') ||
+    text.includes('does not exist') ||
+    text.includes('schema cache')
+  )
+}
+
 export function isTerminal(status: OrderStatus): boolean {
   return status === 'cancelled' || status === 'expired'
 }
