@@ -18,6 +18,12 @@ export type NotifyOrder = {
   subtotalPiasters: number
   deliveryFeePiasters: number
   deliveryFeeConfigured: boolean
+  /** Zone the delivery fee came from, when one matched. */
+  deliveryZoneName?: string | null
+  /** Total shipping weight; null when no line had a weight set. */
+  deliveryWeightGrams?: number | null
+  /** True when at least one line had no weight, so the surcharge was skipped. */
+  deliveryWeightIncomplete?: boolean
   totalPiasters: number
   createdAt: string
 }
@@ -124,6 +130,17 @@ export async function notifyNewOrder(
     )
     .join('\n')
 
+  // Staff need to see which zone priced the order and whether the weight was known:
+  // a missing weight means the per-kg surcharge was silently skipped.
+  const weightKg = order.deliveryWeightGrams ? order.deliveryWeightGrams / 1000 : null
+  const deliveryDetail = [
+    order.deliveryZoneName ? `المنطقة: ${escapeHtml(order.deliveryZoneName)}` : '',
+    weightKg !== null ? `الوزن: ${weightKg.toFixed(2)} كجم` : '',
+    order.deliveryWeightIncomplete ? '⚠️ وزن ناقص — التوصيل بالوزن محتاج مراجعة' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   const lines = [
     '🧾 <b>طلب جديد</b>',
     `<code>${escapeHtml(order.code)}</code>`,
@@ -139,6 +156,7 @@ export async function notifyNewOrder(
     '',
     `المنتجات  <b>${money(order.subtotalPiasters)}</b>`,
     `التوصيل  <b>${order.deliveryFeeConfigured ? money(order.deliveryFeePiasters) : 'يتأكد عبر الهاتف'}</b>`,
+    deliveryDetail,
     `${order.deliveryFeeConfigured ? 'الإجمالي عند الاستلام' : 'المبلغ المتوقع قبل التوصيل'}  <b>${money(order.totalPiasters)}</b>`,
     when ? `\n🕒 ${escapeHtml(when)}` : '',
   ].filter((line) => line !== '')

@@ -456,3 +456,140 @@
   .muslim-checkout-cta:active { transform: none; }
   .muslim-checkout-cta::before { display: none; }
 }
+
+/* --- Account control in the header -------------------------------------- */
+
+/* Signed in, this is the customer's own face in the bar: the proof that he is
+   already in, before he goes looking for it. */
+.muslim-account {
+  position: relative;
+  display: inline-flex;
+}
+
+.muslim-account-placeholder {
+  display: inline-block;
+  width: 44px;
+  height: 44px;
+}
+
+.muslim-account-signin svg { width: 21px; height: 21px; }
+
+.muslim-account-trigger {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.muslim-account-trigger:hover { background: rgb(255 255 255 / 0.5); }
+.muslim-account-trigger:active { transform: scale(0.96); }
+
+.muslim-account-avatar {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgb(26 26 26 / 0.16);
+  border-radius: 50%;
+  background: var(--coal);
+  color: var(--bone);
+}
+
+.muslim-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.muslim-account-initials {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  /* Latin initials only; Arabic names fall back to the first two letters. */
+  letter-spacing: 0.02em;
+}
+
+.muslim-account-menu {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 8px);
+  /* The header row is laid out LTR, so anchor the menu to the inline end. */
+  inset-inline-end: 0;
+  width: 250px;
+  border: 1px solid var(--sand, #D8C9B0);
+  background: #F8F4EC;
+  box-shadow: 0 18px 40px -28px rgb(26 26 26 / 0.55);
+  animation: muslim-account-in 150ms ease-out both;
+}
+
+@keyframes muslim-account-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.muslim-account-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--sand, #D8C9B0);
+}
+
+.muslim-account-name {
+  overflow: hidden;
+  color: var(--coal);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muslim-account-email {
+  overflow: hidden;
+  margin-top: 2px;
+  color: #514B3D;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muslim-account-item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--coal);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.muslim-account-item:hover { background: #EFE8DC; }
+.muslim-account-item svg { width: 17px; height: 17px; stroke-width: 1.6; flex-shrink: 0; }
+
+.muslim-account-signout {
+  border-top: 1px solid var(--sand, #D8C9B0);
+  color: #A52D24;
+}
+
+.muslim-account-signout:disabled { opacity: 0.5; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .muslim-account-menu { animation: none; }
+  .muslim-account-trigger { transition: none; }
+}

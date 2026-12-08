@@ -123,7 +123,10 @@ test('header keeps the logo left, the links centred and the actions right', asyn
     const actions = await page.locator('.muslim-header-actions').boundingBox()
     expect(logo!.x + logo!.width).toBeLessThan(width * 0.25)
     expect(nav!.x + nav!.width / 2).toBeCloseTo(width / 2, -1)
-    expect(actions!.x).toBeGreaterThan(width * 0.85)
+    // The actions sit at the inline end. Assert the cluster's right edge, not its
+    // left: the account button made it three icons wide, so the left edge alone no
+    // longer proves alignment.
+    expect(actions!.x + actions!.width).toBeGreaterThan(width * 0.95)
     expect(logo!.y + logo!.height / 2).toBeCloseTo(actions!.y + actions!.height / 2, 0)
   }
 })

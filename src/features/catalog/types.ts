@@ -14,6 +14,8 @@ export type Product = {
   category: string
   material: string
   pricePiasters: number
+  /** Shipping weight in grams; undefined when the admin has not set it. */
+  weightGrams?: number
   sizes: string[]
   colors: string[]
   variants: ProductVariant[]

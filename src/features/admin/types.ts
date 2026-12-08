@@ -73,6 +73,7 @@ export const STATUS_STYLES: Record<OrderStatus, string> = {
 export type AdminOrderItem = {
   id: string
   product_name: string
+  weight_grams?: number | null
   variant: { color?: string | null; size?: string | null } | null
   qty: number
   unit_price_piasters: number
@@ -157,6 +158,8 @@ export type AdminProduct = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number | null
+  /** Shipping weight in grams; null when not set yet. */
+  weight_grams: number | null
   active: boolean
   sort: number
   updated_at: string
@@ -177,6 +180,7 @@ export type ProductInput = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number
+  weight_grams?: number | null
   active: boolean
   sort: number
   variants: VariantRow[]

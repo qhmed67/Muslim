@@ -5,6 +5,7 @@ import { BrandLogo, BrandMark } from '../../components/BrandLogo'
 import { hasBackend, supabase } from '../../lib/supabase'
 import { adminEmailFor } from './api'
 import CategoriesSection from './CategoriesSection'
+import DeliverySection from './DeliverySection'
 import OrdersSection from './OrdersSection'
 import ProductsSection from './ProductsSection'
 
@@ -20,6 +21,7 @@ const SECTIONS = [
   { id: 'orders', label: 'الطلبات', path: '/admin/orders' },
   { id: 'categories', label: 'الفئات', path: '/admin/categories' },
   { id: 'products', label: 'المنتجات', path: '/admin/products' },
+  { id: 'delivery', label: 'التوصيل', path: '/admin/delivery' },
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
@@ -299,6 +301,7 @@ export default function AdminPage() {
         {section === 'orders' && <OrdersSection />}
         {section === 'categories' && <CategoriesSection />}
         {section === 'products' && <ProductsSection />}
+        {section === 'delivery' && <DeliverySection />}
       </main>
     </div>
   )

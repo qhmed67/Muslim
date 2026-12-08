@@ -66,6 +66,11 @@ export const productSchema = z.object({
     .number({ error: 'اكتب السعر بالجنيه' })
     .positive('اكتب السعر بالجنيه')
     .max(1000000, 'السعر كبير جداً'),
+  weightGrams: z
+    .number({ error: 'اكتب الوزن بالجرام كرقم' })
+    .int('الوزن عدد صحيح بالجرام')
+    .min(0, 'الوزن اختياري — سيبه صفر لو مش معروف')
+    .max(100000, 'الوزن كبير جداً'),
   active: z.boolean(),
   sort: sortValue,
 })

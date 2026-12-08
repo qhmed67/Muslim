@@ -6,6 +6,8 @@ export type BasketItem = {
   stock: number
   pricePiasters: number
   qty: number
+  /** Unit shipping weight in grams, when the product has one set. */
+  weightGrams?: number
 }
 
 export function basketKey(item: Pick<BasketItem, 'slug' | 'size' | 'color'>): string {

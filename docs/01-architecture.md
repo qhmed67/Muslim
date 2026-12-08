@@ -92,8 +92,9 @@ tell the owner. If neither exists, stop; do not polyfill or swap libraries.
 Money is stored as **integer piasters** (قروش). Never floats.
 
 > **Note:** this sketch predates the retail-hoodies pivot. The authoritative schema is
-> `supabase/migrations/0001`–`0008` (catalog, orders, admin, retail COD in `0004`, payment
-> config in `0005`, and role grants in `0006`–`0008`) plus `seed.sql` / `seed_admin.sql`.
+> `supabase/migrations/0001`–`0013` (catalog, orders, admin, retail COD in `0004`, payment
+> config in `0005`, role grants in `0006`–`0008`, product weight in `0012`, and delivery
+> zones + customer-owned orders in `0013`) plus `seed.sql` / `seed_admin.sql`.
 > Read the migrations before writing any SQL against the live project.
 
 ```sql
@@ -114,11 +115,23 @@ app_config(key text primary key, value jsonb, is_public bool default false)
 -- keys: whatsapp_number, payment_methods[], deposit_percent, order_expiry_hours,
 --       requires_manual_quote, business_hours, telegram_bot_username, min_web_version
 
--- Orders (NO anon access; Edge Functions + admins only)
+-- Orders (NO anon access; Edge Functions + admins + the owning customer)
 orders(id uuid pk, code text unique, public_token text unique, status order_status,
+       customer_id uuid null references auth.users,      -- 0013: who placed it
        customer_name, phone, governorate, address null, notes,
        subtotal_piasters int, deposit_piasters int, idempotency_key text unique,
+       delivery_fee_piasters int, delivery_fee_configured bool,
+       delivery_zone_id uuid null, delivery_weight_grams int null,
+       delivery_weight_incomplete bool,                  -- 0013: a line had no weight
        utm jsonb, ip_hash text, created_at, updated_at)
+
+-- Delivery pricing (0013). Admin-owned; public read of active zones.
+delivery_zones(id uuid pk, name_ar text, governorates text[], base_fee_piasters int null,
+               included_grams int, extra_per_kg_piasters int, free_over_piasters int null,
+               is_fallback bool, active bool, sort int)
+-- `quote_delivery(governorate, weight_grams, subtotal_piasters)` is the single source of
+-- truth for a delivery price. `src/features/delivery/types.ts` mirrors it for the
+-- pre-order preview; the two must agree to the piaster.
 order_items(id, order_id, product_id null, product_name text, variant jsonb,
             qty int check (qty > 0), unit_price_piasters int, print_spec jsonb, logo_path null)
 payment_proofs(id, order_id, file_path, sha256 text, sender_hint text, amount_claimed_piasters int,
@@ -142,6 +155,12 @@ past orders.
   `app_config where is_public`. Nothing else.
 - `orders`, `order_items`, `payment_proofs`, `order_events`, `telegram_staff`, `rate_limits`:
   no anon policy at all. Admin policies use `public.is_admin()` (`security definer`, checks `admins`).
+- A signed-in customer reads **only his own** orders: `orders_customer_read` and
+  `order_items_customer_read` (0013) match `customer_id = auth.uid()`. `order_events` is
+  deliberately not opened to customers — its `note` column carries internal staff remarks,
+  so the account page derives its timeline from the status instead.
+- The admin email never satisfies the customer gate (`isAdminEmail` in `customerAuth.ts`),
+  so an admin cannot accidentally attach staff identity to a real order.
 - Customer tracking uses `track-order` with `code + token`; compare tokens in constant time;
   return only the fields the tracking page needs (no phone, no address).
 - Tokens: `public_token` is 128-bit random (url-safe base64). Order `code` is human-friendly
@@ -211,7 +230,7 @@ Commit `.env.example` with names only. `.env*` stays in `.gitignore`.
 The dashboard SQL editor is enough. Run the files **in order** and re-run is safe
 (every statement is idempotent):
 
-1. `supabase/migrations/0001_catalog.sql` … `0008_authenticated_grants.sql` — all eight,
+1. `supabase/migrations/0001_catalog.sql` … `0013_delivery_zones_and_customer_orders.sql`,
    in file-name order
 2. `supabase/seed.sql` (catalog seed — replace placeholder content in Phase 7)
 3. `supabase/seed_admin.sql` (temporary admin login — see `06`)

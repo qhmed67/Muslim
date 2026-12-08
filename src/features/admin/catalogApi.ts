@@ -41,6 +41,7 @@ const PRODUCT_COLUMNS = [
   'colors',
   'images',
   'retail_price_piasters',
+  'weight_grams',
   'active',
   'sort',
   'updated_at',
@@ -247,6 +248,10 @@ function mapProduct(row: Record<string, unknown>): AdminProduct {
       row.retail_price_piasters === null || row.retail_price_piasters === undefined
         ? null
         : Number(row.retail_price_piasters),
+    weight_grams:
+      row.weight_grams === null || row.weight_grams === undefined
+        ? null
+        : Number(row.weight_grams),
     active: Boolean(row.active),
     sort: Number(row.sort ?? 0),
     updated_at: String(row.updated_at ?? ''),
@@ -269,6 +274,7 @@ function productPayload(input: ProductInput) {
     colors: input.colors,
     images: input.images,
     retail_price_piasters: input.retail_price_piasters,
+    weight_grams: input.weight_grams ?? null,
     active: input.active,
     sort: input.sort,
   }

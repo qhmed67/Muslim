@@ -1,8 +1,14 @@
 import { test, expect } from '@playwright/test'
+import { signInAsCustomer } from './session'
 
 const BASKET = [{ slug: 'everyday-hoodie', name: 'The Everyday Hoodie', color: 'sand', size: 'M', stock: 10, qty: 1, pricePiasters: 65000 }]
 
+/**
+ * Checkout is gated on a Google sign-in, so these start from a stubbed session and
+ * then walk the address form to the review step.
+ */
 async function reachReview(page: import('@playwright/test').Page) {
+  await signInAsCustomer(page)
   await page.goto('/checkout')
   await page.getByRole('button', { name: 'التالي' }).click()
   await page.getByLabel('الاسم بالكامل').fill('أحمد')
@@ -14,7 +20,7 @@ async function reachReview(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'التالي' }).click()
 }
 
-test('COD checkout success reports order, variants, delivery address and amount', async ({ page }) => {
+test('checkout success reports the order, the address and the amount due', async ({ page }) => {
   await page.addInitScript((basket) => localStorage.setItem('muslim:basket:v2', JSON.stringify(basket)), BASKET)
   await page.route('**/*', async (route) => {
     if (!new URL(route.request().url()).pathname.endsWith('/functions/v1/create-order')) {
@@ -35,14 +41,18 @@ test('COD checkout success reports order, variants, delivery address and amount'
     }) })
   })
   await reachReview(page)
-  await expect(page.getByText('رسوم التوصيل تتأكد عبر الهاتف')).toBeVisible()
-  await page.getByRole('button', { name: 'أكد طلب الدفع عند الاستلام' }).click()
+  await expect(page.getByText('يتأكد بالتواصل معك')).toBeVisible()
+  // The shop is in `deposit` mode (src/features/checkout/payment.ts), so the submit
+  // button reads "أكد الطلب"; the COD wording only appears when the mode is `cod`.
+  await page.getByRole('button', { name: 'أكد الطلب' }).click()
   await expect(page.getByRole('heading', { name: 'تم استلام طلبك' })).toBeVisible()
-  await expect(page.getByText('MS-ABC234')).toBeVisible()
-  await expect(page.getByText('مقاس M · رملي · الكمية 1')).toBeVisible()
+  await expect(page.getByText('MS-ABC234').first()).toBeVisible()
+  // The shop runs the deposit flow, so the ticket leads with the deposit due now and
+  // the item line is the ticket's own compact form, not the cart's wording.
+  await expect(page.getByText('العربون المطلوب').first()).toBeVisible()
+  await expect(page.getByText('The Everyday Hoodie').first()).toBeVisible()
   await expect(page.getByText(/القاهرة، مدينة نصر، شارع 45/)).toBeVisible()
-  await expect(page.getByText('650 ج.م').last()).toBeVisible()
-  await expect(page.getByText('هنكلمك على الموبايل لتأكيد الطلب والتوصيل.')).toBeVisible()
+  await expect(page.getByText('650 ج.م').first()).toBeVisible()
 })
 
 test('stock rejection tells customer current availability without discarding basket', async ({ page }) => {
@@ -55,7 +65,7 @@ test('stock rejection tells customer current availability without discarding bas
     await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'insufficient_stock', message: 'المتاح من The Everyday Hoodie مقاس M لون sand: 0' }) })
   })
   await reachReview(page)
-  await page.getByRole('button', { name: 'أكد طلب الدفع عند الاستلام' }).click()
+  await page.getByRole('button', { name: 'أكد الطلب' }).click()
   await expect(page.getByRole('alert')).toContainText('المتاح من The Everyday Hoodie مقاس M لون sand: 0')
   await expect(page.getByText('The Everyday Hoodie').first()).toBeVisible()
 })
