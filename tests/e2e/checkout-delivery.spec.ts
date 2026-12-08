@@ -100,7 +100,7 @@ test('a governorate with no zone and no fallback says the fee will be confirmed'
   await openCheckout(page, [CAIRO_ZONE])
   await reachReview(page, 'مطروح')
 
-  await expect(page.getByText('يتأكد بالتواصل معك')).toBeVisible()
+  await expect(page.getByText('سيتم التواصل معك بشأن مصاريف الشحن')).toBeVisible()
   // The total must not quietly include a delivery fee it could not price.
   await expect(page.getByText('1300 ج.م').first()).toBeVisible()
 })
