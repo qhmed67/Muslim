@@ -104,6 +104,9 @@ export default function ProductPage() {
           <p className="mt-6 border-t border-sand pt-5 text-2xl font-semibold">
             <Money piasters={product.pricePiasters} />
           </p>
+          {product.weightGrams ? (
+            <p className="mt-2 text-sm text-coal/60">الوزن: {product.weightGrams} جرام</p>
+          ) : null}
           <div className="mt-7">
             <p className="text-sm font-semibold">المقاس</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -219,6 +222,7 @@ export default function ProductPage() {
                 color: selectedColor,
                 stock: variant?.stock ?? 0,
                 pricePiasters: product.pricePiasters,
+                weightGrams: product.weightGrams,
                 qty,
               })
               setAdded(true)

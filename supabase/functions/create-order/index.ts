@@ -53,6 +53,9 @@ type CreatedOrder = {
   subtotalPiasters: number
   deliveryFeePiasters: number
   deliveryFeeConfigured: boolean
+  deliveryZoneName?: string | null
+  deliveryWeightGrams?: number | null
+  deliveryWeightIncomplete?: boolean
   totalPiasters: number
   paymentMode?: string
   depositPiasters?: number
@@ -64,7 +67,29 @@ type CreatedOrder = {
     qty: number
     unitPricePiasters: number
     lineTotalPiasters: number
+    weightGrams?: number | null
   }[]
+}
+
+/**
+ * The signed-in customer, from the caller's Supabase access token.
+ *
+ * The function runs with the service-role key, so it cannot rely on RLS to know who
+ * is calling. The order is stamped with this id, which is what lets the customer see
+ * it on his account page. A missing or invalid token is not fatal — the order is
+ * still created, it just belongs to nobody, exactly like the legacy guest orders.
+ */
+async function customerIdFromRequest(req: Request): Promise<string | null> {
+  const header = req.headers.get('Authorization') ?? ''
+  const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : ''
+  if (!token) return null
+  try {
+    const { data, error } = await admin.auth.getUser(token)
+    if (error || !data.user) return null
+    return data.user.id
+  } catch {
+    return null
+  }
 }
 
 async function verifyTurnstile(token: string | null | undefined, ip: string): Promise<boolean> {
@@ -133,6 +158,8 @@ Deno.serve(async (req) => {
     }
     if (typeof hits === 'number' && hits > 5) return json({ error: 'rate_limited' }, 429, cors)
 
+    const customerId = await customerIdFromRequest(req)
+
     const { data, error } = await admin.rpc('create_cod_order', {
       p_code: `MS-${randomOrderCode()}`,
       p_public_token: randomToken(),
@@ -141,6 +168,7 @@ Deno.serve(async (req) => {
       p_items: body.items,
       p_utm: body.utm ?? {},
       p_ip_hash: ipHash,
+      p_customer_id: customerId,
     })
 
     if (error) {
@@ -192,6 +220,9 @@ Deno.serve(async (req) => {
         subtotalPiasters: order.subtotalPiasters,
         deliveryFeePiasters: order.deliveryFeePiasters,
         deliveryFeeConfigured: order.deliveryFeeConfigured,
+        deliveryZoneName: order.deliveryZoneName ?? null,
+        deliveryWeightGrams: order.deliveryWeightGrams ?? null,
+        deliveryWeightIncomplete: order.deliveryWeightIncomplete ?? false,
         totalPiasters: order.totalPiasters,
         createdAt: new Date().toISOString(),
       }, staffChats)

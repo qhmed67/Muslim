@@ -101,7 +101,10 @@ export function Ticket({
                 </span>
               </div>
               <div className="flex justify-between text-xs text-kraft-700">
-                <span>{item.color ? colorLabel(item.color) : ''}</span>
+                <span>
+                  {item.color ? colorLabel(item.color) : ''}
+                  {item.weightGrams ? ' · ' + item.weightGrams * item.qty + ' جرام' : ''}
+                </span>
                 <Money piasters={item.unitPricePiasters} />
               </div>
             </li>
@@ -111,6 +114,14 @@ export function Ticket({
         <div className="my-4 border-t border-dashed border-kraft-400" />
 
         <dl className="space-y-1 text-sm">
+          {items.some((item) => item.weightGrams) ? (
+            <div className="flex justify-between">
+              <dt className="text-kraft-700">الوزن الكلي</dt>
+              <dd>
+                {items.reduce((sum, item) => sum + (item.weightGrams ?? 0) * item.qty, 0)} جرام
+              </dd>
+            </div>
+          ) : null}
           <div className="flex justify-between">
             <dt className="text-kraft-700">الإجمالي</dt>
             <dd>

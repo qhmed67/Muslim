@@ -47,6 +47,7 @@ export default function ProductForm({
       material: product?.material ?? '',
       min_qty: product?.min_qty ?? 1,
       priceEgp: piastersToEgp(product?.retail_price_piasters ?? null) || 0,
+      weightGrams: product?.weight_grams ?? 0,
       active: product?.active ?? true,
       sort: product?.sort ?? 0,
     },
@@ -95,6 +96,7 @@ export default function ProductForm({
         colors: cleanColors,
         images: normalizeImages(images),
         retail_price_piasters: egpToPiasters(input.priceEgp),
+        weight_grams: input.weightGrams > 0 ? input.weightGrams : null,
         active: input.active,
         sort: input.sort,
         variants,
@@ -183,6 +185,15 @@ export default function ProductForm({
             onChange={(value) => form.setValue('priceEgp', value, { shouldValidate: true })}
             error={errors.priceEgp?.message}
             hint="بيتخزن قروش: ×100"
+            min={0}
+          />
+
+          <NumberField
+            label="الوزن (جرام)"
+            value={values.weightGrams ?? 0}
+            onChange={(value) => form.setValue('weightGrams', value, { shouldValidate: true })}
+            error={errors.weightGrams?.message}
+            hint="وزن الشحن — سيبه صفر لو مش معروف"
             min={0}
           />
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { BrandLogo } from '../BrandLogo'
+import { AccountMenu } from '../AccountMenu'
 import { useBasket } from '../../features/basket/context'
 
 // Order matches the mockup: the bar reads logo, then primary links away from it,
@@ -68,6 +69,7 @@ export function EditorialHeader() {
           <Link to="/catalog" className="muslim-icon-button" aria-label="تصفح المنتجات">
             <Search aria-hidden="true" />
           </Link>
+          <AccountMenu />
           <Link
             to="/basket"
             aria-label={count > 0 ? `السلة، ${count} منتجات` : 'السلة'}

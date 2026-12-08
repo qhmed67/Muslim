@@ -7,6 +7,8 @@ export type TicketItem = {
   color: string | null
   qty: number
   unitPricePiasters: number
+  /** Unit shipping weight in grams, when known. */
+  weightGrams?: number | null
 }
 
 export type CreateOrderResponse = {
@@ -26,6 +28,7 @@ export type RetailOrderItem = {
   qty: number
   unitPricePiasters: number
   lineTotalPiasters: number
+  weightGrams?: number | null
 }
 
 export type RetailOrderResponse = {

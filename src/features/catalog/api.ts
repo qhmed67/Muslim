@@ -21,6 +21,7 @@ type ProductRow = {
   description_ar: string | null
   material: string | null
   retail_price_piasters: number | null
+  weight_grams?: number | null
   colors: string[] | null
   sizes: string[] | null
   sort: number
@@ -30,7 +31,7 @@ type ProductRow = {
 }
 
 const PRODUCT_COLUMNS =
-  'slug,name_ar,description_ar,material,retail_price_piasters,colors,sizes,sort,category:categories(slug,name_ar),images,product_variants(size,color,stock)'
+  'slug,name_ar,description_ar,material,retail_price_piasters,weight_grams,colors,sizes,sort,category:categories(slug,name_ar),images,product_variants(size,color,stock)'
 
 /** products.images jsonb: [{ url, alt }] — tolerate null rows and legacy { src } keys. */
 function toImageRefs(value: unknown): ProductImageRef[] {
@@ -53,6 +54,7 @@ function toProduct(row: ProductRow): Product {
     category: row.category?.slug ?? 'uncategorized',
     material: row.material ?? '—',
     pricePiasters: row.retail_price_piasters ?? 0,
+    weightGrams: row.weight_grams ?? undefined,
     sizes: row.sizes ?? [...new Set(variants.map((variant) => variant.size))],
     colors: row.colors ?? [...new Set(variants.map((variant) => variant.color))],
     variants,

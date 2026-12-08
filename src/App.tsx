@@ -9,6 +9,7 @@ import BasketPage from './features/basket/BasketPage'
 import CatalogPage from './features/catalog/CatalogPage'
 import ProductPage from './features/catalog/ProductPage'
 import HomePage from './features/home/HomePage'
+import AccountPage from './features/account/AccountPage'
 import { AboutPage, ContactPage, PortfolioPage, PrivacyPage } from './features/pages/ContentPages'
 import { useAuthCallback } from './features/checkout/customerAuth'
 
@@ -27,6 +28,8 @@ function SeoHead() {
       '/privacy': 'سياسة الخصوصية — MUSLIM',
       '/basket': 'سلة التسوق — MUSLIM',
       '/checkout': 'إتمام الطلب — MUSLIM',
+      '/account': 'طلباتي — MUSLIM',
+      '/account/profile': 'بياناتي — MUSLIM',
       '/admin': 'الإدارة — MUSLIM',
     }
     document.title = titles[pathname] ?? 'MUSLIM | Premium Hoodies'
@@ -92,6 +95,8 @@ export default function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/basket" element={<BasketPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/account/profile" element={<AccountPage />} />
             <Route
               path="/checkout"
               element={

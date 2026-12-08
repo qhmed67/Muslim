@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { signInAsCustomer } from './session'
 
 const BASKET = [
   {
@@ -35,6 +36,7 @@ const ORDER = {
 }
 
 async function reachReview(page: import('@playwright/test').Page) {
+  await signInAsCustomer(page)
   await page.goto('/checkout')
   await page.getByRole('button', { name: 'التالي' }).click()
   await page.getByLabel('الاسم بالكامل').fill('أحمد')
@@ -76,12 +78,12 @@ test('checkout retry preserves idempotency key after a server error', async ({ p
   })
 
   await reachReview(page)
-  await page.getByRole('button', { name: 'أكد طلب الدفع عند الاستلام' }).click()
+  await page.getByRole('button', { name: 'أكد الطلب' }).click()
   await expect(page.getByRole('alert')).toContainText('حصلت مشكلة')
 
-  await page.getByRole('button', { name: 'أكد طلب الدفع عند الاستلام' }).click()
+  await page.getByRole('button', { name: 'أكد الطلب' }).click()
   await expect(page.getByRole('heading', { name: 'تم استلام طلبك' })).toBeVisible()
-  await expect(page.getByText('MS-ABC234')).toBeVisible()
+  await expect(page.getByText('MS-ABC234').first()).toBeVisible()
 
   expect(calls).toBe(2)
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)

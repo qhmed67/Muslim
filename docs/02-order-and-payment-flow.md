@@ -26,15 +26,54 @@ and be **idempotent** (pressing a button twice must not double-apply).
 ## 2. Customer journey
 
 1. **Basket** (localStorage): items with variant + qty. Quantity stepper enforces min-qty with the friendly message from `/DESIGN.md` §10.
-2. **Wizard steps** (morph step-wizard): ① items ② contact (name, phone, governorate, optional address, notes, optional logo upload) ③ review.
-3. **Submit** → `create-order`. Client sends an `idempotency_key` (uuid per attempt) so double taps and retries return the same order.
-4. **Ticket** appears. It shows: order code, items, subtotal, **deposit due now**, payment methods with copy buttons, expiry time, QR of the tracking URL.
-5. Customer pays by transfer outside the site, then taps **ارفع صورة التحويل**.
-6. Optional: **ابعت التفاصيل على واتساب** (a `wa.me` link, see §4) and **حمّل التذكرة** (image) / share.
-7. Tracking page shows status; stamp animates when `paid`.
+2. **Sign in with Google** before the contact step. Ordering needs a verified identity: the
+   order is stamped with `customer_id`, which is what lets the customer see it later on
+   `/account`. A missing session blocks the step rather than creating an orphan order.
+3. **Wizard steps** (morph step-wizard): ① items ② contact (name, phone, governorate, optional address, notes, optional logo upload) ③ review.
+4. **Delivery price** is shown on the review step, priced by zone and weight (see §2a).
+5. **Submit** → `create-order`. Client sends an `idempotency_key` (uuid per attempt) so double taps and retries return the same order.
+6. **Ticket** appears. It shows: order code, items, subtotal, **deposit due now**, payment methods with copy buttons, expiry time, QR of the tracking URL.
+7. Customer pays by transfer outside the site, then taps **ارفع صورة التحويل**.
+8. Optional: **ابعت التفاصيل على واتساب** (a `wa.me` link, see §4) and **حمّل التذكرة** (image) / share.
+9. **`/account`** lists every order the signed-in customer placed, each with a five-step
+   line (received → confirmed → preparing → with the courier → delivered). The database has
+   ten statuses; the customer sees five, because that is what he actually cares about.
+   `cancelled` and `expired` are terminal and render as a note instead of a position on the
+   line. The page polls every 60 s while open.
 
 Phone validation (Egypt mobile): `^01[0125][0-9]{8}$` after normalizing Arabic-Indic digits to Western
 and stripping spaces, dashes and a leading `+20`/`0020`. Show the normalized number back to the user.
+
+## 2a. Delivery pricing (zones + weight)
+
+The admin owns delivery pricing entirely, from **Admin → التوصيل**. A *zone* is a name, a
+set of governorates, and a price:
+
+| Field | Meaning |
+| --- | --- |
+| `base_fee_piasters` | the flat price for the zone. `NULL` = not priced yet |
+| `included_grams` | weight covered by the base fee (default 1 kg) |
+| `extra_per_kg_piasters` | charged per **started** kg above `included_grams` |
+| `free_over_piasters` | optional: free delivery above this subtotal |
+| `is_fallback` | the catch-all zone for governorates no other zone lists |
+
+So "Cairo and Giza = 40 EGP, Sohag and Qena = 110, everything else = 200" is three zones,
+and a 2.4 kg order to Cairo costs `40 + 2 × extra_per_kg`.
+
+Rules that must not drift:
+
+- `public.quote_delivery(governorate, weight_grams, subtotal_piasters)` is the **source of
+  truth**. `create_cod_order` calls it and stores the result on the order.
+- `src/features/delivery/types.ts` mirrors it in one pure function so the customer sees the
+  price before an order exists and the admin preview matches checkout exactly. The two must
+  agree to the piaster; `tests/e2e/delivery-quote.spec.ts` pins the arithmetic.
+- An **unpriced** zone (`base_fee_piasters IS NULL`) or a governorate no zone covers is
+  `configured: false`. The UI says the fee will be confirmed by phone and the total excludes
+  it. It never charges a made-up zero.
+- A line with no `weight_grams` sets `delivery_weight_incomplete`; the base fee still applies
+  but the per-kg surcharge is skipped, and the Telegram card warns staff.
+- The admin can override one order's fee with `admin_set_delivery_fee(code, piasters)`; the
+  total is recomputed from it.
 
 ## 3. Telegram (primary staff channel, zero cost)
 
