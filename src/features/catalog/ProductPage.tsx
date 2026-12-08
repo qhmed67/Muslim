@@ -140,6 +140,7 @@ export default function ProductPage() {
                   (entry) => entry.size === value && entry.color === selectedColor,
                 )
                 const soldOut = !variant || variant.status === 'out'
+                const limited = !soldOut && variant?.status === 'limited'
                 return (
                   <button
                     key={value}
@@ -150,12 +151,20 @@ export default function ProductPage() {
                     }}
                     disabled={soldOut}
                     aria-pressed={size === value}
-                    className={`min-h-11 min-w-12 border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 ${size === value ? 'border-coal bg-coal text-bone' : 'border-sand'}`}
+                    className={`relative min-h-11 min-w-12 border px-3 pb-1.5 pt-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 ${size === value ? 'border-coal bg-coal text-bone' : 'border-sand'}`}
                   >
-                    {value}
-                    {soldOut && (
-                      <span className="ms-1 text-[10px]">نفد</span>
+                    {/* A tiny badge over the size keeps the label readable; the status used
+                        to sit inline beside it and cramped the button. */}
+                    {(soldOut || limited) && (
+                      <span
+                        className={`absolute inset-x-0 top-0.5 text-[9px] leading-none ${
+                          size === value ? 'text-bone/70' : soldOut ? 'text-clay' : 'text-olive'
+                        }`}
+                      >
+                        {soldOut ? 'نفد' : 'محدودة'}
+                      </span>
                     )}
+                    {value}
                   </button>
                 )
               })}
