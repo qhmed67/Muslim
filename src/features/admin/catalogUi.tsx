@@ -214,8 +214,11 @@ export function SwitchField({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
+        // Off is red and on is green, for every switch in the admin. Those are the
+        // only two colours a switch may use, so it never borrows a tinted grey and
+        // reads as "not on" at a glance.
         className={`relative h-8 w-14 shrink-0 border transition-colors ${
-          checked ? 'border-green-600 bg-green-600' : 'border-sand bg-bone'
+          checked ? 'border-green-600 bg-green-600' : 'border-red-600 bg-red-600'
         }`}
       >
         <span

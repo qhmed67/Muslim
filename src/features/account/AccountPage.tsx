@@ -33,9 +33,14 @@ function formatDate(iso: string): string {
   }).format(new Date(iso))
 }
 
+/**
+ * Two state colours only: red for an order that ended badly, green for one that
+ * arrived. Everything still in flight stays neutral — it is neither yet, and painting
+ * it a third colour would weaken what red and green mean.
+ */
 function StatusPill({ status }: { status: CustomerOrder['status'] }) {
   const tone = isTerminal(status)
-    ? 'border-rose-300 bg-rose-50 text-rose-800'
+    ? 'border-red-600/40 bg-red-600/10 text-red-800'
     : status === 'delivered'
       ? 'border-green-600/40 bg-green-600/10 text-green-800'
       : 'border-coal/20 bg-coal/5 text-coal'
