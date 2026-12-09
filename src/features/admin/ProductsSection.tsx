@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { GhostButton, IconButton, Note, SelectField, TextField } from './catalogUi'
+import { GhostButton, IconButton, Modal, Note, SelectField, TextField } from './catalogUi'
 import { catalogError, deleteProduct, listCategories, listProducts, reorderProducts } from './catalogApi'
 import { CATEGORY_KEYS, PRODUCT_KEYS } from './keys'
 import type { AdminProduct } from './types'
@@ -134,7 +134,7 @@ export default function ProductsSection() {
         <TextField label="بحث" value={search} onChange={setSearch} placeholder="ابحث بالاسم أو الرابط أو الخامة" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
+      <div className="grid gap-4">
         <div className="border border-sand bg-white">
           {productsQuery.isPending ? (
             <p className="p-6 text-center text-xs text-coal/50">بنحمّل المنتجات…</p>
@@ -227,8 +227,14 @@ export default function ProductsSection() {
           )}
         </div>
 
-        {formOpen ? (
-          <Suspense fallback={<p className="border border-sand bg-white p-6 text-center text-xs text-coal/50">بنحمّل النموذج…</p>}>
+      </div>
+
+      {formOpen && (
+        <Modal
+          title={creating ? 'منتج جديد' : 'تعديل المنتج'}
+          onClose={closeForm}
+        >
+          <Suspense fallback={<p className="p-6 text-center text-xs text-coal/50">بنحمّل النموذج…</p>}>
             <ProductForm
               key={creating ? 'new-product' : editing?.id}
               product={creating ? null : editing}
@@ -242,14 +248,8 @@ export default function ProductsSection() {
               }}
             />
           </Suspense>
-        ) : (
-          <div className="hidden border border-dashed border-sand p-10 text-center text-xs leading-6 text-coal/40 lg:block">
-            اختار منتج من القائمة عشان تعدّله، أو اضغط "منتج جديد".
-            <br />
-            كل منتج لازم يكون في فئة، والمخزون بيتظبط من جدول مقاس × لون.
-          </div>
-        )}
-      </div>
+        </Modal>
+      )}
     </div>
   )
 }

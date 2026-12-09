@@ -8,6 +8,7 @@ import {
   ADMIN_INPUT_CLASS,
   FieldShell,
   GhostButton,
+  Modal,
   Note,
   Panel,
   SectionEmpty,
@@ -485,7 +486,13 @@ export default function DeliverySection() {
 
         <div className="space-y-4">
           {(editing || creating) && (
-            <div className="border border-sand bg-white p-4">
+            <Modal
+              title={editing ? `تعديل: ${editing.name_ar}` : 'منطقة جديدة'}
+              onClose={() => {
+                setEditingId(null)
+                setCreating(false)
+              }}
+            >
               <ZoneForm
                 key={editing?.id ?? 'new'}
                 zone={editing}
@@ -496,7 +503,7 @@ export default function DeliverySection() {
                   setCreating(false)
                 }}
               />
-            </div>
+            </Modal>
           )}
 
           {!editing && !creating && (
