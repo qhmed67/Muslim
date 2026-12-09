@@ -43,7 +43,7 @@ check when UI changed. If a task needs paid anything, stop and propose a free op
 - [x] Telegram: bot, webhook secret, `notify`, staff allowlist, new-order message. The bot exists, the webhook is registered with a secret, and both functions (`create-order`, `telegram-webhook`) are deployed and active. **Deployed 2026-10-29:** `/start` asks for the team password (`TELEGRAM_ACCESS_PASSWORD`) and only then adds the account to `telegram_staff`; wrong attempts are limited to 5 per 10 minutes. The order card now carries Cairo-formatted time, the address, and a WhatsApp + admin-console button pair. `verify_jwt = false` because Telegram sends no JWT; the secret header is the auth.
 - [x] `wa.me` button (`02` §4); Meta Pixel `Lead` hook behind a config flag.
 - [x] Playwright: variant selection and stock cap, sold-out selection, COD confirmation, stock rejection, idempotent retry, RTL rendering, and overflow checks. Tests use isolated placeholder backend settings and stubs; they do not contact Supabase.
-- [~] Turnstile widget and secret. The client widget is wired to `VITE_TURNSTILE_SITE_KEY` and the Edge Function already verifies `TURNSTILE_SECRET`; both keys are still pending. Until they arrive, order creation relies on the honeypot plus the 5/hour IP-hash limit.
+- [x] Turnstile widget and secret. The widget is live with `VITE_TURNSTILE_SITE_KEY` in Vercel production and `TURNSTILE_SECRET` in Supabase function secrets; hostnames are `muslim-store.vercel.app`, `localhost` and `127.0.0.1`. A bogus token now gets `403 turnstile_failed`. Turnstile only guards the Edge path: `0016` revokes anon/authenticated execute on `create_cod_order`, which was callable through PostgREST.
 
 **Done when:** a test order from a phone appears in Telegram within seconds and in the DB with correct server-computed totals.
 
@@ -100,9 +100,9 @@ Apply in the order from `AGENTS.md`: `impeccable` critique → `make-interfaces-
 - [ ] Real content and prices from the client; remove every `TODO(client)` and `TODO(asset)` (grep).
 - [ ] Replace the temporary `admin`/`admin` login created by `supabase/seed_admin.sql` (see Phase 4).
 - [ ] Brand-permission flags set on all portfolio items.
-- [ ] Production env vars and Turnstile production keys (the Telegram webhook is already registered; see Phase 2).
+- [ ] Production env vars (the Telegram webhook is already registered and Turnstile production keys were added on 2026-12-09; see Phase 2).
 - [ ] Keep-alive and backup workflows running; restore test of a backup.
-- [ ] Security pass: RLS review (anon cannot read orders/proofs), secrets scan, CORS, headers.
+- [x] Security pass: RLS review (anon cannot read orders/proofs), secrets scan, CORS, headers. Checked 2026-12-09 against `qgsjcnhakpwbpdevovsa`: order tables deny anon at the grant level, forged JWTs are rejected, the webhook requires its secret, CORS is pinned to the storefront origin, headers are live, and no secret is in the tracked tree or history. Found and revoked anon/authenticated execute on `create_cod_order` (`0016`), verified with `has_function_privilege` and a PostgREST probe returning `401`.
 - [ ] In-app-browser test (Facebook/Instagram on Android and iOS): forms, upload, copy, share, wa.me.
 - [ ] 5 real test orders by the client's staff; fix friction.
 - [ ] Handover: credentials checklist (owner controls accounts), how to rotate the bot token, how to export data.
