@@ -179,7 +179,69 @@ export function Ticket({
             )}
           </p>
 
-          <div className="mt-3 grid gap-2">
+          {paymentMethods.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-2 flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-kraft-700">
+                <span aria-hidden="true" className="h-px flex-1 bg-kraft-400/70" />
+                حسابات التحويل
+                <span aria-hidden="true" className="h-px flex-1 bg-kraft-400/70" />
+              </p>
+              <ul className="space-y-2">
+                {paymentMethods.map((method) => {
+                  const link = method.note && /^https?:\/\//.test(method.note) ? method.note : null
+                  return (
+                    <li
+                      key={`${method.label}-${method.number}`}
+                      className="border border-dashed border-kraft-400 bg-[#fbf8f1] px-3 py-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold">{method.label}</p>
+                        {method.holder && (
+                          <p className="min-w-0 truncate text-[10px] text-kraft-700">
+                            باسم: {method.holder}
+                          </p>
+                        )}
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <span
+                          className="min-w-0 flex-1 truncate font-mono text-sm font-bold [unicode-bidi:isolate]"
+                          dir="ltr"
+                        >
+                          {method.number}
+                        </span>
+                        <CopyButton value={method.number} label={method.label} />
+                      </div>
+                      {link ? (
+                        <>
+                          <a
+                            href={link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
+                          >
+                            افتح {method.label} وادفع ↗
+                          </a>
+                          {/* The printed ticket keeps the URL even though the button is a link. */}
+                          <p
+                            dir="ltr"
+                            className="mt-1 hidden break-all text-[10px] leading-4 text-kraft-700 print:block"
+                          >
+                            {method.note}
+                          </p>
+                        </>
+                      ) : (
+                        method.note && (
+                          <p className="mt-1 break-words text-[11px] text-kraft-700">{method.note}</p>
+                        )
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-4 grid gap-2">
             {helpUrl && (
               <a
                 href={helpUrl}
@@ -198,46 +260,6 @@ export function Ticket({
               احفظ التذكرة صورة/PDF
             </button>
           </div>
-
-          {paymentMethods.length > 0 && (
-            <details className="mt-3 border border-dashed border-kraft-400 px-3 py-2">
-              <summary className="cursor-pointer text-xs font-semibold text-kraft-700">
-                حسابات التحويل
-              </summary>
-              <ul className="mt-2 space-y-3">
-                {paymentMethods.map((method) => {
-                  const link = method.note && /^https?:\/\//.test(method.note) ? method.note : null
-                  return (
-                    <li key={`${method.label}-${method.number}`} className="text-xs">
-                      <p className="font-semibold">{method.label}</p>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <span
-                          className="min-w-0 truncate font-mono text-sm font-bold [unicode-bidi:isolate]"
-                          dir="ltr"
-                        >
-                          {method.number}
-                        </span>
-                        <CopyButton value={method.number} label={method.label} />
-                      </div>
-                      {method.holder && <p className="mt-1 text-kraft-700">{method.holder}</p>}
-                      {link ? (
-                        <a
-                          href={link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-md border border-kraft-400 text-xs font-semibold"
-                        >
-                          افتح {method.label} ↗
-                        </a>
-                      ) : (
-                        method.note && <p className="mt-1 text-kraft-700">{method.note}</p>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </details>
-          )}
         </section>
 
         <div className="my-4 border-t border-dashed border-kraft-400" />
