@@ -7,14 +7,21 @@
 > **This file marks the most recent known-good version.** If a new change breaks
 > something, restore this snapshot first, then debug on a branch.
 
-- **Snapshot name:** `stable-2026-10-29-3`
-- **Commit:** `fbd3c49` (`feat/storefront-order-flow`, deployed as `feat/phase-2-order-flow`)
-- **Date:** 2026-10-29
+- **Snapshot name:** `stable-2026-12-09`
+- **Commit:** `a1a973c` on `design/muslim-reskin` (deployed), plus the product-form cleanup `bc4d154` on `frontend/product-gallery-admin-fixes`
+- **Date:** 2026-12-09
 - **Live site:** https://muslim-store.vercel.app
 - **Supabase project:** `qgsjcnhakpwbpdevovsa`
 - **GitHub repo:** https://github.com/qhmed67/muslim
 
 ## Why this snapshot
+
+The 2026-12-09 checkpoint: Turnstile is enforced server-side, `create_cod_order` is no
+longer anon-callable, bundle offers are priced by the database, the product page has a
+photo gallery, sold-out products are labelled, and the admin product form no longer asks
+for offer or weight fields (both live in their own places).
+
+The rest of this section describes the original 2026-10-29 snapshot:
 
 First build where the whole storefront speaks one visual language, the storefront
 and the admin agree on what a finished order looks like, and the Telegram bot can

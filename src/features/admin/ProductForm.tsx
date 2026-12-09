@@ -46,7 +46,6 @@ const FIELD_LABELS: Partial<Record<keyof ProductValues, string>> = {
   material: 'الخامة',
   min_qty: 'أقل كمية',
   priceEgp: 'السعر',
-  weightGrams: 'الوزن',
   sort: 'الترتيب',
 }
 
@@ -73,7 +72,6 @@ export default function ProductForm({
     material: product?.material ?? '',
     min_qty: product?.min_qty ?? 1,
     priceEgp: piastersToEgp(product?.retail_price_piasters ?? null) || 0,
-    weightGrams: product?.weight_grams ?? 0,
     active: product?.active ?? true,
     sort: product?.sort ?? 0,
   }
@@ -106,10 +104,6 @@ export default function ProductForm({
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
   const [missingFields, setMissingFields] = useState<string[]>([])
-  const [saleEgp, setSaleEgp] = useState<number>(() => (draft?.saleEgp ?? piastersToEgp(product?.sale_price_piasters ?? null)) || 0)
-  const [saleEndsAt, setSaleEndsAt] = useState<string>(() =>
-    draft?.saleEndsAt ?? (product?.sale_ends_at ? new Date(product.sale_ends_at).toISOString().slice(0, 10) : ''),
-  )
   const [freeShipping, setFreeShipping] = useState<boolean>(() => draft?.freeShipping ?? product?.free_shipping ?? false)
   const saveColor = useSaveColor()
 
@@ -124,11 +118,9 @@ export default function ProductForm({
       handleTypes,
       images,
       stock,
-      saleEgp,
-      saleEndsAt,
       freeShipping,
     })
-  }, [values, sizes, colors, handleTypes, images, stock, saleEgp, saleEndsAt, freeShipping, product?.id])
+  }, [values, sizes, colors, handleTypes, images, stock, freeShipping, product?.id])
 
   async function addColor() {
     setColorError(null)
@@ -176,10 +168,6 @@ export default function ProductForm({
         colors: cleanColors,
         images: normalizeImages(images),
         retail_price_piasters: egpToPiasters(input.priceEgp),
-        weight_grams: input.weightGrams > 0 ? input.weightGrams : null,
-        // Empty means "no sale"; the database rejects a sale above the list price.
-        sale_price_piasters: saleEgp > 0 ? egpToPiasters(saleEgp) : null,
-        sale_ends_at: saleEgp > 0 && saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
         free_shipping: freeShipping,
         active: input.active,
         sort: input.sort,
@@ -289,39 +277,11 @@ export default function ProductForm({
             min={0}
           />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <NumberField
-              label="سعر العرض (جنيه)"
-              value={saleEgp}
-              onChange={setSaleEgp}
-              hint="سيبه صفر لو مفيش عرض. لازم يبقى أقل من السعر"
-              min={0}
-            />
-            <div className="self-end">
-              <TextField
-                label="العرض لحد (اختياري)"
-                value={saleEndsAt}
-                onChange={setSaleEndsAt}
-                hint="سينتهي العرض تلقائياً في التاريخ ده"
-                ltr
-              />
-            </div>
-          </div>
-
           <SwitchField
             label="الشحن مجاني على المنتج ده"
             hint="مش هيتحسب عليه شحن ولا وزن في الطلب"
             checked={freeShipping}
             onChange={setFreeShipping}
-          />
-
-          <NumberField
-            label="الوزن (جرام)"
-            value={values.weightGrams ?? 0}
-            onChange={(value) => form.setValue('weightGrams', value, { shouldValidate: true })}
-            error={errors.weightGrams?.message}
-            hint="وزن الشحن — سيبه صفر لو مش معروف"
-            min={0}
           />
 
           <NumberField

@@ -177,8 +177,8 @@ export type ProductInput = {
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number
-  sale_price_piasters: number | null
-  sale_ends_at: string | null
+  sale_price_piasters?: number | null
+  sale_ends_at?: string | null
   free_shipping: boolean
   weight_grams?: number | null
   active: boolean

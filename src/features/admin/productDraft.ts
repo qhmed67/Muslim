@@ -19,8 +19,6 @@ export type ProductDraft = {
   handleTypes: string[]
   images: ProductImage[]
   stock: Record<string, StockStatus>
-  saleEgp: number
-  saleEndsAt: string
   freeShipping: boolean
 }
 
