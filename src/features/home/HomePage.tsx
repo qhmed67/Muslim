@@ -2,6 +2,7 @@ import { ArrowUpLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { useProducts } from '../catalog/api'
 import { ProductCard } from '../../components/ProductCard'
+import { HomeOffers } from './HomeOffers'
 
 const SKELETONS = [0, 1, 2]
 
@@ -76,6 +77,8 @@ export default function HomePage() {
           <p className="muslim-arrivals-empty">لا توجد منتجات متاحة حاليًا.</p>
         )}
       </section>
+
+      <HomeOffers />
     </div>
   )
 }
