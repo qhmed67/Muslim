@@ -9,13 +9,34 @@ import { hasBackend, supabase } from '../../lib/supabase'
  * before the order exists.
  */
 
+export type BundleVariant = {
+  size: string
+  color: string
+  stock: number
+  stock_status: 'available' | 'limited' | 'out' | null
+}
+
 export type BundleProduct = {
   id: string
   slug: string
   name_ar: string
   retail_price_piasters: number | null
   colors: string[]
+  sizes: string[]
+  weight_grams: number | null
   images: Array<{ url: string; alt?: string }>
+  variants: BundleVariant[]
+}
+
+type BundleProductRow = Omit<BundleProduct, 'variants' | 'sizes' | 'weight_grams'> & {
+  sizes?: string[] | null
+  weight_grams?: number | null
+  product_variants?: Array<{
+    size: string
+    color: string
+    stock: number
+    stock_status?: string | null
+  }> | null
 }
 
 export type BundleOffer = {
@@ -29,7 +50,7 @@ export type BundleOffer = {
 }
 
 type BundleRow = Omit<BundleOffer, 'products'> & {
-  product_bundle_items: Array<{ product_id: string; products: BundleProduct | null }> | null
+  product_bundle_items: Array<{ product_id: string; products: BundleProductRow | null }> | null
 }
 
 export async function fetchBundles(): Promise<BundleOffer[]> {
@@ -37,7 +58,7 @@ export async function fetchBundles(): Promise<BundleOffer[]> {
   const { data, error } = await supabase
     .from('product_bundles')
     .select(
-      'id,title_ar,price_piasters,ends_at,active,sort,product_bundle_items(product_id,products(id,slug,name_ar,retail_price_piasters,colors,images))',
+      'id,title_ar,price_piasters,ends_at,active,sort,product_bundle_items(product_id,products(id,slug,name_ar,retail_price_piasters,colors,sizes,weight_grams,images,product_variants(size,color,stock,stock_status)))',
     )
     .order('sort', { ascending: true })
     .order('created_at', { ascending: false })
@@ -52,7 +73,23 @@ export async function fetchBundles(): Promise<BundleOffer[]> {
     sort: row.sort,
     products: (row.product_bundle_items ?? [])
       .map((item) => item.products)
-      .filter((product): product is BundleProduct => product !== null),
+      .filter((product): product is BundleProductRow => product !== null)
+      .map((product) => ({
+        ...product,
+        sizes: Array.isArray(product.sizes) ? product.sizes : [],
+        weight_grams: product.weight_grams ?? null,
+        variants: (product.product_variants ?? []).map((variant) => ({
+          size: variant.size,
+          color: variant.color,
+          stock: Number(variant.stock ?? 0),
+          stock_status:
+            variant.stock_status === 'available' ||
+            variant.stock_status === 'limited' ||
+            variant.stock_status === 'out'
+              ? variant.stock_status
+              : null,
+        })),
+      })),
   }))
 }
 

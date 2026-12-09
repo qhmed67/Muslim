@@ -11,12 +11,16 @@ type ProductCardProps = { product: Product; title?: string; href?: string; eager
 
 /**
  * One product tile, shared by the shop, the home arrivals and the offers.
- * The photo and the title link to the product; the round + adds the first
- * available variant without leaving the grid.
+ * The photo and the title link to the product; the round + asks for a size
+ * first, then adds that variant without leaving the grid.
  */
 export function ProductCard({ product, title, href, eager }: ProductCardProps) {
   const target = href ?? `/product/${product.slug}`
   const color = product.colors[0] ?? 'black'
+  // A deleted palette colour leaves its raw key on the product. Never print
+  // that code on the card: no suffix, no swatch.
+  const colorName = colorLabel(color)
+  const knownColors = product.colors.filter((entry) => colorLabel(entry) !== entry)
   const photo = productImageFor(product, color)
   const soldOut =
     product.variants.length === 0 || product.variants.every((variant) => variant.status === 'out')
@@ -89,7 +93,7 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
         <h3>
           <Link to={target}>
             {title ?? product.name}
-            {product.colors.length > 0 ? ` — ${colorLabel(color)}` : ''}
+            {colorName !== color ? ` — ${colorName}` : ''}
           </Link>
         </h3>
         <p className="muslim-home-card-price">
@@ -107,7 +111,7 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
           </p>
         )}
         <div className="muslim-home-card-colors">
-          {product.colors.map((entry) => (
+          {knownColors.map((entry) => (
             <span
               key={entry}
               title={colorLabel(entry)}
