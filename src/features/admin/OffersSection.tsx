@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatMoney } from '../../lib/money'
-import { GhostButton, Note, NumberField, Panel, SelectField, SwitchField, TextField } from './catalogUi'
+import { ADMIN_INPUT_CLASS, FieldShell, GhostButton, Modal, Note, NumberField, Panel, SelectField, SwitchField, TextField } from './catalogUi'
 import {
   offerState,
   useDeleteOffer,
@@ -16,6 +16,38 @@ import {
  * Deliberately one row per offer with four things to fill in. The customer side reads
  * it at checkout, so an offer that is live here is the price the order is charged.
  */
+/**
+ * Live time left on an offer. Ticks once a minute; the server already refuses
+ * expired offers, this is only what the owner sees.
+ */
+const TODAY = new Date().toISOString().slice(0, 10)
+
+function Countdown({ endsAt }: { endsAt: string | null }) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!endsAt) return
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [endsAt])
+
+  if (!endsAt) return <span className="text-coal/45">بدون تاريخ</span>
+  const left = new Date(endsAt).getTime() - now
+  if (Number.isNaN(left)) return null
+  if (left <= 0) return <span className="font-semibold text-red-700">انتهى العرض</span>
+
+  const days = Math.floor(left / 86_400_000)
+  const hours = Math.floor((left % 86_400_000) / 3_600_000)
+  const minutes = Math.floor((left % 3_600_000) / 60_000)
+  const parts = [
+    days > 0 ? `${days} يوم` : '',
+    hours > 0 ? `${hours} ساعة` : '',
+    days === 0 ? `${minutes} دقيقة` : '',
+  ].filter(Boolean)
+
+  return <span className="font-mono text-[10px] text-coal/60">باقي {parts.join(' و ')}</span>
+}
+
 export default function OffersSection() {
   const offers = useOffers()
   const products = useProductOptions()
@@ -91,7 +123,8 @@ export default function OffersSection() {
       </p>
 
       {formOpen && (
-        <div className="mb-5 space-y-4 border border-sand bg-bone/40 p-4">
+        <Modal title={editing ? 'تعديل العرض' : 'عرض جديد'} onClose={reset}>
+          <div className="space-y-4">
           <SelectField label="المنتج" value={productId} onChange={setProductId}>
             <option value="">اختر منتج</option>
             {(products.data ?? []).map((product) => (
@@ -106,13 +139,16 @@ export default function OffersSection() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="اسم العرض (اختياري)" value={title} onChange={setTitle} placeholder="مثال: عرض أسبوع" />
-            <TextField
-              label="ينتهي في (اختياري)"
-              value={endsAt}
-              onChange={setEndsAt}
-              hint="سيبه فاضي لو العرض مفيهوش تاريخ"
-              ltr
-            />
+            <FieldShell label="ينتهي في (اختياري)" hint="سيبه فاضي لو العرض مفيهوش تاريخ">
+              <input
+                type="date"
+                dir="ltr"
+                min={TODAY}
+                value={endsAt}
+                onChange={(event) => setEndsAt(event.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </FieldShell>
           </div>
           <SwitchField label="مفعّل" checked={active} onChange={setActive} hint="العرض بيظهر فوراً لما يكون مفعّل" />
           {error && <Note tone="error">{error}</Note>}
@@ -123,7 +159,8 @@ export default function OffersSection() {
           >
             {saveOffer.isPending ? 'بيحفظ…' : editing ? 'حفظ التعديل' : 'إضافة العرض'}
           </GhostButton>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {offers.isPending && <p className="text-xs text-coal/50">بيحمّل…</p>}
@@ -147,6 +184,7 @@ export default function OffersSection() {
                     {offer.qty > 1 ? `${offer.qty} قطع بـ` : 'قطعة واحدة بـ'} {formatMoney(offer.price_piasters)}
                     {offer.ends_at ? ` · لحد ${new Date(offer.ends_at).toLocaleDateString('ar-EG')}` : ' · بدون تاريخ'}
                   </p>
+                  <p className="mt-1">{<Countdown endsAt={offer.ends_at} />}</p>
                 </div>
                 <span
                   className={`border px-2 py-0.5 text-[10px] font-semibold ${
