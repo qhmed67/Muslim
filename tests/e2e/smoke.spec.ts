@@ -39,7 +39,7 @@ test('MUSLIM home renders the campaign and responsive navigation', async ({ page
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modest Comfort for Everyday Life.')
   await expect(page.getByRole('banner').getByRole('link', { name: 'MUSLIM — الرئيسية' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Shop Hoodies' })).toHaveAttribute('href', '/catalog')
+  await expect(page.getByRole('link', { name: 'Shop Clothing' })).toHaveAttribute('href', '/catalog')
   await expect(page.getByRole('heading', { name: 'Shop New Arrivals' })).toBeVisible()
 
   const menu = page.getByRole('button', { name: 'فتح القائمة' })
@@ -77,13 +77,18 @@ test('hero copy sits in the left image whitespace on desktop and tablet', async 
   }
 })
 
-test('only phones fade the hero photo, from the bottom upward', async ({ page }) => {
+test('hero wash fades from the left on wide screens and from the bottom on phones', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   const photo = await page.locator('.muslim-hero-picture img').boundingBox()
   expect(photo!.width).toBeCloseTo(1440, 0)
-  // Wide screens show the photo untouched.
-  await expect(page.locator('.muslim-hero-wash')).toBeHidden()
+  // Wide screens fade the photo behind the copy, from the left.
+  const wideWash = await page.locator('.muslim-hero-wash').evaluate((el) => ({
+    backgroundImage: getComputedStyle(el).backgroundImage,
+    width: el.getBoundingClientRect().width,
+  }))
+  expect(wideWash.backgroundImage).toContain('linear-gradient(90deg')
+  expect(wideWash.width).toBeCloseTo(photo!.width, 0)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -142,7 +147,7 @@ test('mobile hero keeps the photo free of copy and the CTA full width', async ({
   await page.goto('/')
   const photo = await page.locator('.muslim-hero-picture').boundingBox()
   const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
-  const cta = await page.getByRole('link', { name: 'Shop Hoodies' }).boundingBox()
+  const cta = await page.getByRole('link', { name: 'Shop Clothing' }).boundingBox()
   expect(photo).not.toBeNull()
   expect(heading).not.toBeNull()
   expect(cta).not.toBeNull()

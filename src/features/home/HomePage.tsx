@@ -16,22 +16,22 @@ export default function HomePage() {
           <source
             type="image/webp"
             media="(min-width: 1024px)"
-            srcSet="/products/hero-hoodies-1920.webp 1920w, /products/hero-hoodies-1280.webp 1280w"
+            srcSet="/products/hero-clothing-1920.webp 1920w, /products/hero-clothing-1280.webp 1280w"
             sizes="100vw"
           />
           <source
             type="image/webp"
             media="(max-width: 1023px)"
-            srcSet="/products/hero-hoodies-768.webp 768w"
+            srcSet="/products/hero-clothing-768.webp 768w"
             sizes="100vw"
           />
           <img
-            src="/products/hero-hoodies-hi.jpg"
-            srcSet="/products/hero-hoodies-hi.jpg 2000w"
+            src="/products/hero-clothing-hi.jpg"
+            srcSet="/products/hero-clothing-hi.jpg 1920w"
             sizes="100vw"
-            alt="خمسة هوديز بالكريمي والبرغندي والرمادي الفحمي والأخضر الغابي والأسود معلقة على شماعات خشبية على سلك كروم، وهوديان مطويان بالكريمي والبرغندي على قاعدة ترافرتين، بإضاءة استوديو دافئة وظل نخيل ناعم على حائط جصي"
-            width="2000"
-            height="1116"
+            alt="تشكيلة ملابس معلقة على شماعات خشبية على سلك كروم، وقطع مطوية وبنطلونات على قواعد ترافرتين، بإضاءة استوديو دافئة وظل نبات على حائط فاتح"
+            width="1920"
+            height="1080"
             fetchPriority="high"
           />
           <span className="muslim-hero-wash" aria-hidden="true" />
@@ -40,10 +40,10 @@ export default function HomePage() {
           <p className="muslim-hero-eyebrow">WEAR YOUR FAITH WITH PRIDE</p>
           <h1 id="home-title">Modest Comfort for Everyday Life.</h1>
           <p className="muslim-hero-copy">
-            Heavyweight cotton hoodies crafted for quiet luxury and everyday warmth.
+            Premium cotton clothing crafted for quiet luxury and everyday warmth.
           </p>
           <Link to="/catalog" className="muslim-button muslim-hero-cta">
-            <span>Shop Hoodies</span>
+            <span>Shop Clothing</span>
             <ArrowUpLeft aria-hidden="true" />
           </Link>
         </div>

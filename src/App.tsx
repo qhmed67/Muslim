@@ -29,7 +29,7 @@ function SeoHead() {
   const { pathname } = useLocation()
   useEffect(() => {
     const titles: Record<string, string> = {
-      '/': 'MUSLIM | Premium Hoodies',
+      '/': 'MUSLIM | Premium Clothing',
       '/catalog': 'تسوّق — MUSLIM',
       '/portfolio': 'المجموعات — MUSLIM',
       '/about': 'عنّا — MUSLIM',
@@ -41,7 +41,7 @@ function SeoHead() {
       '/account/profile': 'بياناتي — MUSLIM',
       '/admin': 'الإدارة — MUSLIM',
     }
-    document.title = titles[pathname] ?? 'MUSLIM | Premium Hoodies'
+    document.title = titles[pathname] ?? 'MUSLIM | Premium Clothing'
   }, [pathname])
   return null
 }
