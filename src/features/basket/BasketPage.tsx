@@ -16,13 +16,13 @@ export default function BasketPage() {
       <section className="mx-auto max-w-[1200px] px-4 py-16">
         <h1 className="text-3xl font-semibold">السلة</h1>
         <p className="mt-5 text-sm text-coal/60">
-          السلة فاضية. اختار هودي وابدأ طلبك.
+          السلة فاضية. اختار قطعة وابدأ طلبك.
         </p>
         <Link
           to="/catalog"
           className="mt-6 inline-flex min-h-12 items-center bg-coal px-7 text-sm text-bone"
         >
-          تسوّق الهوديز
+          تسوّق الملابس
         </Link>
       </section>
     )

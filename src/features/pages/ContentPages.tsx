@@ -35,8 +35,8 @@ export function PortfolioPage() {
   const { data: products = [], isPending } = useProducts()
   return (
     <div className="bg-bone text-coal">
-      <PageIntro eyebrow="MUSLIM · HOODIES" title="اختار الهودي المناسب.">
-        تصفح موديلات الهوديز المتاحة واختر المقاس واللون.
+      <PageIntro eyebrow="MUSLIM · CLOTHING" title="اختار القطعة المناسبة.">
+        تصفح تشكيلة الملابس المتاحة واختر المقاس واللون.
       </PageIntro>
       <section className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 lg:py-16">
         {isPending ? (
@@ -50,7 +50,7 @@ export function PortfolioPage() {
         )}
         <div className="mt-14 flex flex-wrap items-center justify-between gap-6 border-t border-sand pt-10">
           <p className="max-w-[34ch] text-xl font-bold leading-snug">
-            اكتشف هوديز MUSLIM.
+            اكتشف تشكيلة MUSLIM.
           </p>
           <Link
             to="/catalog"
@@ -76,8 +76,8 @@ const VALUES = [
 export function AboutPage() {
   return (
     <div className="bg-bone text-coal">
-      <PageIntro eyebrow="About MUSLIM" title="هوديز للحياة اليومية.">
-        MUSLIM متجر ملابس يقدم موديلات هودي باختيارات متعددة. تفاصيل الخامات
+      <PageIntro eyebrow="About MUSLIM" title="ملابس للحياة اليومية.">
+        MUSLIM متجر ملابس يقدم تشكيلة متنوعة باختيارات متعددة. تفاصيل الخامات
         والمقاسات ستُحدّث عند اعتماد بيانات المنتجات.
       </PageIntro>
       <section className="mx-auto max-w-[1400px] px-4 py-14 sm:px-6 lg:py-20">
@@ -109,7 +109,7 @@ export function AboutPage() {
       </section>
       <section className="mx-auto max-w-[1400px] px-4 py-14 sm:px-6 lg:py-20">
         <div className="flex flex-wrap items-center justify-between gap-6">
-          <h2 className="text-3xl font-bold">اكتشف هوديز MUSLIM.</h2>
+          <h2 className="text-3xl font-bold">اكتشف تشكيلة MUSLIM.</h2>
           <Link
             to="/catalog"
             className="inline-flex min-h-12 items-center bg-coal px-7 text-sm text-bone"
@@ -166,7 +166,7 @@ export function ContactPage() {
           <dl className="mt-4 space-y-4 text-sm">
             <div>
               <dt className="text-xs text-coal/40">المنتجات</dt>
-              <dd className="mt-1">هوديز MUSLIM</dd>
+              <dd className="mt-1">تشكيلة MUSLIM</dd>
             </div>
             <div>
               <dt className="text-xs text-coal/40">قناة التواصل</dt>
