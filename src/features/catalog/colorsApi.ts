@@ -76,8 +76,8 @@ export async function deleteColor(key: string): Promise<void> {
     supabaseClient.from('products').select('id', { count: 'exact', head: true }).contains('colors', [key]),
     supabaseClient.from('product_variants').select('id', { count: 'exact', head: true }).eq('color', key),
   ])
-  if (products.error) throw products.error
-  if (variants.error) throw variants.error
+  if (products.error) throw new Error(products.error.message)
+  if (variants.error) throw new Error(variants.error.message)
   const used = (products.count ?? 0) + (variants.count ?? 0)
   if (used > 0) {
     throw new Error(
@@ -85,7 +85,7 @@ export async function deleteColor(key: string): Promise<void> {
     )
   }
   const { error } = await supabaseClient.from('product_colors').delete().eq('key', key)
-  if (error) throw error
+  if (error) throw new Error(error.message)
 }
 
 export function useDeleteColor() {
