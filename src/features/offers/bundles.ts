@@ -14,6 +14,7 @@ export type BundleProduct = {
   slug: string
   name_ar: string
   retail_price_piasters: number | null
+  colors: string[]
   images: Array<{ url: string; alt?: string }>
 }
 
@@ -36,7 +37,7 @@ export async function fetchBundles(): Promise<BundleOffer[]> {
   const { data, error } = await supabase
     .from('product_bundles')
     .select(
-      'id,title_ar,price_piasters,ends_at,active,sort,product_bundle_items(product_id,products(id,slug,name_ar,retail_price_piasters,images))',
+      'id,title_ar,price_piasters,ends_at,active,sort,product_bundle_items(product_id,products(id,slug,name_ar,retail_price_piasters,colors,images))',
     )
     .order('sort', { ascending: true })
     .order('created_at', { ascending: false })
