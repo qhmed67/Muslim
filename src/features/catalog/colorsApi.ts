@@ -92,6 +92,12 @@ export function useDeleteColor() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: deleteColor,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['product-colors'] }),
+    // Drop it from the open forms immediately, then re-read the palette.
+    onSuccess: (_result, key) => {
+      queryClient.setQueryData<ColorChoice[]>(['product-colors'], (current) =>
+        current ? current.filter((color) => color.key !== key) : current,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['product-colors'] })
+    },
   })
 }
