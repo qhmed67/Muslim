@@ -105,6 +105,7 @@ export default function ProductForm({
   const deleteColor = useDeleteColor()
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
+  const [colorNotice, setColorNotice] = useState<string | null>(null)
   const [missingFields, setMissingFields] = useState<string[]>([])
   const [freeShipping, setFreeShipping] = useState<boolean>(() => draft?.freeShipping ?? product?.free_shipping ?? false)
   const saveColor = useSaveColor()
@@ -125,8 +126,10 @@ export default function ProductForm({
 
   async function removeColor(key: string) {
     setColorError(null)
+    setColorNotice(null)
     try {
       await deleteColor.mutateAsync(key)
+      setColorNotice('تم حذف اللون من القائمة.')
     } catch (error) {
       setColorError(error instanceof Error ? error.message : catalogError(error))
     }
@@ -435,6 +438,12 @@ export default function ProductForm({
               </details>
             )}
 
+            {(colorError || colorNotice) && (
+              <p className={`text-[11px] ${colorError ? 'text-red-700' : 'text-green-700'}`}>
+                {colorError ?? colorNotice}
+              </p>
+            )}
+
             {colorFormOpen && (
               <div className="grid gap-2 border border-dashed border-sand p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
                 <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اللون" hint="منتقي اللون + الكود" />
@@ -444,7 +453,6 @@ export default function ProductForm({
                 </GhostButton>
               </div>
             )}
-            {colorError && <p className="text-[11px] text-red-700">{colorError}</p>}
           </div>
         </div>
 
