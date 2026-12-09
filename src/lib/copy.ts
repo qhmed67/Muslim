@@ -1,7 +1,7 @@
 // Single home for Arabic UI copy (docs/05 tip). Keys are stable; values are the final strings.
 export const copy = {
-  heroLine: 'هوديز MUSLIM لراحة يومية',
-  primaryCta: 'تسوّق الهوديز',
+  heroLine: 'ملابس MUSLIM لراحة يومية',
+  primaryCta: 'تسوّق الملابس',
   secondaryCta: 'اكتشف المنتجات',
   addToBasket: 'أضف إلى السلة',
   paymentStep: 'الدفع نقداً عند الاستلام',

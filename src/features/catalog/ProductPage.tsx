@@ -98,7 +98,7 @@ export default function ProductPage() {
           fallback={<HoodieGlyph color={selectedColor} className="h-[70%] w-auto" />}
         />
         <div className="max-w-[560px]">
-          <p className="text-xs text-kraft-700">MUSLIM · HOODIE</p>
+          <p className="text-xs text-kraft-700">MUSLIM · CLOTHING</p>
           <h1 className="mt-3 text-4xl font-semibold">{product.name}</h1>
           {soldOut && (
             <p className="mt-3 inline-block border border-clay px-3 py-1 text-xs font-semibold text-clay">

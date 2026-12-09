@@ -278,7 +278,7 @@ export default function AccountPage() {
                   to="/catalog"
                   className="mt-4 inline-flex min-h-11 items-center bg-coal px-6 text-xs font-semibold text-bone"
                 >
-                  اختار هودي
+                  اختار قطعة
                 </Link>
               </div>
             )}

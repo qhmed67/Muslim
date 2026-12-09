@@ -256,7 +256,7 @@ export default function CheckoutPage() {
   }
 
   if (order && contact) return <OrderConfirmation order={order} address={contact} />
-  if (items.length === 0) return <section className="mx-auto max-w-[1200px] px-4 py-16"><h1 className="text-3xl font-semibold">بيانات الطلب</h1><p className="mt-5 text-sm text-coal/60">السلة فاضية. اختار هودي الأول.</p><Link to="/catalog" className="mt-6 inline-flex min-h-12 items-center bg-coal px-7 text-sm text-bone">تسوّق الهوديز</Link></section>
+  if (items.length === 0) return <section className="mx-auto max-w-[1200px] px-4 py-16"><h1 className="text-3xl font-semibold">بيانات الطلب</h1><p className="mt-5 text-sm text-coal/60">السلة فاضية. اختار قطعة الأول.</p><Link to="/catalog" className="mt-6 inline-flex min-h-12 items-center bg-coal px-7 text-sm text-bone">تسوّق الملابس</Link></section>
 
   const field = (name: keyof Omit<ContactValues, 'website'>, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div key={name}><label htmlFor={name} className="mb-1 block text-sm font-semibold">{label}</label><input id={name} {...form.register(name)} {...props} className="h-12 w-full border border-sand bg-white px-3 text-base outline-none focus:border-coal sm:text-sm" aria-invalid={Boolean(form.formState.errors[name])}/>{form.formState.errors[name] && <p role="alert" className="mt-1 text-xs text-clay">{form.formState.errors[name]?.message}</p>}</div>
 
