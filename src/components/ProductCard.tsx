@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Money } from './Money'
 import { HoodieGlyph } from './productImages'
@@ -19,21 +20,26 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
   const photo = productImageFor(product, color)
   const soldOut =
     product.variants.length === 0 || product.variants.every((variant) => variant.status === 'out')
-  const quickVariant = product.variants.find((variant) => variant.status !== 'out')
+  const availableSizes = [
+    ...new Set(product.variants.filter((variant) => variant.status !== 'out').map((variant) => variant.size)),
+  ]
   const { add } = useBasket()
+  const [pickingSize, setPickingSize] = useState(false)
 
-  function quickAdd() {
-    if (!quickVariant) return
+  function addSize(size: string) {
+    const variant = product.variants.find((entry) => entry.size === size && entry.status !== 'out')
+    if (!variant) return
     add({
       slug: product.slug,
       name: product.name,
-      size: quickVariant.size,
-      color: quickVariant.color,
-      stock: quickVariant.stock,
+      size: variant.size,
+      color: variant.color,
+      stock: variant.stock,
       pricePiasters: product.pricePiasters,
       weightGrams: product.weightGrams,
       qty: 1,
     })
+    setPickingSize(false)
   }
 
   return (
@@ -55,12 +61,23 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
         </Link>
         {soldOut ? (
           <span className="muslim-sold-out">نفد المخزون</span>
+        ) : pickingSize ? (
+          <div className="muslim-card-sizes" role="group" aria-label={`اختار مقاس ${product.name}`}>
+            {availableSizes.map((size) => (
+              <button key={size} type="button" onClick={() => addSize(size)}>
+                {size}
+              </button>
+            ))}
+            <button type="button" onClick={() => setPickingSize(false)} aria-label="إغلاق">
+              ×
+            </button>
+          </div>
         ) : (
           <button
             type="button"
-            onClick={quickAdd}
+            onClick={() => setPickingSize(true)}
             className="muslim-card-add"
-            aria-label={`أضف ${product.name} للسلة`}
+            aria-label={`اختار مقاس ${product.name} وأضفه للسلة`}
             title="أضف للسلة"
           >
             +

@@ -250,6 +250,32 @@
 .muslim-card-add:active:not(:disabled) { transform: scale(0.94); }
 .muslim-card-add:disabled { opacity: 0.35; }
 
+.muslim-card-sizes {
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 8px 18px rgb(16 27 51 / 0.12);
+}
+.muslim-card-sizes button {
+  min-width: 32px;
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid rgb(13 13 11 / 0.15);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+.muslim-card-sizes button:active { transform: scale(0.94); }
+
 .muslim-sold-out {
   position: absolute;
   inset-block-start: 8px;
