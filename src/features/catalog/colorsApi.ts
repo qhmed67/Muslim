@@ -72,20 +72,28 @@ export const STOCK_STATUS_LABEL: Record<StockStatus, string> = {
  */
 export async function deleteColor({ key, force = false }: { key: string; force?: boolean }): Promise<void> {
   if (!hasBackend()) throw new Error('backend-not-configured')
-  const [products, variants] = await Promise.all([
-    supabaseClient.from('products').select('id', { count: 'exact', head: true }).contains('colors', [key]),
-    supabaseClient.from('product_variants').select('id', { count: 'exact', head: true }).eq('color', key),
-  ])
-  if (products.error) throw new Error(products.error.message)
-  if (variants.error) throw new Error(variants.error.message)
-  const used = (products.count ?? 0) + (variants.count ?? 0)
-  if (used > 0 && !force) {
-    throw new Error(
-      `اللون مستخدم في ${products.count ?? 0} منتج و${variants.count ?? 0} صنف. شيله منهم الأول.`,
-    )
+  if (!force) {
+    const [products, variants] = await Promise.all([
+      supabaseClient.from('products').select('id', { count: 'exact', head: true }).contains('colors', [key]),
+      supabaseClient.from('product_variants').select('id', { count: 'exact', head: true }).eq('color', key),
+    ])
+    // If the counts cannot be read, do not block the owner; try the delete.
+    if (!products.error && !variants.error) {
+      const used = (products.count ?? 0) + (variants.count ?? 0)
+      if (used > 0) {
+        throw new Error(
+          `اللون مستخدم في ${products.count ?? 0} منتج و${variants.count ?? 0} صنف. شيله منهم الأول.`,
+        )
+      }
+    }
   }
-  const { error } = await supabaseClient.from('product_colors').delete().eq('key', key)
+  // select() makes PostgREST tell us which rows were actually deleted. Without
+  // it a delete filtered out by RLS looks like a success (204, zero rows).
+  const { data, error } = await supabaseClient.from('product_colors').delete().eq('key', key).select('key')
   if (error) throw new Error(error.message)
+  if (!data || data.length === 0) {
+    throw new Error('اللون مش موجود في القاعدة أو الحساب مش أدمن. سجّل دخول تاني وجرّب.')
+  }
 }
 
 export function useDeleteColor() {
