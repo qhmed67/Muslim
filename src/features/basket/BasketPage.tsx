@@ -4,10 +4,13 @@ import { colorLabel } from '../catalog/colors'
 import { useBasketPhotos } from '../../components/useBasketPhotos'
 import { useBasket } from './context'
 import { basketKey, itemSubtotal } from './types'
+import { bundleSavings, savingsTotal, useBundles } from '../offers/bundles'
 
 export default function BasketPage() {
   const { items, subtotalPiasters, setQty, remove } = useBasket()
   const basketPhoto = useBasketPhotos()
+  const bundles = useBundles()
+  const savingsPiasters = savingsTotal(bundleSavings(items, bundles.data ?? []))
   if (items.length === 0)
     return (
       <section className="mx-auto max-w-[1200px] px-4 py-16">
@@ -126,6 +129,12 @@ export default function BasketPage() {
               <Money piasters={subtotalPiasters} />
             </span>
           </p>
+          {savingsPiasters > 0 && (
+            <p className="mt-2 flex items-center justify-between gap-3 text-sm text-clay">
+              <span>خصم عرض الطقم</span>
+              <span>−<Money piasters={savingsPiasters} /></span>
+            </p>
+          )}
           <p className="mt-4 text-xs leading-6 text-coal/60">
             الدفع نقداً عند الاستلام. رسوم التوصيل تتأكد بالتواصل معك.
           </p>
