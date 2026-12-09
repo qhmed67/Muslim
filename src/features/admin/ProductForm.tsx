@@ -143,7 +143,22 @@ export default function ProductForm({
   const cleanSizes = useMemo(() => normalizeTags(sizes, 16), [sizes])
   const cleanColors = useMemo(() => normalizeTags([...new Set(colors)], 40), [colors])
   const grid = useMemo(() => buildVariantGrid(cleanSizes, cleanColors), [cleanSizes, cleanColors])
-  const availableCount = grid.filter((cell) => (stock[stockKey(cell.size, cell.color)] ?? 'available') !== 'out').length
+  // Stock belongs to the size: every colour of one size shares it (0018 keeps
+  // the rows in sync). The matrix is therefore shown as one row per size.
+  const sizeStatus = (size: string): StockStatus => {
+    const list = cleanColors.map((color) => stock[stockKey(size, color)] ?? 'available')
+    if (list.includes('available')) return 'available'
+    if (list.includes('limited')) return 'limited'
+    return 'out'
+  }
+  function setSizeStatus(size: string, status: StockStatus) {
+    setStock((current) => {
+      const next = { ...current }
+      for (const color of cleanColors) next[stockKey(size, color)] = status
+      return next
+    })
+  }
+  const availableSizes = cleanSizes.filter((size) => sizeStatus(size) !== 'out').length
 
   const save = useMutation({
     mutationFn: async (input: ProductValues) => {
@@ -156,7 +171,7 @@ export default function ProductForm({
         // Kept for the sync comparison only; the trigger derives the count from the
         // status, so the value here is never written to the row.
         stock: 0,
-        stock_status: stock[stockKey(cell.size, cell.color)] ?? 'available',
+        stock_status: sizeStatus(cell.size),
       }))
 
       const payload = {
@@ -443,64 +458,50 @@ export default function ProductForm({
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">
-              المخزون — مقاس × لون
+              المخزون — مقاس
             </h3>
             <span className="text-[11px] text-coal/50">
-              {grid.length} صنف · {availableCount} متاح
+              {cleanSizes.length} مقاس · {availableSizes} متاح
             </span>
           </div>
           {cleanSizes.length === 0 || cleanColors.length === 0 ? (
             <Note>ضيف مقاس ولون على الأقل عشان يظهر جدول المخزون.</Note>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-xs">
-                <caption className="sr-only">حالة توفر كل مقاس مع كل لون</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className="border border-sand bg-bone px-2 py-1.5 text-start font-semibold">
-                      مقاس / لون
+            <table className="w-full border-collapse text-xs">
+              <caption className="sr-only">حالة توفر كل مقاس</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="border border-sand bg-bone px-2 py-1.5 text-start font-semibold">
+                    المقاس
+                  </th>
+                  <th scope="col" className="border border-sand bg-bone px-2 py-1.5 text-start font-semibold">
+                    التوفر (لكل الألوان)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {cleanSizes.map((size) => (
+                  <tr key={size}>
+                    <th
+                      scope="row"
+                      className="w-16 border border-sand bg-bone/50 px-2 py-1.5 text-start font-semibold"
+                    >
+                      {size}
                     </th>
-                    {cleanColors.map((color) => (
-                      <th
-                        key={color}
-                        scope="col"
-                        className="border border-sand bg-bone px-2 py-1.5 text-center font-semibold"
-                      >
-                        {color}
-                      </th>
-                    ))}
+                    <td className="border border-sand p-1">
+                      <StockStatusPicker
+                        label={`المقاس ${size}`}
+                        value={sizeStatus(size)}
+                        onChange={(next) => setSizeStatus(size, next)}
+                      />
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {cleanSizes.map((size) => (
-                    <tr key={size}>
-                      <th
-                        scope="row"
-                        className="border border-sand bg-bone/50 px-2 py-1.5 text-start font-semibold"
-                      >
-                        {size}
-                      </th>
-                      {cleanColors.map((color) => {
-                        const key = stockKey(size, color)
-                        const value = stock[key] ?? 'available'
-                        return (
-                        <td key={key} className="border border-sand p-1">
-                          <StockStatusPicker
-                            label={`${size} — ${colorLabel(color)}`}
-                            value={value}
-                            onChange={(next) => setStock((current) => ({ ...current, [key]: next }))}
-                          />
-                        </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           )}
           <p className="mt-2 text-[11px] text-coal/50">
-            كل تقاطع مقاس ولون بيتسجّل صنف في product_variants، والتقاطعات اللي بتتشال من الجدول بيتم حذفها.
+            المخزون لكل مقاس، وكل ألوان المقاس بتشترك فيه. الألوان وصف للقطعة، مش مخزون تاني.
           </p>
         </section>
       </div>
