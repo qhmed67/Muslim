@@ -65,3 +65,33 @@ export const STOCK_STATUS_LABEL: Record<StockStatus, string> = {
   limited: 'كمية محدودة',
   out: 'غير متاح',
 }
+
+/**
+ * Remove a palette colour, but only when nothing uses it: a product's colour
+ * list or a variant would otherwise keep a key whose name and hex are gone.
+ */
+export async function deleteColor(key: string): Promise<void> {
+  if (!hasBackend()) throw new Error('backend-not-configured')
+  const [products, variants] = await Promise.all([
+    supabaseClient.from('products').select('id', { count: 'exact', head: true }).contains('colors', [key]),
+    supabaseClient.from('product_variants').select('id', { count: 'exact', head: true }).eq('color', key),
+  ])
+  if (products.error) throw products.error
+  if (variants.error) throw variants.error
+  const used = (products.count ?? 0) + (variants.count ?? 0)
+  if (used > 0) {
+    throw new Error(
+      `اللون مستخدم في ${products.count ?? 0} منتج و${variants.count ?? 0} صنف. شيله منهم الأول.`,
+    )
+  }
+  const { error } = await supabaseClient.from('product_colors').delete().eq('key', key)
+  if (error) throw error
+}
+
+export function useDeleteColor() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteColor,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['product-colors'] }),
+  })
+}

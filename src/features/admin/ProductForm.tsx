@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import DriveUploadField from '../../components/DriveUploadField'
 import { colorHex, colorLabel, slugifyColor } from '../catalog/colors'
-import { useColors, useSaveColor } from '../catalog/colorsApi'
+import { useColors, useDeleteColor, useSaveColor } from '../catalog/colorsApi'
 import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduct } from './catalogApi'
 import { buildVariantGrid, normalizeTags, productSchema, slugify, stockKey, type ProductValues } from './catalogForms'
 import { clearProductDraft, loadProductDraft, saveProductDraft } from './productDraft'
@@ -102,6 +102,7 @@ export default function ProductForm({
   const [newColorName, setNewColorName] = useState('')
   const [colorFormOpen, setColorFormOpen] = useState(false)
   const knownColors = useColors().data ?? []
+  const deleteColor = useDeleteColor()
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
   const [missingFields, setMissingFields] = useState<string[]>([])
@@ -121,6 +122,15 @@ export default function ProductForm({
       freeShipping,
     })
   }, [values, sizes, colors, images, stock, freeShipping, product?.id])
+
+  async function removeColor(key: string) {
+    setColorError(null)
+    try {
+      await deleteColor.mutateAsync(key)
+    } catch (error) {
+      setColorError(error instanceof Error ? error.message : catalogError(error))
+    }
+  }
 
   async function addColor() {
     setColorError(null)
@@ -394,6 +404,36 @@ export default function ProductForm({
                   <option key={color.key} value={color.key}>{color.label}</option>
                 ))}
             </select>
+
+            {knownColors.length > 0 && (
+              <details className="border border-sand bg-white px-2 py-1.5 text-[11px]">
+                <summary className="cursor-pointer text-coal/55">
+                  إدارة الألوان ({knownColors.length})
+                </summary>
+                <ul className="mt-2 grid gap-1">
+                  {knownColors.map((entry) => (
+                    <li key={entry.key} className="flex items-center gap-2 border border-sand px-2 py-1">
+                      <span
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
+                        style={{ backgroundColor: entry.hex }}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => void removeColor(entry.key)}
+                        disabled={deleteColor.isPending || colors.includes(entry.key)}
+                        title={colors.includes(entry.key) ? 'موجود في المنتج ده' : undefined}
+                        aria-label={`حذف ${entry.label}`}
+                        className="text-rose-700 disabled:opacity-30"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
 
             {colorFormOpen && (
               <div className="grid gap-2 border border-dashed border-sand p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
