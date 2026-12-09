@@ -10,6 +10,7 @@ import {
   validateImageFile,
 } from '../features/admin/drive'
 import { toDriveImageUrl } from '../lib/driveUrl'
+import { markDriveReturn } from '../features/admin/productDraft'
 
 export type DriveUploadMeta = {
   fileId: string | null
@@ -110,6 +111,7 @@ export default function DriveUploadField({
       // No token (first use or the ~1h one expired) → same-tab Google consent.
       // The form draft is already saved, so the admin comes back to this spot.
       if (!getDriveToken()) {
+        markDriveReturn()
         beginDriveAuth()
         return
       }

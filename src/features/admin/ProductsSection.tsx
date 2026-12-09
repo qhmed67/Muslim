@@ -4,6 +4,7 @@ import { GhostButton, IconButton, Modal, Note, SelectField, TextField } from './
 import { catalogError, deleteProduct, listCategories, listProducts, reorderProducts } from './catalogApi'
 import { CATEGORY_KEYS, PRODUCT_KEYS } from './keys'
 import type { AdminProduct } from './types'
+import { readProductDraft, takeDriveReturn } from './productDraft'
 
 // The form drags in the Google Drive client and the upload field; the list and the
 // filter should paint without it.
@@ -19,8 +20,10 @@ export default function ProductsSection() {
   const queryClient = useQueryClient()
   const [categoryId, setCategoryId] = useState('all')
   const [search, setSearch] = useState('')
-  const [editing, setEditing] = useState<AdminProduct | null>(null)
-  const [creating, setCreating] = useState(false)
+  // Back from the Google consent page: reopen the form the saved draft belongs to.
+  const [pendingDraft, setPendingDraft] = useState(() => (takeDriveReturn() ? readProductDraft() : null))
+  const [editingState, setEditing] = useState<AdminProduct | null>(null)
+  const [creating, setCreating] = useState(() => pendingDraft?.productId === null)
   const [pendingDelete, setPendingDelete] = useState<AdminProduct | null>(null)
   const [message, setMessage] = useState<{ tone: 'info' | 'error' | 'warn'; text: string } | null>(null)
 
@@ -42,6 +45,13 @@ export default function ProductsSection() {
     () => [...(productsQuery.data ?? [])].sort((a, b) => a.sort - b.sort),
     [productsQuery.data],
   )
+
+  // The draft's product may arrive after the first render; derive it until it does.
+  const pendingProduct =
+    pendingDraft?.productId
+      ? (sorted.find((product) => product.id === pendingDraft.productId) ?? null)
+      : null
+  const editing = editingState ?? pendingProduct
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -76,6 +86,7 @@ export default function ProductsSection() {
   function closeForm() {
     setCreating(false)
     setEditing(null)
+    setPendingDraft(null)
   }
 
   function shift(index: number, direction: -1 | 1) {

@@ -244,6 +244,7 @@ export function TagInput({
   placeholder,
   suggestions,
   maxLength = 40,
+  labelFor,
 }: {
   label: string
   values: string[]
@@ -253,6 +254,8 @@ export function TagInput({
   placeholder?: string
   suggestions?: string[]
   maxLength?: number
+  /** Human label for a stored value (e.g. a colour key -> its Arabic name). */
+  labelFor?: (value: string) => string
 }) {
   const id = useId()
   const [draft, setDraft] = useState('')
@@ -309,10 +312,10 @@ export function TagInput({
                 type="button"
                 onClick={() => onChange(values.filter((_, position) => position !== index))}
                 disabled={values.length === 1}
-                aria-label={`حذف ${item}`}
+                aria-label={`حذف ${labelFor ? labelFor(item) : item}`}
                 className="inline-flex items-center gap-1.5 border border-sand bg-bone px-2 py-1 text-[11px] font-semibold transition-colors hover:border-rose-300 hover:text-rose-700 disabled:opacity-40"
               >
-                {item}
+                {labelFor ? labelFor(item) : item}
                 <span aria-hidden className="text-coal/40">
                   ×
                 </span>
