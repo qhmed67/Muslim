@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { copy } from '../../lib/copy'
 import { ProductCard } from '../../components/ProductCard'
 import { useCategories, useProducts } from './api'
 import { useColors } from './colorsApi'
+import type { ColorChoice } from './colors'
 
 function Pill({
   active,
@@ -26,6 +27,92 @@ function Pill({
     >
       {children}
     </button>
+  )
+}
+
+/** Colour filter with a swatch beside every name; a native select cannot show one. */
+function ColorFilter({
+  options,
+  value,
+  onChange,
+}: {
+  options: ColorChoice[]
+  value: string
+  onChange: (next: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const current = options.find((option) => option.key === value)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const choose = (next: string) => {
+    onChange(next)
+    setOpen(false)
+  }
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((open) => !open)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className="inline-flex min-h-9 items-center gap-2 rounded-full border border-coal/15 bg-white px-3 text-[11px]"
+      >
+        <span
+          aria-hidden="true"
+          className="h-3 w-3 rounded-full ring-1 ring-black/10"
+          style={{ backgroundColor: current?.hex ?? 'transparent' }}
+        />
+        {current?.label ?? 'اللون'}
+        <span aria-hidden="true">▾</span>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="اللون"
+          className="absolute end-0 z-30 mt-2 max-h-72 w-52 overflow-y-auto rounded-xl border border-sand bg-white p-1 shadow-lg"
+        >
+          {[{ key: 'all', label: 'كل الألوان', hex: 'transparent' }, ...options].map((option) => (
+            <li key={option.key}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === option.key}
+                onClick={() => choose(option.key)}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-[11px] hover:bg-bone"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10 ${
+                    option.key === 'all' ? 'border border-dashed border-coal/40' : ''
+                  }`}
+                  style={{ backgroundColor: option.hex }}
+                />
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                {value === option.key && <span aria-hidden="true">✓</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -97,22 +184,7 @@ export default function CatalogPage() {
       <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:py-12">
         <div className="mb-5 flex items-center justify-between gap-3">
           <p className="text-[11px] text-coal/45">{filtered.length} قطعة</p>
-          <label className="inline-flex items-center gap-2 rounded-full border border-coal/15 bg-white px-3 py-1.5 text-[11px]">
-            <span aria-hidden="true">🎨</span>
-            <span className="sr-only">اللون</span>
-            <select
-              value={color}
-              onChange={(event) => setColor(event.target.value)}
-              className="bg-transparent pe-1 text-[11px] outline-none"
-            >
-              <option value="all">اللون</option>
-              {colorOptions.map((entry) => (
-                <option key={entry.key} value={entry.key}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ColorFilter options={colorOptions} value={color} onChange={setColor} />
         </div>
 
         {isPending && (
