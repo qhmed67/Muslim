@@ -549,7 +549,7 @@ export function ColorPickerField({
 
   return (
     <FieldShell label={label} hint={hint}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <label
           htmlFor={id}
           className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-full border border-sand"
@@ -579,9 +579,9 @@ export function ColorPickerField({
           dir="ltr"
           placeholder="#1A1A1A"
           aria-label="كود اللون"
-          className="h-10 w-32 border border-sand bg-white px-2 font-mono text-xs uppercase outline-none focus:border-coal/40"
+          className="h-10 min-w-0 flex-1 border border-sand bg-white px-2 font-mono text-xs uppercase outline-none focus:border-coal/40"
         />
-        <span className="text-[11px] text-coal/50">{colorLabel(normalized)}</span>
+        <span className="w-full truncate text-[11px] text-coal/50 sm:w-auto">{colorLabel(normalized)}</span>
       </div>
     </FieldShell>
   )

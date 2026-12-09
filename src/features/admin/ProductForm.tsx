@@ -349,7 +349,6 @@ export default function ProductForm({
                   key={key}
                   type="button"
                   onClick={() => setColors((current) => current.filter((item) => item !== key))}
-                  disabled={colors.length === 1}
                   aria-label={`حذف ${colorLabel(key)}`}
                   className="inline-flex items-center gap-1.5 border border-sand bg-bone px-2 py-1 text-[11px] font-semibold transition-colors hover:border-rose-300 hover:text-rose-700 disabled:opacity-40"
                 >
