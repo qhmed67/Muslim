@@ -11,10 +11,12 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
   const target = href ?? `/product/${product.slug}`
   const color = product.colors[0] ?? 'black'
   const photo = productImageFor(product, color)
+  const soldOut =
+    product.variants.length === 0 || product.variants.every((variant) => variant.status === 'out')
   return (
     <li className="group muslim-home-card">
       <Link to={target} className="muslim-home-card-link">
-        <div className="muslim-home-card-media">
+        <div className="muslim-home-card-media relative">
           {photo ? (
             <img
               src={photo}
@@ -26,6 +28,11 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
             />
           ) : (
             <HoodieGlyph color={color} />
+          )}
+          {soldOut && (
+            <span className="absolute inset-x-0 bottom-0 bg-coal/80 py-1 text-center text-[10px] font-semibold text-bone">
+              نفد المخزون
+            </span>
           )}
         </div>
         <div className="muslim-home-card-body">

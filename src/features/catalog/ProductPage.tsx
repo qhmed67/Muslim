@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Money } from '../../components/Money'
 import { HoodieGlyph } from '../../components/productImages'
 import { productImageAlt, productImageFor } from '../../components/productMedia'
 import { useBasket } from '../basket/context'
+import { toDriveImageUrl } from '../../lib/driveUrl'
 import { useProduct } from './api'
+import { useColors } from './colorsApi'
 import { colorHex, colorLabel } from './colors'
 
 export default function ProductPage() {
@@ -13,6 +15,8 @@ export default function ProductPage() {
   const requestedColor = searchParams.get('color')
   const { data: product, isPending, isError, refetch } = useProduct(slug ?? '')
   const { add } = useBasket()
+  // Registers the admin's colours so swatches are not all grey on a direct link.
+  useColors()
   const [size, setSize] = useState('')
   const [color, setColor] = useState(requestedColor ?? '')
   const [added, setAdded] = useState(false)
@@ -37,13 +41,23 @@ export default function ProductPage() {
     if (!product) return ''
     return product.colors.includes(color) ? color : (product.colors[0] ?? '')
   }, [product, color])
-  // Uploaded product photo wins over the lookbook glyph; a dead URL falls back
-  // to the glyph via onError (keyed on the src so a re-upload retries).
-  const photo = useMemo(
-    () => (product ? productImageFor(product, selectedColor) : null),
-    [product, selectedColor],
-  )
+  // Every uploaded photo is shown; the lookbook is the fallback when there is
+  // none. A dead URL falls back to the glyph via onError, keyed on the src.
+  const photos = useMemo(() => {
+    if (!product) return []
+    const uploaded = product.images
+      .map((image) => toDriveImageUrl(image.url))
+      .filter((url): url is string => Boolean(url))
+    if (uploaded.length > 0) return uploaded
+    const fallback = productImageFor(product, selectedColor)
+    return fallback ? [fallback] : []
+  }, [product, selectedColor])
+  const [photoIndex, setPhotoIndex] = useState(0)
+  const photo = photos[Math.min(photoIndex, Math.max(0, photos.length - 1))] ?? null
   const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null)
+  const touchStart = useRef<number | null>(null)
+  const soldOut =
+    Boolean(product) && ((product?.variants.length ?? 0) === 0 || product!.variants.every((entry) => entry.status === 'out'))
   const variant = product?.variants.find(
     (entry) => entry.size === size && entry.color === selectedColor,
   )
@@ -81,23 +95,87 @@ export default function ProductPage() {
         </Link>
       </div>
       <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-12">
-        <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#E6DCCB]">
-          {photo && brokenPhoto !== photo ? (
-            <img
-              src={photo}
-              alt={productImageAlt(product)}
-              onError={() => setBrokenPhoto(photo)}
-              className="h-full w-full object-contain"
-              loading="eager"
-              decoding="async"
-            />
-          ) : (
-            <HoodieGlyph color={selectedColor} className="h-[70%] w-auto" />
+        <div>
+          <div
+            className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#E6DCCB]"
+            onTouchStart={(event) => {
+              touchStart.current = event.touches[0]?.clientX ?? null
+            }}
+            onTouchEnd={(event) => {
+              if (touchStart.current === null || photos.length < 2) return
+              const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStart.current
+              if (Math.abs(delta) > 40) {
+                setPhotoIndex((index) =>
+                  (index + (delta < 0 ? 1 : -1) + photos.length) % photos.length,
+                )
+              }
+              touchStart.current = null
+            }}
+          >
+            {photo && brokenPhoto !== photo ? (
+              <img
+                key={photo}
+                src={photo}
+                alt={productImageAlt(product)}
+                onError={() => setBrokenPhoto(photo)}
+                className="h-full w-full object-contain"
+                loading="eager"
+                decoding="async"
+              />
+            ) : (
+              <HoodieGlyph color={selectedColor} className="h-[70%] w-auto" />
+            )}
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="الصورة السابقة"
+                  onClick={() => setPhotoIndex((index) => (index - 1 + photos.length) % photos.length)}
+                  className="absolute start-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl shadow-sm"
+                >
+                  ›
+                </button>
+                <button
+                  type="button"
+                  aria-label="الصورة التالية"
+                  onClick={() => setPhotoIndex((index) => (index + 1) % photos.length)}
+                  className="absolute end-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl shadow-sm"
+                >
+                  ‹
+                </button>
+                <span className="absolute bottom-2 start-1/2 -translate-x-1/2 rounded-full bg-white/85 px-2 py-0.5 font-mono text-[10px] text-coal/70">
+                  {Math.min(photoIndex, photos.length - 1) + 1} / {photos.length}
+                </span>
+              </>
+            )}
+          </div>
+          {photos.length > 1 && (
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+              {photos.map((src, index) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setPhotoIndex(index)}
+                  aria-label={`صورة ${index + 1}`}
+                  aria-pressed={index === Math.min(photoIndex, photos.length - 1)}
+                  className={`h-16 w-14 shrink-0 border bg-white ${
+                    index === Math.min(photoIndex, photos.length - 1) ? 'border-coal' : 'border-sand'
+                  }`}
+                >
+                  <img src={src} alt="" className="h-full w-full object-contain" loading="lazy" />
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <div className="max-w-[560px]">
           <p className="text-xs text-kraft-700">MUSLIM · HOODIE</p>
           <h1 className="mt-3 text-4xl font-semibold">{product.name}</h1>
+          {soldOut && (
+            <p className="mt-3 inline-block border border-clay px-3 py-1 text-xs font-semibold text-clay">
+              نفد المخزون
+            </p>
+          )}
           <p className="mt-4 text-sm leading-7 text-coal/70">
             {product.description ?? 'اختار المقاس واللون المناسبين.'}
           </p>
