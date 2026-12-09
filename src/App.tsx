@@ -5,17 +5,23 @@ import { WhatsAppButton } from './components/WhatsAppButton'
 import { EditorialHeader } from './components/editorial/EditorialHeader'
 import { EditorialFooter } from './components/editorial/EditorialFooter'
 import { BasketProvider } from './features/basket/BasketProvider'
-import BasketPage from './features/basket/BasketPage'
 import { useColors } from './features/catalog/colorsApi'
-import CatalogPage from './features/catalog/CatalogPage'
-import ProductPage from './features/catalog/ProductPage'
 import HomePage from './features/home/HomePage'
-import OffersPage from './features/offers/OffersPage'
-import OfferDetailPage from './features/offers/OfferDetailPage'
-import AccountPage from './features/account/AccountPage'
-import { AboutPage, ContactPage, PortfolioPage, PrivacyPage } from './features/pages/ContentPages'
 import { useAuthCallback } from './features/checkout/customerAuth'
 
+// Only the home page ships in the first bundle; every other route is fetched
+// on navigation. That is the difference between a fast LCP and carrying the
+// whole shop (and admin) before the hero can paint.
+const BasketPage = lazy(() => import('./features/basket/BasketPage'))
+const CatalogPage = lazy(() => import('./features/catalog/CatalogPage'))
+const ProductPage = lazy(() => import('./features/catalog/ProductPage'))
+const OffersPage = lazy(() => import('./features/offers/OffersPage'))
+const OfferDetailPage = lazy(() => import('./features/offers/OfferDetailPage'))
+const AccountPage = lazy(() => import('./features/account/AccountPage'))
+const AboutPage = lazy(() => import('./features/pages/ContentPages').then((m) => ({ default: m.AboutPage })))
+const ContactPage = lazy(() => import('./features/pages/ContentPages').then((m) => ({ default: m.ContactPage })))
+const PortfolioPage = lazy(() => import('./features/pages/ContentPages').then((m) => ({ default: m.PortfolioPage })))
+const PrivacyPage = lazy(() => import('./features/pages/ContentPages').then((m) => ({ default: m.PrivacyPage })))
 const CheckoutPage = lazy(() => import('./features/checkout/CheckoutPage'))
 const AdminPage = lazy(() => import('./features/admin/AdminPage'))
 
@@ -92,6 +98,7 @@ export default function App() {
       <BasketProvider>
         <AuthCallback />
         <Layout>
+          <Suspense fallback={<p className="px-4 py-20 text-center text-sm text-coal/50">بنحمّل…</p>}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/catalog" element={<CatalogPage />} />
@@ -122,6 +129,7 @@ export default function App() {
               }
             />
           </Routes>
+          </Suspense>
         </Layout>
       </BasketProvider>
     </BrowserRouter>
