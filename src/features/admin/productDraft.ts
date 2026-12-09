@@ -16,7 +16,6 @@ export type ProductDraft = {
   values: Partial<ProductValues>
   sizes: string[]
   colors: string[]
-  handleTypes: string[]
   images: ProductImage[]
   stock: Record<string, StockStatus>
   freeShipping: boolean

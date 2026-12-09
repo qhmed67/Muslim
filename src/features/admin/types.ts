@@ -173,7 +173,7 @@ export type ProductInput = {
   material: string
   min_qty: number
   sizes: string[]
-  handle_types: string[]
+  handle_types?: string[]
   colors: string[]
   images: ProductImage[]
   retail_price_piasters: number

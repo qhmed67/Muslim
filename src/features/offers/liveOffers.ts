@@ -16,7 +16,7 @@ export type LiveOffer = {
 }
 
 /** Photos for a product row: uploaded first, else the launch lookbook. */
-function productPhotos(images: Array<{ url?: string }>, slug: string, colors: string[]): string[] {
+export function productPhotos(images: Array<{ url?: string }>, slug: string, colors: string[]): string[] {
   const uploaded = images
     .map((image) => toDriveImageUrl(image.url))
     .filter((url): url is string => Boolean(url))
@@ -54,11 +54,10 @@ export function useLiveOffers(): LiveOffer[] {
       0,
     )
     if (original <= bundle.price_piasters) continue
-    const first = bundle.products[0]
     offers.push({
       id: `b-${bundle.id}`,
       title: bundle.title_ar || bundle.products.map((product) => product.name_ar).join(' + '),
-      href: `/product/${first.slug}`,
+      href: `/offer/${bundle.id}`,
       images: bundle.products.flatMap((product) =>
         productPhotos(product.images, product.slug, product.colors ?? []),
       ),

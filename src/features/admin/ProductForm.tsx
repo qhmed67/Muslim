@@ -3,12 +3,13 @@ import { useMutation } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import DriveUploadField from '../../components/DriveUploadField'
-import { colorLabel, slugifyColor } from '../catalog/colors'
-import { useSaveColor } from '../catalog/colorsApi'
+import { colorHex, colorLabel, slugifyColor } from '../catalog/colors'
+import { useColors, useSaveColor } from '../catalog/colorsApi'
 import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduct } from './catalogApi'
 import { buildVariantGrid, normalizeTags, productSchema, slugify, stockKey, type ProductValues } from './catalogForms'
 import { clearProductDraft, loadProductDraft, saveProductDraft } from './productDraft'
 import {
+  ADMIN_INPUT_CLASS,
   ColorPickerField,
   GhostButton,
   Note,
@@ -35,7 +36,6 @@ import type { AdminCategory, AdminProduct, ProductImage, VariantRow } from './ty
  */
 
 const DEFAULT_SIZES = ['S', 'M', 'L', 'XL']
-const COLOR_SUGGESTIONS = ['black', 'sand', 'olive', 'rust', 'off-white', 'orange']
 const DRIVE_FOLDER = 'muslim-products'
 
 const FIELD_LABELS: Partial<Record<keyof ProductValues, string>> = {
@@ -87,7 +87,6 @@ export default function ProductForm({
   // them, and they are validated and sent with the row on submit.
   const [sizes, setSizes] = useState<string[]>(() => draft?.sizes ?? (product?.sizes.length ? product.sizes : DEFAULT_SIZES))
   const [colors, setColors] = useState<string[]>(() => draft?.colors ?? product?.colors ?? [])
-  const [handleTypes, setHandleTypes] = useState<string[]>(() => draft?.handleTypes ?? product?.handle_types ?? [])
   const [images, setImages] = useState<ProductImage[]>(() => draft?.images ?? product?.images ?? [])
   // Availability, not a count: the owner answers "is it there?" and the database keeps
   // the number the checkout needs. Anything with no recorded status starts available.
@@ -101,6 +100,8 @@ export default function ProductForm({
   })
   const [slugTouched, setSlugTouched] = useState(Boolean(product?.slug))
   const [newColorName, setNewColorName] = useState('')
+  const [colorFormOpen, setColorFormOpen] = useState(false)
+  const knownColors = useColors().data ?? []
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
   const [missingFields, setMissingFields] = useState<string[]>([])
@@ -115,30 +116,32 @@ export default function ProductForm({
       values: values as Partial<ProductValues>,
       sizes,
       colors,
-      handleTypes,
       images,
       stock,
       freeShipping,
     })
-  }, [values, sizes, colors, handleTypes, images, stock, freeShipping, product?.id])
+  }, [values, sizes, colors, images, stock, freeShipping, product?.id])
 
   async function addColor() {
     setColorError(null)
     const name = newColorName.trim() || colorLabel(newColorHex)
+    // Same Arabic name = the same colour: reuse its key instead of storing a twin.
+    const existing = knownColors.find(
+      (color) => color.label.trim().toLowerCase() === name.toLowerCase(),
+    )
+    const key = existing?.key ?? (slugifyColor(name) || `c-${newColorHex.replace('#', '').toLowerCase()}`)
     try {
-      // One decision: the colour and its Arabic name. The stored key comes from
-      // the name when it is ASCII, else from the hex, so there is no third field.
-      const key = slugifyColor(newColorName) || `c-${newColorHex.replace('#', '').toLowerCase()}`
-      await saveColor.mutateAsync({ name_ar: name, hex: newColorHex, key })
+      if (!existing) await saveColor.mutateAsync({ name_ar: name, hex: newColorHex, key })
       setColors((current) => (current.includes(key) ? current : [...current, key]))
       setNewColorName('')
+      setColorFormOpen(false)
     } catch (error) {
       setColorError(catalogError(error))
     }
   }
 
   const cleanSizes = useMemo(() => normalizeTags(sizes, 16), [sizes])
-  const cleanColors = useMemo(() => normalizeTags(colors, 40), [colors])
+  const cleanColors = useMemo(() => normalizeTags([...new Set(colors)], 40), [colors])
   const grid = useMemo(() => buildVariantGrid(cleanSizes, cleanColors), [cleanSizes, cleanColors])
   const availableCount = grid.filter((cell) => (stock[stockKey(cell.size, cell.color)] ?? 'available') !== 'out').length
 
@@ -164,7 +167,6 @@ export default function ProductForm({
         material: input.material ?? '',
         min_qty: input.min_qty,
         sizes: cleanSizes,
-        handle_types: normalizeTags(handleTypes, 40),
         colors: cleanColors,
         images: normalizeImages(images),
         retail_price_piasters: egpToPiasters(input.priceEgp),
@@ -329,33 +331,67 @@ export default function ProductForm({
             maxLength={16}
           />
           <div className="space-y-3">
-            <TagInput
-              label="الألوان"
-              values={colors}
-              onChange={setColors}
-              placeholder="مثال: black"
-              suggestions={COLOR_SUGGESTIONS}
-              maxLength={40}
-              labelFor={colorLabel}
-            />
-            {/* Any colour, not just the six in the code: pick it once here and it is
-                available to every product from then on. */}
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-              <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اختر اللون" hint="منتقي اللون + الكود" />
-              <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
-              <GhostButton type="button" onClick={() => void addColor()} disabled={saveColor.isPending}>
-                {saveColor.isPending ? 'بيضيف…' : 'ضيف اللون'}
-              </GhostButton>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold">الألوان</p>
+              <button
+                type="button"
+                onClick={() => setColorFormOpen((open) => !open)}
+                className="text-[11px] underline underline-offset-4"
+              >
+                {colorFormOpen ? 'إلغاء' : 'لون جديد'}
+              </button>
             </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {colors.length === 0 && <p className="text-[11px] text-coal/45">اختار لون واحد على الأقل.</p>}
+              {colors.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setColors((current) => current.filter((item) => item !== key))}
+                  disabled={colors.length === 1}
+                  aria-label={`حذف ${colorLabel(key)}`}
+                  className="inline-flex items-center gap-1.5 border border-sand bg-bone px-2 py-1 text-[11px] font-semibold transition-colors hover:border-rose-300 hover:text-rose-700 disabled:opacity-40"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 rounded-full ring-1 ring-black/10"
+                    style={{ backgroundColor: colorHex(key) }}
+                  />
+                  {colorLabel(key)}
+                  <span aria-hidden="true" className="text-coal/40">×</span>
+                </button>
+              ))}
+            </div>
+
+            <select
+              aria-label="ضيف لون موجود"
+              value=""
+              onChange={(event) => {
+                const key = event.target.value
+                if (key) setColors((current) => (current.includes(key) ? current : [...current, key]))
+              }}
+              className={ADMIN_INPUT_CLASS}
+            >
+              <option value="">ضيف لون موجود…</option>
+              {knownColors
+                .filter((color) => !colors.includes(color.key))
+                .map((color) => (
+                  <option key={color.key} value={color.key}>{color.label}</option>
+                ))}
+            </select>
+
+            {colorFormOpen && (
+              <div className="grid gap-2 border border-dashed border-sand p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اللون" hint="منتقي اللون + الكود" />
+                <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
+                <GhostButton type="button" onClick={() => void addColor()} disabled={saveColor.isPending}>
+                  {saveColor.isPending ? 'بيضيف…' : 'ضيف اللون'}
+                </GhostButton>
+              </div>
+            )}
             {colorError && <p className="text-[11px] text-red-700">{colorError}</p>}
           </div>
-          <TagInput
-            label="أنواع اليد (اختياري)"
-            values={handleTypes}
-            onChange={setHandleTypes}
-            placeholder="مثال: قصير"
-            maxLength={40}
-          />
         </div>
 
         <section>

@@ -17,7 +17,7 @@ const offerDate = (value: string): string =>
   }).format(new Date(value))
 
 /** Hand-drawn strike over the old price. */
-function ScribbledPrice({ piasters }: { piasters: number }) {
+export function ScribbledPrice({ piasters }: { piasters: number }) {
   return (
     <span className="relative inline-block text-coal/40">
       {formatMoney(piasters)}
@@ -39,31 +39,26 @@ function ScribbledPrice({ piasters }: { piasters: number }) {
   )
 }
 
-function PhotoStack({ images, alt }: { images: string[]; alt: string }) {
-  const shown = images.slice(0, 3)
-  const middle = (shown.length - 1) / 2
-
+function PhotoGrid({ images, alt }: { images: string[]; alt: string }) {
+  const shown = images.slice(0, 4)
   if (shown.length === 0) {
     return <div className="grid h-full w-full place-items-center text-[10px] text-coal/30">MUSLIM</div>
   }
 
   return (
-    <div className="relative flex h-full w-full items-center justify-center">
-      {shown.map((src, index) => {
-        const offset = (index - middle) * 22
-        const rotate = (index - middle) * 7
-        return (
-          <img
-            key={`${src}-${index}`}
-            src={src}
-            alt={index === 0 ? alt : ''}
-            loading="lazy"
-            decoding="async"
-            className="absolute h-[76%] w-[58%] border border-white bg-white object-contain shadow-[0_8px_18px_rgba(16,27,51,0.18)]"
-            style={{ transform: `translateX(${offset}px) rotate(${rotate}deg)`, zIndex: index }}
-          />
-        )
-      })}
+    <div className="grid h-full w-full auto-rows-fr grid-cols-2 gap-1 p-1">
+      {shown.map((src, index) => (
+        <img
+          key={`${src}-${index}`}
+          src={src}
+          alt={index === 0 ? alt : ''}
+          loading="lazy"
+          decoding="async"
+          className={`h-full w-full bg-white object-contain ${
+            shown.length === 1 ? 'col-span-2 row-span-2' : ''
+          } ${shown.length === 3 && index === 0 ? 'col-span-2' : ''}`}
+        />
+      ))}
     </div>
   )
 }
@@ -75,7 +70,7 @@ export function OfferGrid({ offers }: { offers: LiveOffer[] }) {
         <li key={offer.id} className="group muslim-home-card">
           <Link to={offer.href} className="muslim-home-card-link">
             <div className="muslim-home-card-media">
-              <PhotoStack images={offer.images} alt={offer.title} />
+              <PhotoGrid images={offer.images} alt={offer.title} />
             </div>
             <div className="muslim-home-card-body">
               <h3>{offer.title}</h3>

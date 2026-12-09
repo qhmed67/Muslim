@@ -11,6 +11,7 @@ import CatalogPage from './features/catalog/CatalogPage'
 import ProductPage from './features/catalog/ProductPage'
 import HomePage from './features/home/HomePage'
 import OffersPage from './features/offers/OffersPage'
+import OfferDetailPage from './features/offers/OfferDetailPage'
 import AccountPage from './features/account/AccountPage'
 import { AboutPage, ContactPage, PortfolioPage, PrivacyPage } from './features/pages/ContentPages'
 import { useAuthCallback } from './features/checkout/customerAuth'
@@ -95,6 +96,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/catalog" element={<CatalogPage />} />
             <Route path="/offers" element={<OffersPage />} />
+            <Route path="/offer/:id" element={<OfferDetailPage />} />
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/about" element={<AboutPage />} />
