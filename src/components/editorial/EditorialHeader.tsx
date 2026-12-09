@@ -10,6 +10,7 @@ import { useBasket } from '../../features/basket/context'
 const NAV = [
   { to: '/', label: 'الرئيسية' },
   { to: '/catalog', label: 'تسوّق' },
+  { to: '/offers', label: 'العروض' },
   { to: '/portfolio', label: 'المجموعات' },
   { to: '/about', label: 'عنّا' },
 ]
