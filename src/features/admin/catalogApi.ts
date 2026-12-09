@@ -49,7 +49,7 @@ const PRODUCT_COLUMNS = [
   'sort',
   'updated_at',
   'category:categories(slug,name_ar)',
-  'product_variants(id,size,color,stock)',
+  'product_variants(id,size,color,stock,stock_status)',
 ].join(',')
 
 function client() {
@@ -355,7 +355,9 @@ async function syncVariants(productId: string, variants: VariantRow[]): Promise<
             product_id: productId,
             size: row.size,
             color: row.color,
-            stock: row.stock,
+            // The insert trigger derives the status from the count, so the count
+            // must already mean the chosen status (0 out, 3 limited, 10 available).
+            stock: row.stock_status === 'out' ? 0 : row.stock_status === 'limited' ? 3 : 10,
             stock_status: row.stock_status ?? 'available',
           })),
         ),
