@@ -130,13 +130,11 @@ export async function notifyNewOrder(
     )
     .join('\n')
 
-  // Staff need to see which zone priced the order and whether the weight was known:
-  // a missing weight means the per-kg surcharge was silently skipped.
+  // Staff need to see which zone priced the order and whether the weight was known.
   const weightKg = order.deliveryWeightGrams ? order.deliveryWeightGrams / 1000 : null
   const deliveryDetail = [
     order.deliveryZoneName ? `المنطقة: ${escapeHtml(order.deliveryZoneName)}` : '',
     weightKg !== null ? `الوزن: ${weightKg.toFixed(2)} كجم` : '',
-    order.deliveryWeightIncomplete ? '⚠️ وزن ناقص — التوصيل بالوزن محتاج مراجعة' : '',
   ]
     .filter(Boolean)
     .join(' · ')

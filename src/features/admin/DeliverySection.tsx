@@ -276,6 +276,13 @@ function ZoneForm({
         />
       )}
 
+      <SwitchField
+        label="باقي المحافظات"
+        hint="المنطقة الأخيرة: بتاخد كل محافظة مش موجودة في منطقة تانية. واحدة بس في القائمة، وتقدر تقفلها وتوزّع المحافظات بنفسك."
+        checked={draft.is_rest}
+        onChange={(checked) => set('is_rest', checked)}
+      />
+
       <GovernoratePicker
         selected={draft.is_rest ? restMembers : draft.governorates}
         onChange={(next) => set('governorates', next)}

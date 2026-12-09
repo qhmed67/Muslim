@@ -55,12 +55,16 @@ export default function DriveUploadField({
   className = '',
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
+  // The last accepted file, so a blocked Google popup can be retried from a fresh
+  // click without making the admin pick the photo again.
+  const [lastFile, setLastFile] = useState<File | null>(null)
   // The Drive file this component itself uploaded (never a URL that came from
   // the parent) — only that file is safe to delete on remove.
   const sessionUpload = useRef<{ id: string; url: string } | null>(null)
   const [phase, setPhase] = useState<'idle' | 'auth' | 'uploading'>('idle')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [authFailed, setAuthFailed] = useState(false)
   const [configMissing, setConfigMissing] = useState(false)
   // Preview src goes through the Drive helper so legacy `uc?export=view` URLs
   // saved in products.images still render; remember the exact src that failed
@@ -90,7 +94,9 @@ export default function DriveUploadField({
     }
 
     setError(null)
+    setAuthFailed(false)
     setProgress(0)
+    setLastFile(file)
 
     try {
       setPhase('auth')
@@ -108,6 +114,7 @@ export default function DriveUploadField({
     } catch (err) {
       if (err instanceof DriveError) {
         if (err.code === 'config') setConfigMissing(true)
+        setAuthFailed(err.code === 'auth')
         setError(err.message)
       } else {
         setError('حصل خطأ غير متوقع وقت الرفع. جرّب تاني.')
@@ -257,6 +264,20 @@ export default function DriveUploadField({
         <p role="alert" className="mt-2 border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] leading-5 text-rose-800">
           {error}
         </p>
+      )}
+
+      {authFailed && lastFile && (
+        <div className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+          <p>لو نافذة جوجل مش ظاهرة، اسمح للنوافذ المنبثقة من الموقع الأول.</p>
+          <button
+            type="button"
+            onClick={() => void handleFile(lastFile ?? undefined)}
+            disabled={busy || disabled}
+            className="mt-2 min-h-9 border border-amber-400 bg-white px-3 py-1.5 font-semibold disabled:opacity-50"
+          >
+            افتح نافذة جوجل تاني
+          </button>
+        </div>
       )}
 
       <p className="mt-1.5 text-[10px] text-coal/45">
