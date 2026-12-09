@@ -38,6 +38,18 @@ const DEFAULT_SIZES = ['S', 'M', 'L', 'XL']
 const COLOR_SUGGESTIONS = ['black', 'sand', 'olive', 'rust', 'off-white', 'orange']
 const DRIVE_FOLDER = 'muslim-products'
 
+const FIELD_LABELS: Partial<Record<keyof ProductValues, string>> = {
+  category_id: 'الفئة',
+  name_ar: 'اسم المنتج',
+  slug: 'الرابط المختصر (slug)',
+  description_ar: 'الوصف',
+  material: 'الخامة',
+  min_qty: 'أقل كمية',
+  priceEgp: 'السعر',
+  weightGrams: 'الوزن',
+  sort: 'الترتيب',
+}
+
 export default function ProductForm({
   product,
   categories,
@@ -90,10 +102,10 @@ export default function ProductForm({
     return map
   })
   const [slugTouched, setSlugTouched] = useState(Boolean(product?.slug))
-  const [newColorKey, setNewColorKey] = useState('')
   const [newColorName, setNewColorName] = useState('')
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
+  const [missingFields, setMissingFields] = useState<string[]>([])
   const [saleEgp, setSaleEgp] = useState<number>(() => (draft?.saleEgp ?? piastersToEgp(product?.sale_price_piasters ?? null)) || 0)
   const [saleEndsAt, setSaleEndsAt] = useState<string>(() =>
     draft?.saleEndsAt ?? (product?.sale_ends_at ? new Date(product.sale_ends_at).toISOString().slice(0, 10) : ''),
@@ -122,10 +134,11 @@ export default function ProductForm({
     setColorError(null)
     const name = newColorName.trim() || colorLabel(newColorHex)
     try {
-      await saveColor.mutateAsync({ name_ar: name, hex: newColorHex, key: newColorKey })
-      const key = slugifyColor(newColorKey) || `c-${newColorHex.replace('#', '').toLowerCase()}`
+      // One decision: the colour and its Arabic name. The stored key comes from
+      // the name when it is ASCII, else from the hex, so there is no third field.
+      const key = slugifyColor(newColorName) || `c-${newColorHex.replace('#', '').toLowerCase()}`
+      await saveColor.mutateAsync({ name_ar: name, hex: newColorHex, key })
       setColors((current) => (current.includes(key) ? current : [...current, key]))
-      setNewColorKey('')
       setNewColorName('')
     } catch (error) {
       setColorError(catalogError(error))
@@ -185,7 +198,18 @@ export default function ProductForm({
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((input) => save.mutate(input))}
+      onSubmit={form.handleSubmit(
+        (input) => {
+          setMissingFields([])
+          save.mutate(input)
+        },
+        (errors) => {
+          const names = Object.keys(errors) as Array<keyof ProductValues>
+          setMissingFields(names.map((name) => FIELD_LABELS[name] ?? name))
+          const first = names[0]
+          if (first) form.setFocus(first, { shouldSelect: true })
+        },
+      )}
       aria-label={product ? `تعديل ${product.name_ar}` : 'منتج جديد'}
       className="space-y-4 border border-sand bg-white lg:sticky lg:top-24"
     >
@@ -197,6 +221,9 @@ export default function ProductForm({
       </div>
 
       <div className="space-y-4 px-4">
+        {missingFields.length > 0 && (
+          <Note tone="error">راجع الحقول دي: {missingFields.join('، ')}.</Note>
+        )}
         {problem && <Note tone="error">{problem}</Note>}
         {!product && categories.length === 0 && (
           <Note tone="warn">
@@ -349,26 +376,13 @@ export default function ProductForm({
               placeholder="مثال: black"
               suggestions={COLOR_SUGGESTIONS}
               maxLength={40}
+              labelFor={colorLabel}
             />
             {/* Any colour, not just the six in the code: pick it once here and it is
                 available to every product from then on. */}
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="w-28">
-                <TextField
-                  label="كود لون جديد"
-                  value={newColorKey}
-                  onChange={setNewColorKey}
-                  placeholder="مثال: sky"
-                  hint="حروف إنجليزية"
-                  ltr
-                />
-              </div>
-              <div className="min-w-[220px] flex-1">
-                <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اختر اللون" hint="دايرة HSV / تدرّج + كود" />
-              </div>
-              <div className="w-28">
-                <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
-              </div>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اختر اللون" hint="منتقي اللون + الكود" />
+              <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
               <GhostButton type="button" onClick={() => void addColor()} disabled={saveColor.isPending}>
                 {saveColor.isPending ? 'بيضيف…' : 'ضيف اللون'}
               </GhostButton>
