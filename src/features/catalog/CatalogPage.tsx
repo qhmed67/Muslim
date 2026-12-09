@@ -2,10 +2,9 @@ import { useMemo, useState } from 'react'
 import { copy } from '../../lib/copy'
 import { ProductCard } from '../../components/ProductCard'
 import { useCategories, useProducts } from './api'
-import { colorLabel } from './colors'
 import { useColors } from './colorsApi'
 
-function FilterButton({
+function Pill({
   active,
   children,
   onClick,
@@ -16,10 +15,13 @@ function FilterButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`editorial-underline min-h-9 whitespace-nowrap pb-1 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
-        active ? 'text-coal' : 'text-coal/45 hover:text-coal'
+      className={`min-h-10 shrink-0 rounded-full border px-5 text-xs font-semibold transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] ${
+        active
+          ? 'border-coal bg-coal text-bone'
+          : 'border-coal/15 bg-white text-coal/70 hover:border-coal/40'
       }`}
     >
       {children}
@@ -35,18 +37,11 @@ export default function CatalogPage() {
   // The colour list is data now, so a colour added in the admin shows up here without a
   // deploy. Only colours some product actually uses are worth a filter.
   const { data: allColors = [] } = useColors()
-  const [colorQuery, setColorQuery] = useState('')
 
   const colorOptions = useMemo(() => {
     const used = new Set(products.flatMap((p) => p.colors))
     return allColors.filter((entry) => used.has(entry.key))
   }, [products, allColors])
-
-  const visibleColors = useMemo(() => {
-    const query = colorQuery.trim()
-    if (!query) return colorOptions
-    return colorOptions.filter((entry) => entry.label.includes(query) || entry.key.includes(query.toLowerCase()))
-  }, [colorOptions, colorQuery])
 
   const filtered = useMemo(
     () =>
@@ -61,101 +56,72 @@ export default function CatalogPage() {
   return (
     <div className="bg-bone text-coal">
       <section className="border-b border-sand">
-        <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 lg:py-16">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-kraft-700">
-            MUSLIM · HOODIE EDITION
+        <div className="mx-auto max-w-[1400px] px-4 pb-8 pt-10 sm:px-6 lg:pb-10 lg:pt-14">
+          <p className="flex items-center justify-end gap-2 text-[11px] tracking-[0.18em] text-kraft-700">
+            MUSLIM تشكيلة
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-clay" />
           </p>
-          <h1 className="mt-4 max-w-[18ch] text-[clamp(2.4rem,6vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em]">
-            اختار الهودي المناسب.
+          <h1 className="mt-3 text-[clamp(2rem,6vw,3.8rem)] font-bold leading-[1.05] tracking-[-0.02em]">
+            اختار قطعتك المناسبة.
           </h1>
-          <p className="mt-5 max-w-[52ch] text-sm leading-8 text-coal/60">
-            اختار الهودي، المقاس واللون المناسبين ليك.
+          <p className="mt-4 max-w-[52ch] text-sm leading-8 text-coal/60">
+            خامات قطنية فاخرة، مقاسات مريحة للاستخدام اليومي.
           </p>
         </div>
       </section>
 
-      {/* Sticks directly under the 68px site header. It used to stick at 104px, which
-          left it floating over the product photos while they scrolled beneath it. */}
+      {/* Sticks directly under the 68px site header. */}
       <div className="sticky top-[68px] z-20 border-b border-sand bg-bone/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:gap-8">
+        <div className="mx-auto max-w-[1400px] px-4 py-3 sm:px-6">
           <div
-            className="-mx-4 flex gap-x-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
             role="group"
             aria-label="التصنيف"
           >
-            <FilterButton active={category === 'all'} onClick={() => setCategory('all')}>
+            <Pill active={category === 'all'} onClick={() => setCategory('all')}>
               الكل
-            </FilterButton>
+            </Pill>
             {categories.map((c) => (
-              <FilterButton
+              <Pill
                 key={c.slug}
                 active={category === c.slug}
                 onClick={() => setCategory(c.slug)}
               >
                 {c.name}
-              </FilterButton>
+              </Pill>
             ))}
-          </div>
-
-          <div
-            className="-mx-4 flex items-center gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 lg:ms-auto"
-            role="group"
-            aria-label="اللون"
-          >
-            <button
-              onClick={() => setColor('all')}
-              aria-label="كل الألوان"
-              aria-pressed={color === 'all'}
-              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-[11px] leading-none ${
-                color === 'all' ? 'border-coal text-coal' : 'border-coal/25 text-coal/40'
-              }`}
-            >
-              ×
-            </button>
-            {visibleColors.map((entry) => (
-              <button
-                key={entry.key}
-                onClick={() => setColor(color === entry.key ? 'all' : entry.key)}
-                aria-label={entry.label}
-                title={entry.label}
-                aria-pressed={color === entry.key}
-                style={{ backgroundColor: entry.hex }}
-                className={`h-8 w-8 shrink-0 rounded-full ring-offset-2 ring-offset-bone transition-shadow ${
-                  color === entry.key ? 'ring-1 ring-coal' : 'ring-1 ring-black/10'
-                }`}
-              />
-            ))}
-            {/* Only owners with many colours will ever see this; with six swatches it is
-                noise on a phone. */}
-            {colorOptions.length > 8 && (
-              <input
-                type="search"
-                value={colorQuery}
-                onChange={(event) => setColorQuery(event.target.value)}
-                placeholder="دوّر على لون"
-                aria-label="دوّر على لون"
-                className="h-9 w-32 shrink-0 border border-sand bg-white px-2 text-xs"
-              />
-            )}
-            {color !== 'all' && (
-              <span className="shrink-0 text-[11px] text-coal/60">{colorLabel(color)}</span>
-            )}
           </div>
         </div>
       </div>
 
-      <section className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:py-14">
-        <p className="mb-6 text-[11px] uppercase tracking-[0.18em] text-coal/40">
-          {filtered.length} منتج
-        </p>
+      <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:py-12">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <p className="text-[11px] text-coal/45">{filtered.length} قطعة</p>
+          <label className="inline-flex items-center gap-2 rounded-full border border-coal/15 bg-white px-3 py-1.5 text-[11px]">
+            <span aria-hidden="true">🎨</span>
+            <span className="sr-only">اللون</span>
+            <select
+              value={color}
+              onChange={(event) => setColor(event.target.value)}
+              className="bg-transparent pe-1 text-[11px] outline-none"
+            >
+              <option value="all">اللون</option>
+              {colorOptions.map((entry) => (
+                <option key={entry.key} value={entry.key}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
         {isPending && (
-          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6" aria-busy="true">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i}>
-                <div className="aspect-[4/5] animate-pulse bg-[#EFEAE1]" />
-                <div className="mt-3 h-4 w-2/3 animate-pulse bg-[#EFEAE1]" />
-                <div className="mt-2 h-3 w-1/3 animate-pulse bg-[#EFEAE1]" />
+              <li key={i} className="rounded-2xl border border-coal/5 bg-white p-2">
+                <div className="aspect-square animate-pulse rounded-xl bg-[#EFEAE1]" />
+                <div className="mx-1.5 mt-3 h-4 w-2/3 animate-pulse bg-[#EFEAE1]" />
+                <div className="mx-1.5 mt-2 h-3 w-1/3 animate-pulse bg-[#EFEAE1]" />
               </li>
             ))}
           </ul>
@@ -174,7 +140,7 @@ export default function CatalogPage() {
         )}
 
         {!isPending && !isError && filtered.length > 0 && (
-          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
             {filtered.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}
