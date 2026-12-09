@@ -194,38 +194,47 @@ Deno.serve(async (req) => {
     if (!order?.ok) return json({ error: 'server_error' }, 500, cors)
 
     if (order.created) {
-      const { data: staffRows } = await admin
-        .from('telegram_staff')
-        .select('telegram_user_id')
-        .eq('active', true)
-      const staffChats = (staffRows ?? [])
-        .map((row) => row.telegram_user_id)
-        .filter((id): id is number => typeof id === 'number')
-        .map(String)
       const deliveryAddress = fullAddress(body.customer)
+      const notification = (async () => {
+        const { data: staffRows } = await admin
+          .from('telegram_staff')
+          .select('telegram_user_id')
+          .eq('active', true)
+        const staffChats = (staffRows ?? [])
+          .map((row) => row.telegram_user_id)
+          .filter((id): id is number => typeof id === 'number')
+          .map(String)
 
-      await notifyNewOrder({
-        code: order.code,
-        name: body.customer.name,
-        phone: body.customer.phone,
-        governorate: body.customer.governorate,
-        address: deliveryAddress,
-        items: order.items.map((item) => ({
-          name: item.name,
-          size: item.size,
-          color: item.color,
-          qty: item.qty,
-          lineTotalPiasters: item.lineTotalPiasters,
-        })),
-        subtotalPiasters: order.subtotalPiasters,
-        deliveryFeePiasters: order.deliveryFeePiasters,
-        deliveryFeeConfigured: order.deliveryFeeConfigured,
-        deliveryZoneName: order.deliveryZoneName ?? null,
-        deliveryWeightGrams: order.deliveryWeightGrams ?? null,
-        deliveryWeightIncomplete: order.deliveryWeightIncomplete ?? false,
-        totalPiasters: order.totalPiasters,
-        createdAt: new Date().toISOString(),
-      }, staffChats)
+        await notifyNewOrder({
+          code: order.code,
+          name: body.customer.name,
+          phone: body.customer.phone,
+          governorate: body.customer.governorate,
+          address: deliveryAddress,
+          items: order.items.map((item) => ({
+            name: item.name,
+            size: item.size,
+            color: item.color,
+            qty: item.qty,
+            lineTotalPiasters: item.lineTotalPiasters,
+          })),
+          subtotalPiasters: order.subtotalPiasters,
+          deliveryFeePiasters: order.deliveryFeePiasters,
+          deliveryFeeConfigured: order.deliveryFeeConfigured,
+          deliveryZoneName: order.deliveryZoneName ?? null,
+          deliveryWeightGrams: order.deliveryWeightGrams ?? null,
+          deliveryWeightIncomplete: order.deliveryWeightIncomplete ?? false,
+          totalPiasters: order.totalPiasters,
+          createdAt: new Date().toISOString(),
+        }, staffChats)
+      })()
+
+      // The order is committed already; never make the customer wait on Telegram.
+      const edgeRuntime = (globalThis as {
+        EdgeRuntime?: { waitUntil(promise: Promise<unknown>): void }
+      }).EdgeRuntime
+      if (edgeRuntime) edgeRuntime.waitUntil(notification)
+      else await notification
     }
 
     return json(order, order.created ? 201 : 200, cors)

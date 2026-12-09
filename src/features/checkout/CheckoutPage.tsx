@@ -30,9 +30,13 @@ import { useBasketPhotos } from '../../components/useBasketPhotos'
  * `error.context` is a `Response` only for `FunctionsHttpError`. For relay,
  * fetch/timeout and non-HTTP failures it is some other object (or missing),
  * and calling `.clone()` on it threw "e.clone is not a function" on top of the
- * real error. Every read here is therefore guarded and falls back to the
- * SDK's own message.
+ * real error. Every read here is therefore guarded; a fetch failure gets an
+ * Arabic message because the request may still have reached the function.
  */
+function isFetchFailure(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === 'FunctionsFetchError'
+}
+
 async function orderErrorMessage(error: unknown): Promise<string> {
   const candidate = (error as { context?: unknown } | null)?.context
   const response =
@@ -49,6 +53,7 @@ async function orderErrorMessage(error: unknown): Promise<string> {
     }
   }
   const message = error instanceof Error ? error.message : String(error)
+  if (isFetchFailure(error)) return copy.networkError
   return message === 'backend-not-configured' ? copy.error : message
 }
 
