@@ -14,7 +14,7 @@ export type BundleProduct = {
   slug: string
   name_ar: string
   retail_price_piasters: number | null
-  images: string[]
+  images: Array<{ url: string; alt?: string }>
 }
 
 export type BundleOffer = {
