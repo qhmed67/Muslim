@@ -5,7 +5,7 @@ test('catalog and product render RTL with seed/live data', async ({ page }, test
   await stubSupabaseCatalog(page)
   await page.goto('/catalog')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('الهودي المناسب')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('اختار قطعتك المناسبة')
 
   const cards = page.locator('main ul > li')
   await expect(cards.first()).toBeVisible()
@@ -15,7 +15,7 @@ test('catalog and product render RTL with seed/live data', async ({ page }, test
     fullPage: true,
   })
 
-  await cards.first().getByRole('link').click()
+  await cards.first().getByRole('link').first().click()
   await expect(page).toHaveURL(/\/product\//)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'أضف إلى السلة' })).toBeVisible()
