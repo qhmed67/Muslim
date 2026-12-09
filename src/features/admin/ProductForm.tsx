@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,6 +7,7 @@ import { colorLabel, slugifyColor } from '../catalog/colors'
 import { useSaveColor } from '../catalog/colorsApi'
 import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduct } from './catalogApi'
 import { buildVariantGrid, normalizeTags, productSchema, slugify, stockKey, type ProductValues } from './catalogForms'
+import { clearProductDraft, loadProductDraft, saveProductDraft } from './productDraft'
 import {
   ColorPickerField,
   GhostButton,
@@ -50,34 +51,38 @@ export default function ProductForm({
   onSaved: () => void | Promise<void>
   onCancel: () => void
 }) {
+  // A same-tab Google redirect reloads this page; the draft brings the form back.
+  const draft = useMemo(() => loadProductDraft(product?.id ?? null), [product?.id])
+  const defaults: ProductValues = {
+    category_id: product?.category_id || defaultCategoryId,
+    name_ar: product?.name_ar ?? '',
+    slug: product?.slug ?? '',
+    description_ar: product?.description_ar ?? '',
+    material: product?.material ?? '',
+    min_qty: product?.min_qty ?? 1,
+    priceEgp: piastersToEgp(product?.retail_price_piasters ?? null) || 0,
+    weightGrams: product?.weight_grams ?? 0,
+    active: product?.active ?? true,
+    sort: product?.sort ?? 0,
+  }
   const form = useForm<ProductValues>({
     resolver: zodResolver(productSchema),
     mode: 'onSubmit',
-    defaultValues: {
-      category_id: product?.category_id || defaultCategoryId,
-      name_ar: product?.name_ar ?? '',
-      slug: product?.slug ?? '',
-      description_ar: product?.description_ar ?? '',
-      material: product?.material ?? '',
-      min_qty: product?.min_qty ?? 1,
-      priceEgp: piastersToEgp(product?.retail_price_piasters ?? null) || 0,
-      weightGrams: product?.weight_grams ?? 0,
-      active: product?.active ?? true,
-      sort: product?.sort ?? 0,
-    },
+    defaultValues: draft ? { ...defaults, ...draft.values } : defaults,
   })
   const values = useWatch({ control: form.control })
   const errors = form.formState.errors
 
   // Tag lists and the stock grid are plain state: the tag inputs and grid cells own
   // them, and they are validated and sent with the row on submit.
-  const [sizes, setSizes] = useState<string[]>(() => (product?.sizes.length ? product.sizes : DEFAULT_SIZES))
-  const [colors, setColors] = useState<string[]>(() => product?.colors ?? [])
-  const [handleTypes, setHandleTypes] = useState<string[]>(() => product?.handle_types ?? [])
-  const [images, setImages] = useState<ProductImage[]>(() => product?.images ?? [])
+  const [sizes, setSizes] = useState<string[]>(() => draft?.sizes ?? (product?.sizes.length ? product.sizes : DEFAULT_SIZES))
+  const [colors, setColors] = useState<string[]>(() => draft?.colors ?? product?.colors ?? [])
+  const [handleTypes, setHandleTypes] = useState<string[]>(() => draft?.handleTypes ?? product?.handle_types ?? [])
+  const [images, setImages] = useState<ProductImage[]>(() => draft?.images ?? product?.images ?? [])
   // Availability, not a count: the owner answers "is it there?" and the database keeps
   // the number the checkout needs. Anything with no recorded status starts available.
   const [stock, setStock] = useState<Record<string, StockStatus>>(() => {
+    if (draft) return draft.stock
     const map: Record<string, StockStatus> = {}
     for (const variant of product?.product_variants ?? []) {
       map[stockKey(variant.size, variant.color)] = statusOf(variant)
@@ -89,12 +94,29 @@ export default function ProductForm({
   const [newColorName, setNewColorName] = useState('')
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
-  const [saleEgp, setSaleEgp] = useState<number>(() => piastersToEgp(product?.sale_price_piasters ?? null) || 0)
+  const [saleEgp, setSaleEgp] = useState<number>(() => (draft?.saleEgp ?? piastersToEgp(product?.sale_price_piasters ?? null)) || 0)
   const [saleEndsAt, setSaleEndsAt] = useState<string>(() =>
-    product?.sale_ends_at ? new Date(product.sale_ends_at).toISOString().slice(0, 10) : '',
+    draft?.saleEndsAt ?? (product?.sale_ends_at ? new Date(product.sale_ends_at).toISOString().slice(0, 10) : ''),
   )
-  const [freeShipping, setFreeShipping] = useState<boolean>(() => product?.free_shipping ?? false)
+  const [freeShipping, setFreeShipping] = useState<boolean>(() => draft?.freeShipping ?? product?.free_shipping ?? false)
   const saveColor = useSaveColor()
+
+  // Keep the draft current on every edit, so the redirect for a Drive photo can
+  // come back to this exact state even if the admin never presses anything else.
+  useEffect(() => {
+    saveProductDraft({
+      productId: product?.id ?? null,
+      values: values as Partial<ProductValues>,
+      sizes,
+      colors,
+      handleTypes,
+      images,
+      stock,
+      saleEgp,
+      saleEndsAt,
+      freeShipping,
+    })
+  }, [values, sizes, colors, handleTypes, images, stock, saleEgp, saleEndsAt, freeShipping, product?.id])
 
   async function addColor() {
     setColorError(null)
@@ -152,7 +174,10 @@ export default function ProductForm({
       }
       return product ? updateProduct(product.id, payload) : createProduct(payload)
     },
-    onSuccess: () => onSaved(),
+    onSuccess: () => {
+      clearProductDraft()
+      onSaved()
+    },
   })
 
   const problem = save.isError ? catalogError(save.error) : null

@@ -15,7 +15,6 @@
  */
 
 const OAUTH_SCOPE = 'https://www.googleapis.com/auth/drive.file'
-const GSI_SRC = 'https://accounts.google.com/gsi/client'
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024 // 10 MB — owner's photos are ~2 MB, 15 GB budget ≈ 7500 photos
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
@@ -25,7 +24,7 @@ export function driveClientId(): string | null {
 }
 
 export type DriveErrorCode =
-  | 'auth' // 401 / missing consent — the UI must call requestDriveToken() again
+  | 'auth' // 401 / missing consent — the UI must call beginDriveAuth() again
   | 'quota' // 403 storageQuotaExceeded — the admin's Google account is out of space
   | 'config' // VITE_GOOGLE_CLIENT_ID missing — owner setup TODO, not a runtime bug
   | 'invalid_file' // client-side validation failed
@@ -42,41 +41,14 @@ export class DriveError extends Error {
 }
 
 /* ------------------------------------------------------------------ */
-/* Token handling (Google Identity Services)                           */
+/* Token handling (Google OAuth, same tab)                             */
 /* ------------------------------------------------------------------ */
 
-type TokenResponse = {
-  access_token?: string
-  expires_in?: number
-  scope?: string
-  error?: string
-  error_description?: string
-}
-
-type TokenClient = { requestAccessToken: (overrides?: { prompt?: string }) => void }
-
-type GoogleGlobal = {
-  accounts: {
-    oauth2: {
-      initTokenClient: (config: {
-        client_id: string
-        scope: string
-        callback: (response: TokenResponse) => void
-        error_callback?: (error: { type?: string; message?: string }) => void
-      }) => TokenClient
-    }
-  }
-}
-
-declare global {
-  interface Window {
-    google?: GoogleGlobal
-  }
-}
+const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
+const STATE_KEY = 'muslim:drive:oauth-state'
 
 let cachedToken: string | null = null
 let tokenExpiresAt = 0
-let gsiLoadPromise: Promise<void> | null = null
 
 /** Token still valid (with a 60 s safety margin)? */
 export function hasDriveToken(): boolean {
@@ -93,82 +65,73 @@ function invalidateToken(): void {
   tokenExpiresAt = 0
 }
 
-function loadGsi(): Promise<void> {
-  if (window.google?.accounts?.oauth2) return Promise.resolve()
-  if (gsiLoadPromise) return gsiLoadPromise
-
-  gsiLoadPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SRC}"]`)
-    const script = existing ?? document.createElement('script')
-    script.src = GSI_SRC
-    script.async = true
-    script.onload = () => resolve()
-    script.onerror = () => {
-      gsiLoadPromise = null
-      reject(
-        new DriveError(
-          'network',
-          'مش قادر أحمل خدمة تسجيل جوجل. اتأكد من الاتصال بالإنترنت ومن إن مفيش إضافة بتمنع السكربت.',
-        ),
-      )
-    }
-    if (!existing) document.head.appendChild(script)
-  })
-  return gsiLoadPromise
-}
-
 /**
- * Open the Google consent/picker popup and resolve with a fresh access token.
- * Call this whenever getDriveToken() returns null (first use or expiry —
- * GIS tokens live about one hour).
+ * Send the browser to Google in this same tab. It comes back to this exact page
+ * with `#access_token=...`; consumeDriveRedirect() picks it up on mount.
+ *
+ * The redirect URI must be registered in Google Cloud Console for every origin
+ * the admin uses (production and localhost).
  */
-export async function requestDriveToken(): Promise<string> {
+export function beginDriveAuth(): void {
   const clientId = driveClientId()
   if (!clientId) {
     throw new DriveError(
       'config',
-      'TODO(owner): إعداد مطلوب — أنشئ OAuth Client ID من Google Cloud Console (APIs & Services → Credentials → OAuth client → Web application، والـ Authorized origin: https://muslim-store.vercel.app) وحُطه في VITE_GOOGLE_CLIENT_ID بملف .env.',
+      'TODO(owner): إعداد مطلوب — أنشئ OAuth Client ID من Google Cloud Console (Web application، Authorized origin: https://muslim-store.vercel.app) وحُطه في VITE_GOOGLE_CLIENT_ID.',
     )
   }
 
-  await loadGsi()
-  const oauth2 = window.google?.accounts?.oauth2
-  if (!oauth2) throw new DriveError('network', 'خدمة جوجل اتحمّلتش كاملة. حدّث الصفحة وجرّب تاني.')
+  const state = crypto.randomUUID()
+  try {
+    sessionStorage.setItem(STATE_KEY, state)
+  } catch {
+    // Storage can be disabled; the state check is then skipped on return.
+  }
 
-  return new Promise<string>((resolve, reject) => {
-    const client = oauth2.initTokenClient({
-      client_id: clientId,
-      scope: OAUTH_SCOPE,
-      callback: (response) => {
-        if (response.error || !response.access_token) {
-          reject(
-            new DriveError(
-              'auth',
-              response.error_description || 'مسموح الدخول لحساب جوجل مش تمّ. جرّب تاني واسمح بالوصول.',
-            ),
-          )
-          return
-        }
-        cachedToken = response.access_token
-        // GIS tokens last ~1 hour; refresh 60 s early.
-        tokenExpiresAt = Date.now() + Math.max(60, (response.expires_in ?? 3600) - 60) * 1000
-        resolve(cachedToken)
-      },
-      error_callback: (error) => {
-        const type = error.type ?? ''
-        reject(
-          new DriveError(
-            'auth',
-            type === 'popup_closed' || type === 'popup_failed_to_open'
-              ? 'نافذة جوجل اتقفلت قبل الموافقة. جرّب تاني.'
-              : 'مسموح الدخول لحساب جوجل مش تمّ. جرّب تاني.',
-          ),
-        )
-      },
-    })
-    // '' = show the chooser only when strictly needed; never force re-consent.
-    client.requestAccessToken({ prompt: '' })
-  })
+  const url = new URL(AUTHORIZE_URL)
+  url.searchParams.set('client_id', clientId)
+  url.searchParams.set('redirect_uri', window.location.origin + window.location.pathname)
+  url.searchParams.set('response_type', 'token')
+  url.searchParams.set('scope', OAUTH_SCOPE)
+  url.searchParams.set('include_granted_scopes', 'true')
+  url.searchParams.set('prompt', 'select_account')
+  url.searchParams.set('state', state)
+  window.location.assign(url.toString())
+}
+
+export type DriveRedirectResult = { kind: 'token' } | { kind: 'error'; message: string } | null
+
+/**
+ * Reads the OAuth result from the URL fragment after Google sends the admin
+ * back, and removes it immediately: an access token must not stay in the
+ * address bar or in browser history.
+ */
+export function consumeDriveRedirect(): DriveRedirectResult {
+  const raw = window.location.hash.replace(/^#/, '')
+  if (!raw) return null
+  const params = new URLSearchParams(raw)
+  const token = params.get('access_token')
+  const error = params.get('error')
+  if (!token && !error) return null
+
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+
+  let expected: string | null = null
+  try {
+    expected = sessionStorage.getItem(STATE_KEY)
+    sessionStorage.removeItem(STATE_KEY)
+  } catch {
+    // Storage can be disabled; fall through without the state check.
+  }
+  if (expected && params.get('state') !== expected) {
+    return { kind: 'error', message: 'رد جوجل مش من الطلب بتاعنا. جرّب تاني.' }
+  }
+  if (error || !token) return { kind: 'error', message: 'الدخول بجوجل اتلغى. جرّب تاني.' }
+
+  const expiresIn = Number(params.get('expires_in') ?? 3600)
+  cachedToken = token
+  tokenExpiresAt = Date.now() + Math.max(60, (Number.isFinite(expiresIn) ? expiresIn : 3600) - 60) * 1000
+  return { kind: 'token' }
 }
 
 /* ------------------------------------------------------------------ */
@@ -269,7 +232,8 @@ async function driveFetch(url: string, init: RequestInit): Promise<Response> {
 }
 
 async function authorizedHeaders(): Promise<HeadersInit> {
-  const token = getDriveToken() ?? (await requestDriveToken())
+  const token = getDriveToken()
+  if (!token) throw new DriveError('auth', 'سجّل دخول جوجل الأول عشان ترفع الصورة.')
   return { Authorization: `Bearer ${token}` }
 }
 
@@ -316,7 +280,8 @@ async function uploadOnce(
     )
   }
 
-  const token = getDriveToken() ?? (await requestDriveToken())
+  const token = getDriveToken()
+  if (!token) throw new DriveError('auth', 'سجّل دخول جوجل الأول عشان ترفع الصورة.')
 
   let parentId: string | null = null
   if (opts?.folderName) parentId = await findOrCreateFolder(opts.folderName)
@@ -415,8 +380,7 @@ export async function uploadToDrive(
   } catch (error) {
     if (error instanceof DriveError && error.code === 'auth') {
       invalidateToken()
-      await requestDriveToken()
-      return uploadOnce(file, opts)
+      throw new DriveError('auth', 'صلاحية جوجل خلصت. اختار الصورة تاني عشان تسجل الدخول من جديد.')
     }
     throw error
   }

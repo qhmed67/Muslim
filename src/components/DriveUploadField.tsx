@@ -3,8 +3,9 @@ import {
   DriveError,
   deleteFromDrive,
   driveClientId,
+  beginDriveAuth,
+  consumeDriveRedirect,
   getDriveToken,
-  requestDriveToken,
   uploadToDrive,
   validateImageFile,
 } from '../features/admin/drive'
@@ -63,7 +64,13 @@ export default function DriveUploadField({
   const sessionUpload = useRef<{ id: string; url: string } | null>(null)
   const [phase, setPhase] = useState<'idle' | 'auth' | 'uploading'>('idle')
   const [progress, setProgress] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  // Google sends the admin back to this page with the token in the fragment.
+  // Read it once on mount, before any other state is derived from it.
+  const [redirect] = useState(() => consumeDriveRedirect())
+  const [error, setError] = useState<string | null>(redirect?.kind === 'error' ? redirect.message : null)
+  const [notice] = useState<string | null>(
+    redirect?.kind === 'token' ? 'تم تسجيل الدخول بجوجل. اختار الصورة تاني عشان ترفعها.' : null,
+  )
   const [authFailed, setAuthFailed] = useState(false)
   const [configMissing, setConfigMissing] = useState(false)
   // Preview src goes through the Drive helper so legacy `uc?export=view` URLs
@@ -100,8 +107,12 @@ export default function DriveUploadField({
 
     try {
       setPhase('auth')
-      // getDriveToken() returns null once the ~1h token expired → re-prompt.
-      if (!getDriveToken()) await requestDriveToken()
+      // No token (first use or the ~1h one expired) → same-tab Google consent.
+      // The form draft is already saved, so the admin comes back to this spot.
+      if (!getDriveToken()) {
+        beginDriveAuth()
+        return
+      }
 
       setPhase('uploading')
       const result = await uploadToDrive(file, {
@@ -254,7 +265,7 @@ export default function DriveUploadField({
 
           {phase === 'auth' && !value && (
             <p aria-live="polite" className="mt-2 text-[10px] text-coal/50">
-              لو النافذة مش ظاهرة، اسمح للنوافذ المنبثقة من الموقع.
+              بنحوّلك لصفحة جوجل في نفس التاب…
             </p>
           )}
         </div>
@@ -266,9 +277,15 @@ export default function DriveUploadField({
         </p>
       )}
 
+      {notice && (
+        <p role="status" className="mt-2 border border-green-300 bg-green-50 px-3 py-2 text-[11px] leading-5 text-green-900">
+          {notice}
+        </p>
+      )}
+
       {authFailed && lastFile && (
         <div className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
-          <p>لو نافذة جوجل مش ظاهرة، اسمح للنوافذ المنبثقة من الموقع الأول.</p>
+          <p>هتفتح صفحة جوجل في نفس التاب، وبعد الموافقة ارجع هنا واختار الصورة تاني.</p>
           <button
             type="button"
             onClick={() => void handleFile(lastFile ?? undefined)}
