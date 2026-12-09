@@ -106,6 +106,7 @@ export default function ProductForm({
   const [newColorHex, setNewColorHex] = useState('#5B6341')
   const [colorError, setColorError] = useState<string | null>(null)
   const [colorNotice, setColorNotice] = useState<string | null>(null)
+  const [blockedColor, setBlockedColor] = useState<{ key: string; message: string } | null>(null)
   const [missingFields, setMissingFields] = useState<string[]>([])
   const [freeShipping, setFreeShipping] = useState<boolean>(() => draft?.freeShipping ?? product?.free_shipping ?? false)
   const saveColor = useSaveColor()
@@ -124,14 +125,17 @@ export default function ProductForm({
     })
   }, [values, sizes, colors, images, stock, freeShipping, product?.id])
 
-  async function removeColor(key: string) {
+  async function removeColor(key: string, force = false) {
     setColorError(null)
     setColorNotice(null)
     try {
-      await deleteColor.mutateAsync(key)
+      await deleteColor.mutateAsync({ key, force })
+      setBlockedColor(null)
       setColorNotice('تم حذف اللون من القائمة.')
     } catch (error) {
-      setColorError(error instanceof Error ? error.message : catalogError(error))
+      const message = error instanceof Error ? error.message : catalogError(error)
+      setColorError(message)
+      setBlockedColor({ key, message })
     }
   }
 
@@ -436,6 +440,20 @@ export default function ProductForm({
                   ))}
                 </ul>
               </details>
+            )}
+
+            {blockedColor && (
+              <div className="border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-5 text-amber-900">
+                <p>لو حذفته برضه، المنتجات هتفضل بكود اللون من غير اسم أو لون معروف.</p>
+                <button
+                  type="button"
+                  onClick={() => void removeColor(blockedColor.key, true)}
+                  disabled={deleteColor.isPending}
+                  className="mt-1.5 border border-amber-400 bg-white px-3 py-1 font-semibold disabled:opacity-40"
+                >
+                  احذفه برضه
+                </button>
+              </div>
             )}
 
             {(colorError || colorNotice) && (
