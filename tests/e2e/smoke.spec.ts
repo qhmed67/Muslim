@@ -77,18 +77,13 @@ test('hero copy sits in the left image whitespace on desktop and tablet', async 
   }
 })
 
-test('hero wash fades from the left on wide screens and from the bottom on phones', async ({ page }) => {
+test('only phones fade the hero photo, from the bottom upward', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   const photo = await page.locator('.muslim-hero-picture img').boundingBox()
   expect(photo!.width).toBeCloseTo(1440, 0)
-  // Wide screens fade the photo behind the copy, from the left.
-  const wideWash = await page.locator('.muslim-hero-wash').evaluate((el) => ({
-    backgroundImage: getComputedStyle(el).backgroundImage,
-    width: el.getBoundingClientRect().width,
-  }))
-  expect(wideWash.backgroundImage).toContain('linear-gradient(90deg')
-  expect(wideWash.width).toBeCloseTo(photo!.width, 0)
+  // Wide screens show the photo untouched.
+  await expect(page.locator('.muslim-hero-wash')).toBeHidden()
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()

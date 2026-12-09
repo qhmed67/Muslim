@@ -58,22 +58,6 @@
   display: none;
 }
 
-@media (min-width: 768px) {
-  .muslim-hero-wash {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      rgb(239 232 220 / 0.94) 0%,
-      rgb(239 232 220 / 0.88) 38%,
-      rgb(239 232 220 / 0.5) 56%,
-      rgb(239 232 220 / 0) 72%
-    );
-  }
-}
-
 /* The mockup centres the copy between the logo column and the rack, on the
    photo itself; padding drives that offset so the column is not pinned to an
    arbitrary left edge. */
