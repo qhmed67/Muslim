@@ -5,12 +5,16 @@ import { useBasketPhotos } from '../../components/useBasketPhotos'
 import { useBasket } from './context'
 import { basketKey, itemSubtotal } from './types'
 import { bundleSavings, savingsTotal, useBundles } from '../offers/bundles'
+import { applySingleOffers, useSingleOffers } from '../offers/singleOffers'
 
 export default function BasketPage() {
   const { items, subtotalPiasters, setQty, remove } = useBasket()
   const basketPhoto = useBasketPhotos()
   const bundles = useBundles()
-  const savingsPiasters = savingsTotal(bundleSavings(items, bundles.data ?? []))
+  const singleOffers = useSingleOffers()
+  const appliedSingle = applySingleOffers(items, singleOffers.data ?? [])
+  const singleSavingsPiasters = appliedSingle.savings
+  const savingsPiasters = savingsTotal(bundleSavings(appliedSingle.items, bundles.data ?? []))
   if (items.length === 0)
     return (
       <section className="mx-auto max-w-[1200px] px-4 py-16">
@@ -133,6 +137,12 @@ export default function BasketPage() {
             <p className="mt-2 flex items-center justify-between gap-3 text-sm text-clay">
               <span>خصم عرض الطقم</span>
               <span>−<Money piasters={savingsPiasters} /></span>
+            </p>
+          )}
+          {singleSavingsPiasters > 0 && (
+            <p className="mt-2 flex items-center justify-between gap-3 text-sm text-clay">
+              <span>خصم عرض المنتج</span>
+              <span>−<Money piasters={singleSavingsPiasters} /></span>
             </p>
           )}
           <p className="mt-4 text-xs leading-6 text-coal/60">
