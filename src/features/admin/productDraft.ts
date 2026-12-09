@@ -25,14 +25,15 @@ export type ProductDraft = {
 }
 
 const KEY = 'muslim:admin:product-draft:v1'
+const RETURN_KEY = 'muslim:admin:drive-return:v1'
 const MAX_AGE_MS = 2 * 60 * 60 * 1000
 
-export function loadProductDraft(productId: string | null): ProductDraft | null {
+/** The newest draft, whatever product it belongs to. */
+export function readProductDraft(): ProductDraft | null {
   try {
     const raw = sessionStorage.getItem(KEY)
     if (!raw) return null
     const draft = JSON.parse(raw) as ProductDraft
-    if (draft.productId !== productId) return null
     if (!draft.savedAt || Date.now() - draft.savedAt > MAX_AGE_MS) {
       sessionStorage.removeItem(KEY)
       return null
@@ -40,6 +41,30 @@ export function loadProductDraft(productId: string | null): ProductDraft | null 
     return draft
   } catch {
     return null
+  }
+}
+
+export function loadProductDraft(productId: string | null): ProductDraft | null {
+  const draft = readProductDraft()
+  return draft && draft.productId === productId ? draft : null
+}
+
+/** Set just before leaving for Google, so the form reopens on the way back. */
+export function markDriveReturn(): void {
+  try {
+    sessionStorage.setItem(RETURN_KEY, '1')
+  } catch {
+    // Storage can be disabled; the draft still exists, the form just won't reopen.
+  }
+}
+
+export function takeDriveReturn(): boolean {
+  try {
+    const value = sessionStorage.getItem(RETURN_KEY) === '1'
+    sessionStorage.removeItem(RETURN_KEY)
+    return value
+  } catch {
+    return false
   }
 }
 
