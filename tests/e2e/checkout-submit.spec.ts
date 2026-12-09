@@ -89,3 +89,40 @@ test('checkout retry preserves idempotency key after a server error', async ({ p
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
   expect(keys[1]).toBe(keys[0])
 })
+
+test('checkout explains a dropped connection and keeps the idempotency key', async ({ page }) => {
+  await page.addInitScript((basket) => {
+    localStorage.setItem('muslim:basket:v2', JSON.stringify(basket))
+  }, BASKET)
+
+  const keys: string[] = []
+  let calls = 0
+  await page.route('**/*', async (route) => {
+    if (!new URL(route.request().url()).pathname.endsWith('/functions/v1/create-order')) {
+      await route.continue()
+      return
+    }
+    keys.push((route.request().postDataJSON() as { idempotency_key: string }).idempotency_key)
+    calls += 1
+    if (calls === 1) {
+      // The request may have reached the function; the response never arrived.
+      await route.abort('failed')
+      return
+    }
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify(ORDER),
+    })
+  })
+
+  await reachReview(page)
+  await page.getByRole('button', { name: 'أكد الطلب' }).click()
+  await expect(page.getByRole('alert')).toContainText('الاتصال اتقطع')
+
+  await page.getByRole('button', { name: 'أكد الطلب' }).click()
+  await expect(page.getByRole('heading', { name: 'تم استلام طلبك' })).toBeVisible()
+
+  expect(calls).toBe(2)
+  expect(keys[1]).toBe(keys[0])
+})
