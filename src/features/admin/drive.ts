@@ -94,7 +94,7 @@ export function beginDriveAuth(): void {
   url.searchParams.set('response_type', 'token')
   url.searchParams.set('scope', OAUTH_SCOPE)
   url.searchParams.set('include_granted_scopes', 'true')
-  url.searchParams.set('prompt', 'select_account')
+  url.searchParams.set('prompt', 'select_account consent')
   url.searchParams.set('state', state)
   window.location.assign(url.toString())
 }
