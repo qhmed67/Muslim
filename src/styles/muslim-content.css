@@ -200,6 +200,7 @@
 /* The mockup's card is a hanger shot that bleeds to the card edge, with the
    name, price and colours underneath it. */
 .muslim-home-card-media {
+  position: relative;
   display: flex;
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -208,6 +209,20 @@
   overflow: hidden;
   border-radius: 8px;
   background: #F1ECE3;
+}
+
+.muslim-sold-out {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 1;
+  border-radius: 999px;
+  background: rgb(13 13 11 / 0.82);
+  color: #f4f0e8;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
 }
 
 .muslim-home-card-media img {

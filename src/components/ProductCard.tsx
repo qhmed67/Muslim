@@ -29,11 +29,7 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
           ) : (
             <HoodieGlyph color={color} />
           )}
-          {soldOut && (
-            <span className="absolute inset-x-0 bottom-0 bg-coal/80 py-1 text-center text-[10px] font-semibold text-bone">
-              نفد المخزون
-            </span>
-          )}
+          {soldOut && <span className="muslim-sold-out">نفد المخزون</span>}
         </div>
         <div className="muslim-home-card-body">
           <h3>{title ?? product.name}</h3>
