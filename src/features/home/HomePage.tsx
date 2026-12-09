@@ -16,7 +16,7 @@ export default function HomePage() {
           <source
             type="image/webp"
             media="(min-width: 1024px)"
-            srcSet="/products/hero-clothing-1920.webp 1920w, /products/hero-clothing-1280.webp 1280w"
+            srcSet="/products/hero-clothing-wide-1493.webp 1493w, /products/hero-clothing-wide-1024.webp 1024w"
             sizes="100vw"
           />
           <source
