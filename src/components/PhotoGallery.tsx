@@ -64,17 +64,17 @@ export function PhotoGallery({
               type="button"
               aria-label="الصورة السابقة"
               onClick={() => move(-1)}
-              className="absolute start-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl shadow-sm"
+              className="absolute end-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl shadow-sm"
             >
-              ›
+              ‹
             </button>
             <button
               type="button"
               aria-label="الصورة التالية"
               onClick={() => move(1)}
-              className="absolute end-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl shadow-sm"
+              className="absolute start-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-xl shadow-sm"
             >
-              ‹
+              ›
             </button>
             <span className="absolute bottom-2 start-1/2 -translate-x-1/2 rounded-full bg-white/85 px-2 py-0.5 font-mono text-[10px] text-coal/70">
               {current + 1} / {images.length}
