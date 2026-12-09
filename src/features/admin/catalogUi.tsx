@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { colorLabel, normalizeHex } from '../catalog/colors'
 import { STOCK_STATUS_LABEL } from '../catalog/colorsApi'
@@ -327,6 +327,67 @@ export function TagInput({
   )
 }
 
+/**
+ * Admin dialog. Bottom sheet on phones, centered card from sm up, so a form
+ * opened from a button at the top of a long list is always visible.
+ */
+export function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+}) {
+  const panel = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panel.current?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previous
+    }
+  }, [onClose])
+
+  return (
+    <div
+      className="admin-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-coal/55 sm:items-center sm:p-6"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="admin-modal max-h-[92dvh] w-full max-w-2xl overflow-y-auto border border-sand bg-white shadow-2xl outline-none sm:max-h-[85vh]"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-sand bg-white/95 px-4 py-3 backdrop-blur">
+          <h2 className="text-sm font-bold">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="grid h-9 w-9 place-items-center border border-sand text-lg leading-none transition-[border-color,background-color,transform] duration-150 hover:border-coal active:scale-95"
+          >
+            ×
+          </button>
+        </div>
+        <div className="p-4">{children}</div>
+      </div>
+    </div>
+  )
+}
+
 export function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <section className="border border-sand bg-white">
@@ -378,7 +439,7 @@ export function GhostButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-40 ${styles}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 border px-3 py-2 text-xs font-semibold transition-[color,background-color,border-color,transform,opacity] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none disabled:opacity-40 ${styles}`}
     >
       {children}
     </button>
@@ -403,7 +464,7 @@ export function IconButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="grid h-9 w-9 shrink-0 place-items-center border border-sand text-xs text-coal/60 transition-colors hover:border-coal hover:text-coal disabled:opacity-30"
+      className="grid h-9 w-9 shrink-0 place-items-center border border-sand text-xs text-coal/60 transition-[color,border-color,transform] duration-150 hover:border-coal hover:text-coal active:scale-90 motion-reduce:transition-none disabled:opacity-30"
     >
       {children}
     </button>

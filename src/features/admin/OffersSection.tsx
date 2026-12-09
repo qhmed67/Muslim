@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { formatMoney } from '../../lib/money'
-import { GhostButton, Note, NumberField, Panel, SelectField, SwitchField, TextField } from './catalogUi'
+import { ADMIN_INPUT_CLASS, FieldShell, GhostButton, Modal, Note, NumberField, Panel, SelectField, SwitchField, TextField } from './catalogUi'
+import { Countdown } from './Countdown'
+import BundlesPanel from './BundlesPanel'
+
 import {
   offerState,
   useDeleteOffer,
@@ -10,11 +13,17 @@ import {
   type OfferRow,
 } from './offersApi'
 
+const TODAY = new Date().toISOString().slice(0, 10)
+
 /**
  * Offers: "buy this many, for this price", optionally until a date.
  *
  * Deliberately one row per offer with four things to fill in. The customer side reads
  * it at checkout, so an offer that is live here is the price the order is charged.
+ */
+/**
+ * Live time left on an offer. Ticks once a minute; the server already refuses
+ * expired offers, this is only what the owner sees.
  */
 export default function OffersSection() {
   const offers = useOffers()
@@ -73,6 +82,7 @@ export default function OffersSection() {
   const error = saveOffer.isError ? 'تعذّر حفظ العرض. تأكد إن السعر أقل من سعر المنتج.' : null
 
   return (
+    <div className="space-y-4">
     <Panel
       title="العروض"
       actions={
@@ -91,7 +101,8 @@ export default function OffersSection() {
       </p>
 
       {formOpen && (
-        <div className="mb-5 space-y-4 border border-sand bg-bone/40 p-4">
+        <Modal title={editing ? 'تعديل العرض' : 'عرض جديد'} onClose={reset}>
+          <div className="space-y-4">
           <SelectField label="المنتج" value={productId} onChange={setProductId}>
             <option value="">اختر منتج</option>
             {(products.data ?? []).map((product) => (
@@ -106,13 +117,16 @@ export default function OffersSection() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="اسم العرض (اختياري)" value={title} onChange={setTitle} placeholder="مثال: عرض أسبوع" />
-            <TextField
-              label="ينتهي في (اختياري)"
-              value={endsAt}
-              onChange={setEndsAt}
-              hint="سيبه فاضي لو العرض مفيهوش تاريخ"
-              ltr
-            />
+            <FieldShell label="ينتهي في (اختياري)" hint="سيبه فاضي لو العرض مفيهوش تاريخ">
+              <input
+                type="date"
+                dir="ltr"
+                min={TODAY}
+                value={endsAt}
+                onChange={(event) => setEndsAt(event.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </FieldShell>
           </div>
           <SwitchField label="مفعّل" checked={active} onChange={setActive} hint="العرض بيظهر فوراً لما يكون مفعّل" />
           {error && <Note tone="error">{error}</Note>}
@@ -123,7 +137,8 @@ export default function OffersSection() {
           >
             {saveOffer.isPending ? 'بيحفظ…' : editing ? 'حفظ التعديل' : 'إضافة العرض'}
           </GhostButton>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {offers.isPending && <p className="text-xs text-coal/50">بيحمّل…</p>}
@@ -147,6 +162,7 @@ export default function OffersSection() {
                     {offer.qty > 1 ? `${offer.qty} قطع بـ` : 'قطعة واحدة بـ'} {formatMoney(offer.price_piasters)}
                     {offer.ends_at ? ` · لحد ${new Date(offer.ends_at).toLocaleDateString('ar-EG')}` : ' · بدون تاريخ'}
                   </p>
+                  <p className="mt-1">{<Countdown endsAt={offer.ends_at} />}</p>
                 </div>
                 <span
                   className={`border px-2 py-0.5 text-[10px] font-semibold ${
@@ -172,5 +188,7 @@ export default function OffersSection() {
         </ul>
       )}
     </Panel>
+    <BundlesPanel />
+    </div>
   )
 }

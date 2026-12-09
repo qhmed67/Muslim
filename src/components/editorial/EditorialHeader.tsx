@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { Menu, Search, ShoppingBag, X } from 'lucide-react'
+import { Menu, ShoppingBag, X } from 'lucide-react'
 import { BrandLogo } from '../BrandLogo'
 import { AccountMenu } from '../AccountMenu'
 import { useBasket } from '../../features/basket/context'
@@ -66,9 +66,6 @@ export function EditorialHeader() {
         </nav>
 
         <div className="muslim-header-actions">
-          <Link to="/catalog" className="muslim-icon-button" aria-label="تصفح المنتجات">
-            <Search aria-hidden="true" />
-          </Link>
           <AccountMenu />
           <Link
             to="/basket"

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { GhostButton, IconButton, Note, NumberField, SelectField, SwitchField, TextField } from './catalogUi'
+import { GhostButton, IconButton, Modal, Note, NumberField, SelectField, SwitchField, TextField } from './catalogUi'
 import { categorySchema, slugify, type CategoryValues } from './catalogForms'
 import {
   catalogError,
@@ -27,6 +27,7 @@ const EMPTY: CategoryValues = { name_ar: '', slug: '', sort: 0, active: true }
 export default function CategoriesSection() {
   const queryClient = useQueryClient()
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [slugTouched, setSlugTouched] = useState(false)
   const [message, setMessage] = useState<{ tone: 'info' | 'error' | 'warn'; text: string } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<AdminCategory | null>(null)
@@ -56,6 +57,7 @@ export default function CategoriesSection() {
   function fill(category: AdminCategory | null) {
     form.reset(category ? { name_ar: category.name_ar, slug: category.slug, sort: category.sort, active: category.active } : { ...EMPTY, sort: (rows.at(-1)?.sort ?? 0) + 10 })
     setEditingId(category?.id ?? null)
+    setFormOpen(true)
     setSlugTouched(Boolean(category))
     setMessage(null)
   }
@@ -66,6 +68,7 @@ export default function CategoriesSection() {
       setEditingId(category.id)
       setSlugTouched(true)
       setMessage({ tone: 'info', text: editingId ? 'تم حفظ الفئة.' : `تمت إضافة "${category.name_ar}".` })
+      setFormOpen(false)
       await refresh()
     },
     onError: (error) => setMessage({ tone: 'error', text: catalogError(error) }),
@@ -132,7 +135,7 @@ export default function CategoriesSection() {
       )}
       {message && <Note tone={message.tone}>{message.text}</Note>}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-4">
         <div className="border border-sand bg-white">
           {categoriesQuery.isPending ? (
             <p className="p-6 text-center text-xs text-coal/50">بنحمّل الفئات…</p>
@@ -227,11 +230,13 @@ export default function CategoriesSection() {
           )}
         </div>
 
+        {formOpen && (
+          <Modal title={editingId ? 'تعديل الفئة' : 'فئة جديدة'} onClose={() => setFormOpen(false)}>
         <form
           noValidate
           onSubmit={form.handleSubmit((data) => save.mutate(data))}
           aria-label={editingId ? 'تعديل فئة' : 'إضافة فئة'}
-          className="space-y-4 border border-sand bg-white p-4 lg:sticky lg:top-24"
+          className="space-y-4"
         >
           <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">
             {editingId ? 'تعديل الفئة' : 'إضافة فئة'}
@@ -288,6 +293,8 @@ export default function CategoriesSection() {
             )}
           </div>
         </form>
+          </Modal>
+        )}
       </div>
     </div>
   )
