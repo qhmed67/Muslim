@@ -6,6 +6,7 @@ import { EditorialHeader } from './components/editorial/EditorialHeader'
 import { EditorialFooter } from './components/editorial/EditorialFooter'
 import { BasketProvider } from './features/basket/BasketProvider'
 import BasketPage from './features/basket/BasketPage'
+import { useColors } from './features/catalog/colorsApi'
 import CatalogPage from './features/catalog/CatalogPage'
 import ProductPage from './features/catalog/ProductPage'
 import HomePage from './features/home/HomePage'
@@ -82,6 +83,9 @@ function AuthCallback() {
 }
 
 export default function App() {
+  // Warm the colour registry once: every swatch (home, catalog, product, basket)
+  // then resolves an admin-created colour instead of the grey fallback.
+  useColors()
   return (
     <BrowserRouter>
       <BasketProvider>
