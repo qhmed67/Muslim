@@ -404,7 +404,13 @@ async function applyOrder(table: 'categories' | 'products', rows: SortRow[]): Pr
 
 /** Turn a Supabase/Postgres error into something an Arabic-speaking admin reads. */
 export function catalogError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error ?? '')
+  // PostgREST returns plain objects ({ message, code, details }), not Errors.
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message?: unknown }).message ?? '')
+        : String(error ?? '')
   const value = message.toLowerCase()
 
   if (value.includes('duplicate key') || value.includes('23505')) {
