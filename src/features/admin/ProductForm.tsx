@@ -36,7 +36,6 @@ import type { AdminCategory, AdminProduct, ProductImage, VariantRow } from './ty
  */
 
 const DEFAULT_SIZES = ['S', 'M', 'L', 'XL']
-const DRIVE_FOLDER = 'muslim-products'
 
 const FIELD_LABELS: Partial<Record<keyof ProductValues, string>> = {
   category_id: 'الفئة',
@@ -243,6 +242,11 @@ export default function ProductForm({
   }
 
   const cleanSizes = useMemo(() => normalizeTags(sizes, 16), [sizes])
+  // Drive layout: MUSLIM / <category> / <product>, files named <product> — <colour>.
+  const categoryName =
+    categories.find((category) => category.id === (values.category_id ?? ''))?.name_ar?.trim() || 'بدون فئة'
+  const productFolderName = values.name_ar?.trim() || values.slug?.trim() || 'منتج جديد'
+  const photoFolderPath = ['MUSLIM', categoryName, productFolderName]
   const cleanColors = useMemo(() => normalizeTags([...new Set(colors)], 40), [colors])
   const grid = useMemo(() => buildVariantGrid(cleanSizes, cleanColors), [cleanSizes, cleanColors])
 
@@ -553,7 +557,8 @@ export default function ProductForm({
                                     return next
                                   })
                                 }
-                                folderName={DRIVE_FOLDER}
+                                folderPath={photoFolderPath}
+                                fileBaseName={`${productFolderName} — ${colorLabel(key)}`}
                               />
                               <TextField
                                 label="النص البديل (alt)"
@@ -574,7 +579,8 @@ export default function ProductForm({
                           onChange={(url) => {
                             if (url) setImages((current) => [...current, { url, alt: '', color: key }])
                           }}
-                          folderName={DRIVE_FOLDER}
+                          folderPath={photoFolderPath}
+                                fileBaseName={`${productFolderName} — ${colorLabel(key)}`}
                           deleteOnRemove
                         />
                       </div>
