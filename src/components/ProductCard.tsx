@@ -27,11 +27,15 @@ export function ProductCard({ product, title, href, eager, fixedColor }: Product
     (fixedColor
       ? `/product/${product.slug}?color=${encodeURIComponent(fixedColor)}`
       : `/product/${product.slug}`)
-  const color = fixedColor ?? product.colors[0] ?? 'black'
+  const knownColors = product.colors.filter((entry) => colorLabel(entry) !== entry)
+  const color = fixedColor ?? knownColors[0] ?? product.colors[0] ?? 'black'
   // A deleted palette colour leaves its raw key on the product. Never print
   // that code on the card: no suffix, no swatch.
   const colorName = colorLabel(color)
-  const knownColors = product.colors.filter((entry) => colorLabel(entry) !== entry)
+  // Split cards name their colour. A single (unsplit) card names it only
+  // when the product has exactly one known colour — with several colours
+  // in one card, no colour is named outside the dots.
+  const showColorName = colorName !== color && (Boolean(fixedColor) || knownColors.length === 1)
   const photo = productImageFor(product, color)
   const colorVariants = fixedColor
     ? product.variants.filter((variant) => variant.color === fixedColor)
@@ -108,7 +112,7 @@ export function ProductCard({ product, title, href, eager, fixedColor }: Product
         <h3>
           <Link to={target}>
             {title ?? product.name}
-            {colorName !== color ? ` — ${colorName}` : ''}
+            {showColorName ? ` — ${colorName}` : ''}
           </Link>
         </h3>
         <p className="muslim-home-card-price">
