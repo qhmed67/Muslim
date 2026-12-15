@@ -23,7 +23,10 @@ export function productImage(_slug: string, color?: string | null): string | nul
  * render. Returns null when there is no image at all (glyph fallback).
  */
 export function productImageFor(product: Product, color?: string | null): string | null {
-  const uploaded = product.images?.find((image) => image.url)?.url
+  const matching = color
+    ? product.images?.find((image) => image.url && image.color === color)?.url
+    : undefined
+  const uploaded = matching ?? product.images?.find((image) => image.url)?.url
   if (uploaded) return toDriveImageUrl(uploaded)
   return productImage(product.slug, color)
 }

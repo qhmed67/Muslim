@@ -1,3 +1,4 @@
+import { driveFileId } from '../../lib/driveUrl'
 import { hasBackend, supabase } from '../../lib/supabase'
 import type {
   AdminCategory,
@@ -78,6 +79,7 @@ function imageList(value: unknown): ProductImage[] {
     .map((item) => ({
       url: typeof item.url === 'string' ? item.url : typeof item.src === 'string' ? item.src : '',
       alt: typeof item.alt === 'string' ? item.alt : '',
+      ...(typeof item.color === 'string' && item.color.trim() ? { color: item.color.trim() } : {}),
     }))
     .filter((image) => image.url.length > 0)
 }
@@ -147,8 +149,24 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
  * which case the products move first — never orphans.
  */
 export async function deleteCategory(id: string, moveTo?: string | null): Promise<DeleteCategoryResult> {
-  const result = await localCategoryGuard(id, moveTo)
-  return result === 'missing-function' ? fallbackDeleteCategory(id, moveTo) : result
+  const { data: category } = await client().from('categories').select('name_ar').eq('id', id).maybeSingle()
+  const guarded = await localCategoryGuard(id, moveTo)
+  const result = guarded === 'missing-function' ? await fallbackDeleteCategory(id, moveTo) : guarded
+
+  // Best-effort: trash the category's Drive folder only when it is empty
+  // (products moved elsewhere keep their files where they are).
+  if (result.ok && typeof category?.name_ar === 'string' && category.name_ar.trim()) {
+    try {
+      const drive = await import('./drive')
+      if (drive.getDriveToken()) {
+        const folderId = await drive.findDriveFolderPath(['MUSLIM', category.name_ar.trim()])
+        if (folderId) await drive.trashDriveFolderIfEmpty(folderId)
+      }
+    } catch {
+      // Cleanup only; the category is already gone from the database.
+    }
+  }
+  return result
 }
 
 /** How many products a category holds — used by the fallback delete path. */
@@ -316,11 +334,69 @@ export const createProduct = (input: ProductInput) => saveProduct(input)
 
 export const updateProduct = (id: string, input: ProductInput) => saveProduct(input, id)
 
+/** Trash Drive files no other product still references. Best-effort only. */
+async function trashUnsharedDriveFiles(productId: string, images: unknown): Promise<void> {
+  const ownIds = [
+    ...new Set(
+      imageList(images)
+        .map((image) => driveFileId(image.url))
+        .filter((fileId): fileId is string => Boolean(fileId)),
+    ),
+  ]
+  if (ownIds.length === 0) return
+
+  const { data: others } = await client().from('products').select('id,images').neq('id', productId)
+  const shared = new Set(
+    ((others ?? []) as Array<{ images?: unknown }>).flatMap((row) =>
+      imageList(row.images)
+        .map((image) => driveFileId(image.url))
+        .filter((fileId): fileId is string => Boolean(fileId)),
+    ),
+  )
+
+  const drive = await import('./drive')
+  for (const fileId of ownIds) {
+    if (!shared.has(fileId)) await drive.trashDriveFile(fileId)
+  }
+}
+
 export async function deleteProduct(id: string): Promise<void> {
-  // Variants disappear with the product (FK on delete cascade). Drive files stay
-  // where they are: the same image URL can be referenced by another product.
-  const { error } = await client().from('products').delete().eq('id', id)
+  const db = client()
+  const { data: existing } = await db
+    .from('products')
+    .select('name_ar,category_id,images')
+    .eq('id', id)
+    .maybeSingle()
+
+  // Variants disappear with the product (FK on delete cascade).
+  const { error } = await db.from('products').delete().eq('id', id)
   fail('تعذّر حذف المنتج', error)
+
+  // Best-effort Drive cleanup after the row is gone: trash this product's
+  // photos (unless another product shares one), then its folder if empty.
+  // Skipped silently when the admin has not signed in to Drive this session.
+  try {
+    const drive = await import('./drive')
+    if (!drive.getDriveToken() || !existing) return
+    await trashUnsharedDriveFiles(id, existing.images)
+
+    const productName = typeof existing.name_ar === 'string' ? existing.name_ar.trim() : ''
+    const categoryId = typeof existing.category_id === 'string' ? existing.category_id : null
+    if (productName && categoryId) {
+      const { data: category } = await db
+        .from('categories')
+        .select('name_ar')
+        .eq('id', categoryId)
+        .maybeSingle()
+      const categoryName = typeof category?.name_ar === 'string' ? category.name_ar.trim() : ''
+      if (categoryName) {
+        const folderId = await drive.findDriveFolderPath(['MUSLIM', categoryName, productName])
+        if (folderId) await drive.trashDriveFolderIfEmpty(folderId)
+      }
+    }
+  } catch {
+    // Cleanup only; the product is already gone from the database.
+  }
 }
 
 /** Insert missing variants, fix changed stock, drop variants outside the grid. */

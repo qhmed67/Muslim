@@ -528,6 +528,103 @@ export function StockStatusPicker({
 }
 
 /**
+ * Palette colour picker with a swatch on the button and beside every name.
+ * A native select cannot render a colour, so this is a small listbox instead.
+ */
+export function PaletteColorSelect({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  placeholder,
+}: {
+  value: string
+  onChange: (key: string) => void
+  options: readonly { key: string; label: string; hex: string }[]
+  ariaLabel: string
+  placeholder?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const current = options.find((option) => option.key === value)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={root} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setOpen((next) => !next)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={ariaLabel}
+        className="flex h-10 w-full items-center gap-2 border border-sand bg-white px-3 text-sm outline-none transition-colors hover:border-coal/40"
+      >
+        <span
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10 ${
+            current ? '' : 'border border-dashed border-coal/40 bg-transparent'
+          }`}
+          style={current ? { backgroundColor: current.hex } : undefined}
+        />
+        <span className={`min-w-0 flex-1 truncate text-start ${current ? '' : 'text-coal/45'}`}>
+          {current?.label ?? placeholder ?? ariaLabel}
+        </span>
+        <span aria-hidden="true">▾</span>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label={ariaLabel}
+          className="absolute inset-x-0 z-30 mt-1 max-h-64 overflow-y-auto border border-sand bg-white p-1 shadow-lg"
+        >
+          {options.length === 0 && (
+            <li className="px-2 py-2 text-[11px] text-coal/45">لا توجد ألوان بعد</li>
+          )}
+          {options.map((option) => (
+            <li key={option.key}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === option.key}
+                onClick={() => {
+                  onChange(option.key)
+                  setOpen(false)
+                }}
+                className="flex w-full items-center gap-2 px-2 py-2 text-start text-xs hover:bg-bone"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
+                  style={{ backgroundColor: option.hex }}
+                />
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                {value === option.key && <span aria-hidden="true">✓</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/**
  * A colour swatch plus an inline picker. The native <input type="color"> opens the OS
  * picker, which on Chrome and Safari includes the HSV wheel/gradient — the owner gets
  * any colour without us shipping a picker, and a hex field covers the rest.

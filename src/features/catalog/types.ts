@@ -9,8 +9,8 @@ export type ProductVariant = {
   status: StockStatus
 }
 
-/** One entry of products.images jsonb: [{ url, alt }] — admin uploads via Google Drive. */
-export type ProductImageRef = { url: string; alt?: string }
+/** One entry of products.images jsonb: [{ url, alt, color? }] — admin uploads via Google Drive. */
+export type ProductImageRef = { url: string; alt?: string; color?: string }
 
 export type Product = {
   slug: string

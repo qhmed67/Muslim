@@ -114,8 +114,8 @@ export type AdminOrder = {
 /* The admin catalog screens (categories + products). Column names match
    0001_catalog.sql and 0004_muslim_retail_cod.sql exactly. */
 
-/** One entry of products.images jsonb: [{ url, alt }]. */
-export type ProductImage = { url: string; alt: string }
+/** One entry of products.images jsonb: [{ url, alt, color? }] — color ties the photo to a colour. */
+export type ProductImage = { url: string; alt: string; color?: string }
 
 export type VariantRow = {
   id?: string

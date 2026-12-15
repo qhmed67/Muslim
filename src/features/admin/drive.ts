@@ -175,6 +175,10 @@ export type DriveUploadResult = {
 export type DriveUploadOptions = {
   /** Create (or reuse) a Drive folder with this name as the parent. */
   folderName?: string
+  /** Nested folders to create/reuse in order, e.g. [MUSLIM, category, product]. */
+  folderPath?: string[]
+  /** Desired file name (extension added from the MIME type when missing). */
+  fileName?: string
   /** 0 → 1, for progress bars on the upload itself. */
   onProgress?: (fraction: number) => void
 }
@@ -237,28 +241,127 @@ async function authorizedHeaders(): Promise<HeadersInit> {
   return { Authorization: `Bearer ${token}` }
 }
 
-/** Find a Drive folder by name (files the app created) or create it. */
-async function findOrCreateFolder(name: string): Promise<string> {
+/** Folder ids by parent+name for this session; uploads reuse the same tree. */
+const folderCache = new Map<string, string>()
+
+// Drive names cannot contain / or a backslash, and control characters only
+// break queries. Admin-typed product/category/colour names are sanitized
+// once here so every folder and file lookup uses the same safe form.
+function sanitizeDriveName(name: string): string {
+  const cleaned = name
+    .replace(/[/\\\u0000-\u001f]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned || 'بدون اسم'
+}
+
+function escapeQueryValue(value: string): string {
+  return value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")
+}
+
+async function findFolder(
+  rawName: string,
+  parentId: string | null,
+  create: boolean,
+): Promise<string | null> {
+  const name = sanitizeDriveName(rawName)
+  const cacheKey = `${parentId ?? 'root'}/${name}`
+  const cached = folderCache.get(cacheKey)
+  if (cached) return cached
+
+  const parentClause = parentId ? `'${parentId}' in parents` : "'root' in parents"
   const query = [
-    `name = '${name.replaceAll("'", "\\'")}'`,
+    `name = '${escapeQueryValue(name)}'`,
     "mimeType = 'application/vnd.google-apps.folder'",
     'trashed = false',
+    parentClause,
   ].join(' and ')
-  const searchUrl = `https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q=${encodeURIComponent(query)}`
+  const searchUrl = `https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&orderBy=createdTime asc&pageSize=1&q=${encodeURIComponent(query)}`
 
   const found = await driveFetch(searchUrl, { headers: await authorizedHeaders() })
   const foundBody = (await found.json()) as { files?: Array<{ id?: string }> }
   const existing = foundBody.files?.[0]?.id
-  if (existing) return existing
+  if (existing) {
+    folderCache.set(cacheKey, existing)
+    return existing
+  }
+  if (!create) return null
 
   const created = await driveFetch('https://www.googleapis.com/drive/v3/files', {
     method: 'POST',
     headers: { ...(await authorizedHeaders()), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder' }),
+    body: JSON.stringify({
+      name,
+      mimeType: 'application/vnd.google-apps.folder',
+      ...(parentId ? { parents: [parentId] } : {}),
+    }),
   })
   const createdBody = (await created.json()) as { id?: string }
   if (!createdBody.id) throw new DriveError('api', 'تعذّر إنشاء مجلد الصور في Drive.')
+  folderCache.set(cacheKey, createdBody.id)
   return createdBody.id
+}
+
+/** Find a Drive folder by name (files the app created) or create it. */
+async function findOrCreateFolder(name: string): Promise<string> {
+  const id = await findFolder(name, null, true)
+  if (!id) throw new DriveError('api', 'تعذّر إنشاء مجلد الصور في Drive.')
+  return id
+}
+
+async function findFolderPath(path: string[], create: boolean): Promise<string | null> {
+  let parentId: string | null = null
+  for (const name of path) {
+    if (!name.trim()) continue
+    parentId = await findFolder(name.trim(), parentId, create)
+    if (!parentId) return null
+  }
+  return parentId
+}
+
+async function findOrCreateFolderPath(path: string[]): Promise<string> {
+  const id = await findFolderPath(path, true)
+  if (!id) throw new DriveError('api', 'تعذّر إنشاء مجلد الصور في Drive.')
+  return id
+}
+
+/** Locate an existing folder path without creating anything (for cleanup). */
+export async function findDriveFolderPath(path: string[]): Promise<string | null> {
+  return findFolderPath(path, false)
+}
+
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+
+function withExtension(name: string, mimeType: string): string {
+  if (/\.(jpe?g|png|webp)$/i.test(name)) return name
+  const extension = EXT_BY_MIME[mimeType]
+  return extension ? `${name}.${extension}` : name
+}
+
+/** Drive allows duplicate names; suffix instead so each upload stays findable. */
+async function uniqueDriveFileName(name: string, parentId: string | null): Promise<string> {
+  if (!parentId) return name
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const extension = dot > 0 ? name.slice(dot) : ''
+  let candidate = name
+  for (let attempt = 2; attempt <= 50; attempt += 1) {
+    const query = [
+      `name = '${escapeQueryValue(candidate)}'`,
+      `'${parentId}' in parents`,
+      'trashed = false',
+    ].join(' and ')
+    const searchUrl = `https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&pageSize=1&q=${encodeURIComponent(query)}`
+    const found = await driveFetch(searchUrl, { headers: await authorizedHeaders() })
+    const foundBody = (await found.json()) as { files?: Array<{ id?: string }> }
+    if (!foundBody.files?.length) return candidate
+    candidate = `${base} ${attempt}${extension}`
+  }
+  return candidate
 }
 
 /**
@@ -284,9 +387,17 @@ async function uploadOnce(
   if (!token) throw new DriveError('auth', 'سجّل دخول جوجل الأول عشان ترفع الصورة.')
 
   let parentId: string | null = null
-  if (opts?.folderName) parentId = await findOrCreateFolder(opts.folderName)
+  if (opts?.folderPath?.length) {
+    parentId = (await findOrCreateFolderPath(opts.folderPath)) || null
+  } else if (opts?.folderName) {
+    parentId = await findOrCreateFolder(opts.folderName)
+  }
 
-  const metadata: Record<string, unknown> = { name: file.name, mimeType: file.type }
+  const desiredName = opts?.fileName
+    ? withExtension(sanitizeDriveName(opts.fileName), file.type)
+    : file.name
+  const finalName = opts?.fileName ? await uniqueDriveFileName(desiredName, parentId) : desiredName
+  const metadata: Record<string, unknown> = { name: finalName, mimeType: file.type }
   if (parentId) metadata.parents = [parentId]
 
   // XHR (not fetch) so the caller gets real upload progress events.
@@ -392,4 +503,39 @@ export async function deleteFromDrive(fileId: string): Promise<void> {
     method: 'DELETE',
     headers: await authorizedHeaders(),
   })
+}
+
+/**
+ * Move an app-created file or folder to trash (recoverable for 30 days).
+ * Best-effort by design: returns false when signed out or Drive refuses, so
+ * callers never redirect or fail a database delete over cleanup.
+ */
+export async function trashDriveFile(fileId: string | null | undefined): Promise<boolean> {
+  if (!fileId || !getDriveToken()) return false
+  try {
+    const response = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+      method: 'PATCH',
+      headers: { ...(await authorizedHeaders()), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: true }),
+    })
+    if (response.status === 401) invalidateToken()
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/** Trash a folder only when nothing untrashed is left inside it. */
+export async function trashDriveFolderIfEmpty(folderId: string | null | undefined): Promise<boolean> {
+  if (!folderId || !getDriveToken()) return false
+  try {
+    const query = `'${folderId}' in parents and trashed = false`
+    const searchUrl = `https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&pageSize=1&q=${encodeURIComponent(query)}`
+    const found = await driveFetch(searchUrl, { headers: await authorizedHeaders() })
+    const foundBody = (await found.json()) as { files?: Array<{ id?: string }> }
+    if (foundBody.files?.length) return false
+  } catch {
+    return false
+  }
+  return trashDriveFile(folderId)
 }
