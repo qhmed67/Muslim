@@ -9,11 +9,11 @@ import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduc
 import { buildVariantGrid, normalizeTags, productSchema, slugify, type ProductValues } from './catalogForms'
 import { clearProductDraft, loadProductDraft, saveProductDraft } from './productDraft'
 import {
-  ADMIN_INPUT_CLASS,
   ColorPickerField,
   GhostButton,
   Note,
   NumberField,
+  PaletteColorSelect,
   SelectField,
   StockStatusPicker,
   SwitchField,
@@ -432,36 +432,30 @@ export default function ProductForm({
           />
 
           {colors.length === 0 && (
-            <select
-              aria-label="لون المنتج"
+            <PaletteColorSelect
+              ariaLabel="لون المنتج"
+              placeholder="اختار لون المنتج…"
               value=""
-              onChange={(event) => addExistingColor(event.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            >
-              <option value="">اختار لون المنتج…</option>
-              {knownColors.map((color) => (
-                <option key={color.key} value={color.key}>{color.label}</option>
-              ))}
-            </select>
+              options={knownColors}
+              onChange={addExistingColor}
+            />
           )}
 
           {colors.map((key) => (
             <div key={key} className="space-y-3 border border-sand bg-white p-3">
               <div className="flex items-center gap-2">
                 {!multiColor ? (
-                  <select
-                    aria-label="لون المنتج"
+                  <PaletteColorSelect
+                    ariaLabel="لون المنتج"
                     value={key}
-                    onChange={(event) => replaceColorKey(key, event.target.value)}
-                    className={ADMIN_INPUT_CLASS}
-                  >
-                    {!knownColors.some((color) => color.key === key) && (
-                      <option value={key}>{colorLabel(key)}</option>
-                    )}
-                    {knownColors.map((color) => (
-                      <option key={color.key} value={color.key}>{color.label}</option>
-                    ))}
-                  </select>
+                    options={[
+                      ...(knownColors.some((color) => color.key === key)
+                        ? []
+                        : [{ key, label: colorLabel(key), hex: colorHex(key) }]),
+                      ...knownColors,
+                    ]}
+                    onChange={(next) => replaceColorKey(key, next)}
+                  />
                 ) : (
                   <>
                     <span
@@ -537,19 +531,13 @@ export default function ProductForm({
           ))}
 
           {multiColor && (
-            <select
-              aria-label="ضيف لون موجود"
+            <PaletteColorSelect
+              ariaLabel="ضيف لون موجود"
+              placeholder="ضيف لون موجود…"
               value=""
-              onChange={(event) => addExistingColor(event.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            >
-              <option value="">ضيف لون موجود…</option>
-              {knownColors
-                .filter((color) => !colors.includes(color.key))
-                .map((color) => (
-                  <option key={color.key} value={color.key}>{color.label}</option>
-                ))}
-            </select>
+              options={knownColors.filter((color) => !colors.includes(color.key))}
+              onChange={addExistingColor}
+            />
           )}
 
           {knownColors.length > 0 && (
