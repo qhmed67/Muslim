@@ -6,7 +6,7 @@ import DriveUploadField from '../../components/DriveUploadField'
 import { colorHex, colorLabel, slugifyColor } from '../catalog/colors'
 import { useColors, useDeleteColor, useSaveColor } from '../catalog/colorsApi'
 import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduct } from './catalogApi'
-import { buildVariantGrid, normalizeTags, productSchema, slugify, stockKey, type ProductValues } from './catalogForms'
+import { buildVariantGrid, normalizeTags, productSchema, slugify, type ProductValues } from './catalogForms'
 import { clearProductDraft, loadProductDraft, saveProductDraft } from './productDraft'
 import {
   ADMIN_INPUT_CLASS,
@@ -85,16 +85,30 @@ export default function ProductForm({
 
   // Tag lists and the stock grid are plain state: the tag inputs and grid cells own
   // them, and they are validated and sent with the row on submit.
+  const initialColors = draft?.colors ?? product?.colors ?? []
   const [sizes, setSizes] = useState<string[]>(() => draft?.sizes ?? (product?.sizes.length ? product.sizes : DEFAULT_SIZES))
-  const [colors, setColors] = useState<string[]>(() => draft?.colors ?? product?.colors ?? [])
-  const [images, setImages] = useState<ProductImage[]>(() => draft?.images ?? product?.images ?? [])
-  // Availability, not a count: the owner answers "is it there?" and the database keeps
-  // the number the checkout needs. Anything with no recorded status starts available.
-  const [stock, setStock] = useState<Record<string, StockStatus>>(() => {
-    if (draft) return draft.stock
+  const [colors, setColors] = useState<string[]>(() => initialColors)
+  // Legacy photos have no colour: assign them in order so black's photo stays
+  // with black, the next with the next colour, extras with the last colour.
+  const [images, setImages] = useState<ProductImage[]>(() => {
+    const base = draft?.images ?? product?.images ?? []
+    return base.map((image, index) => ({
+      ...image,
+      color:
+        image.color ??
+        (initialColors.length > 0 ? initialColors[Math.min(index, initialColors.length - 1)] : undefined),
+    }))
+  })
+  const [multiColor, setMultiColor] = useState<boolean>(() => draft?.multiColor ?? initialColors.length > 1)
+  // Availability per colour, applied to every size of that colour on save.
+  const [colorAvailability, setColorAvailability] = useState<Record<string, StockStatus>>(() => {
+    if (draft?.colorAvailability) return draft.colorAvailability
+    const rank: Record<StockStatus, number> = { out: 0, limited: 1, available: 2 }
     const map: Record<string, StockStatus> = {}
     for (const variant of product?.product_variants ?? []) {
-      map[stockKey(variant.size, variant.color)] = statusOf(variant)
+      const status = statusOf(variant)
+      const current = map[variant.color]
+      if (!current || rank[status] > rank[current]) map[variant.color] = status
     }
     return map
   })
@@ -120,10 +134,54 @@ export default function ProductForm({
       sizes,
       colors,
       images,
-      stock,
+      colorAvailability,
+      multiColor,
       freeShipping,
     })
-  }, [values, sizes, colors, images, stock, freeShipping, product?.id])
+  }, [values, sizes, colors, images, colorAvailability, multiColor, freeShipping, product?.id])
+
+  function setColorStatus(key: string, status: StockStatus) {
+    setColorAvailability((current) => ({ ...current, [key]: status }))
+  }
+
+  function replaceColorKey(oldKey: string, newKey: string) {
+    if (oldKey === newKey) return
+    setColors((current) => current.map((key) => (key === oldKey ? newKey : key)))
+    setImages((current) => current.map((image) => (image.color === oldKey ? { ...image, color: newKey } : image)))
+    setColorAvailability((current) => {
+      const next = { ...current }
+      const status = next[oldKey]
+      delete next[oldKey]
+      if (status) next[newKey] = status
+      return next
+    })
+  }
+
+  function addExistingColor(key: string) {
+    if (!key || colors.includes(key)) return
+    setColors((current) => [...current, key])
+    setColorAvailability((current) => ({ ...current, [key]: current[key] ?? 'available' }))
+  }
+
+  function removeColorEntry(key: string) {
+    if (colors.length <= 1) return
+    setColors((current) => current.filter((item) => item !== key))
+    setImages((current) => current.filter((image) => image.color !== key))
+    setColorAvailability((current) => {
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
+  function setMultiColorMode(next: boolean) {
+    setMultiColor(next)
+    if (!next && colors.length > 1) {
+      const first = colors[0]
+      setColors([first])
+      setImages((current) => current.filter((image) => image.color === first))
+    }
+  }
 
   async function removeColor(key: string, force = false) {
     setColorError(null)
@@ -149,7 +207,13 @@ export default function ProductForm({
     const key = existing?.key ?? (slugifyColor(name) || `c-${newColorHex.replace('#', '').toLowerCase()}`)
     try {
       if (!existing) await saveColor.mutateAsync({ name_ar: name, hex: newColorHex, key })
-      setColors((current) => (current.includes(key) ? current : [...current, key]))
+      if (!multiColor && colors.length === 1) {
+        // Single-colour product: a new colour replaces the current one.
+        replaceColorKey(colors[0], key)
+      } else {
+        setColors((current) => (current.includes(key) ? current : [...current, key]))
+        setColorAvailability((current) => ({ ...current, [key]: current[key] ?? 'available' }))
+      }
       setNewColorName('')
       setColorFormOpen(false)
     } catch (error) {
@@ -160,22 +224,6 @@ export default function ProductForm({
   const cleanSizes = useMemo(() => normalizeTags(sizes, 16), [sizes])
   const cleanColors = useMemo(() => normalizeTags([...new Set(colors)], 40), [colors])
   const grid = useMemo(() => buildVariantGrid(cleanSizes, cleanColors), [cleanSizes, cleanColors])
-  // Stock belongs to the size: every colour of one size shares it (0018 keeps
-  // the rows in sync). The matrix is therefore shown as one row per size.
-  const sizeStatus = (size: string): StockStatus => {
-    const list = cleanColors.map((color) => stock[stockKey(size, color)] ?? 'available')
-    if (list.includes('available')) return 'available'
-    if (list.includes('limited')) return 'limited'
-    return 'out'
-  }
-  function setSizeStatus(size: string, status: StockStatus) {
-    setStock((current) => {
-      const next = { ...current }
-      for (const color of cleanColors) next[stockKey(size, color)] = status
-      return next
-    })
-  }
-  const availableSizes = cleanSizes.filter((size) => sizeStatus(size) !== 'out').length
 
   const save = useMutation({
     mutationFn: async (input: ProductValues) => {
@@ -188,7 +236,7 @@ export default function ProductForm({
         // Kept for the sync comparison only; the trigger derives the count from the
         // status, so the value here is never written to the row.
         stock: 0,
-        stock_status: sizeStatus(cell.size),
+        stock_status: colorAvailability[cell.color] ?? 'available',
       }))
 
       const payload = {
@@ -353,55 +401,146 @@ export default function ProductForm({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TagInput
-            label="المقاسات"
-            values={sizes}
-            onChange={setSizes}
-            placeholder="مثال: L"
-            suggestions={DEFAULT_SIZES}
-            maxLength={16}
+        <TagInput
+          label="المقاسات"
+          values={sizes}
+          onChange={setSizes}
+          placeholder="مثال: L"
+          suggestions={DEFAULT_SIZES}
+          maxLength={16}
+        />
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">
+              ألوان المنتج
+            </h3>
+            <button
+              type="button"
+              onClick={() => setColorFormOpen((open) => !open)}
+              className="text-[11px] underline underline-offset-4"
+            >
+              {colorFormOpen ? 'إلغاء' : 'لون جديد'}
+            </button>
+          </div>
+
+          <SwitchField
+            label="نفس المنتج بألوان مختلفة؟"
+            hint="لو لا، المنتج له لون واحد. لو آه، كل لون ليه صورته وتوافره."
+            checked={multiColor}
+            onChange={setMultiColorMode}
           />
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold">الألوان</p>
-              <button
-                type="button"
-                onClick={() => setColorFormOpen((open) => !open)}
-                className="text-[11px] underline underline-offset-4"
-              >
-                {colorFormOpen ? 'إلغاء' : 'لون جديد'}
-              </button>
-            </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {colors.length === 0 && <p className="text-[11px] text-coal/45">اختار لون واحد على الأقل.</p>}
-              {colors.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setColors((current) => current.filter((item) => item !== key))}
-                  aria-label={`حذف ${colorLabel(key)}`}
-                  className="inline-flex items-center gap-1.5 border border-sand bg-bone px-2 py-1 text-[11px] font-semibold transition-colors hover:border-rose-300 hover:text-rose-700 disabled:opacity-40"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-3 rounded-full ring-1 ring-black/10"
-                    style={{ backgroundColor: colorHex(key) }}
-                  />
-                  {colorLabel(key)}
-                  <span aria-hidden="true" className="text-coal/40">×</span>
-                </button>
+          {colors.length === 0 && (
+            <select
+              aria-label="لون المنتج"
+              value=""
+              onChange={(event) => addExistingColor(event.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            >
+              <option value="">اختار لون المنتج…</option>
+              {knownColors.map((color) => (
+                <option key={color.key} value={color.key}>{color.label}</option>
               ))}
-            </div>
+            </select>
+          )}
 
+          {colors.map((key) => (
+            <div key={key} className="space-y-3 border border-sand bg-white p-3">
+              <div className="flex items-center gap-2">
+                {!multiColor ? (
+                  <select
+                    aria-label="لون المنتج"
+                    value={key}
+                    onChange={(event) => replaceColorKey(key, event.target.value)}
+                    className={ADMIN_INPUT_CLASS}
+                  >
+                    {!knownColors.some((color) => color.key === key) && (
+                      <option value={key}>{colorLabel(key)}</option>
+                    )}
+                    {knownColors.map((color) => (
+                      <option key={color.key} value={color.key}>{color.label}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
+                      style={{ backgroundColor: colorHex(key) }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold">{colorLabel(key)}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeColorEntry(key)}
+                      disabled={colors.length <= 1}
+                      aria-label={`حذف ${colorLabel(key)}`}
+                      className="text-[11px] font-semibold text-rose-700 disabled:opacity-30"
+                    >
+                      حذف اللون
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold">التوفر</p>
+                <StockStatusPicker
+                  label={`توفر لون ${colorLabel(key)}`}
+                  value={colorAvailability[key] ?? 'available'}
+                  onChange={(next) => setColorStatus(key, next)}
+                />
+              </div>
+
+              {images
+                .map((image, index) => ({ image, index }))
+                .filter(({ image }) => image.color === key)
+                .map(({ image, index }) => (
+                  <div key={`${image.url}-${index}`} className="space-y-2">
+                    <DriveUploadField
+                      label={`صورة ${index + 1} — ${colorLabel(key)}`}
+                      value={image.url}
+                      alt={image.alt}
+                      onChange={(url) =>
+                        setImages((current) => {
+                          const next = [...current]
+                          if (url === null) next.splice(index, 1)
+                          else next[index] = { ...next[index], url }
+                          return next
+                        })
+                      }
+                      folderName={DRIVE_FOLDER}
+                    />
+                    <TextField
+                      label="النص البديل (alt)"
+                      value={image.alt}
+                      onChange={(alt) =>
+                        setImages((current) =>
+                          current.map((item, position) => (position === index ? { ...item, alt } : item)),
+                        )
+                      }
+                      hint="بيقرأه قارئ الشاشة وبيساعد في نتايج البحث."
+                    />
+                  </div>
+                ))}
+
+              <DriveUploadField
+                label={`أضف صورة المنتج المطابقة للون — ${colorLabel(key)}`}
+                value={null}
+                onChange={(url) => {
+                  if (url) setImages((current) => [...current, { url, alt: '', color: key }])
+                }}
+                folderName={DRIVE_FOLDER}
+                deleteOnRemove
+              />
+            </div>
+          ))}
+
+          {multiColor && (
             <select
               aria-label="ضيف لون موجود"
               value=""
-              onChange={(event) => {
-                const key = event.target.value
-                if (key) setColors((current) => (current.includes(key) ? current : [...current, key]))
-              }}
+              onChange={(event) => addExistingColor(event.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
               <option value="">ضيف لون موجود…</option>
@@ -411,164 +550,67 @@ export default function ProductForm({
                   <option key={color.key} value={color.key}>{color.label}</option>
                 ))}
             </select>
-
-            {knownColors.length > 0 && (
-              <details className="border border-sand bg-white px-2 py-1.5 text-[11px]">
-                <summary className="cursor-pointer text-coal/55">
-                  إدارة الألوان ({knownColors.length})
-                </summary>
-                <ul className="mt-2 grid gap-1">
-                  {knownColors.map((entry) => (
-                    <li key={entry.key} className="flex items-center gap-2 border border-sand px-2 py-1">
-                      <span
-                        aria-hidden="true"
-                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
-                        style={{ backgroundColor: entry.hex }}
-                      />
-                      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                      <button
-                        type="button"
-                        onClick={() => void removeColor(entry.key)}
-                        disabled={deleteColor.isPending || colors.includes(entry.key)}
-                        title={colors.includes(entry.key) ? 'موجود في المنتج ده' : undefined}
-                        aria-label={`حذف ${entry.label}`}
-                        className="text-rose-700 disabled:opacity-30"
-                      >
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-
-            {blockedColor && (
-              <div className="border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-5 text-amber-900">
-                <p>لو حذفته برضه، المنتجات هتفضل بكود اللون من غير اسم أو لون معروف.</p>
-                <button
-                  type="button"
-                  onClick={() => void removeColor(blockedColor.key, true)}
-                  disabled={deleteColor.isPending}
-                  className="mt-1.5 border border-amber-400 bg-white px-3 py-1 font-semibold disabled:opacity-40"
-                >
-                  احذفه برضه
-                </button>
-              </div>
-            )}
-
-            {(colorError || colorNotice) && (
-              <p className={`text-[11px] ${colorError ? 'text-red-700' : 'text-green-700'}`}>
-                {colorError ?? colorNotice}
-              </p>
-            )}
-
-            {colorFormOpen && (
-              <div className="grid gap-2 border border-dashed border-sand p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-                <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اللون" hint="منتقي اللون + الكود" />
-                <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
-                <GhostButton type="button" onClick={() => void addColor()} disabled={saveColor.isPending}>
-                  {saveColor.isPending ? 'بيضيف…' : 'ضيف اللون'}
-                </GhostButton>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <section>
-          <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">
-            صور المنتج (Google Drive)
-          </h3>
-          <div className="space-y-3">
-            {images.map((image, index) => (
-              <div key={`${image.url}-${index}`} className="space-y-2 border border-sand bg-bone/40 p-3">
-                <DriveUploadField
-                  label={`صورة ${index + 1}`}
-                  value={image.url}
-                  alt={image.alt}
-                  onChange={(url) =>
-                    setImages((current) => {
-                      const next = [...current]
-                      if (url === null) next.splice(index, 1)
-                      else next[index] = { url, alt: next[index]?.alt ?? '' }
-                      return next
-                    })
-                  }
-                  folderName={DRIVE_FOLDER}
-                />
-                <TextField
-                  label="النص البديل (alt)"
-                  value={image.alt}
-                  onChange={(alt) =>
-                    setImages((current) =>
-                      current.map((item, position) => (position === index ? { ...item, alt } : item)),
-                    )
-                  }
-                  hint="بيقرأه قارئ الشاشة وبيساعد في نتايج البحث."
-                />
-              </div>
-            ))}
-            <div className="border border-dashed border-sand p-3">
-              <DriveUploadField
-                label={images.length === 0 ? 'أضف صورة' : `صورة ${images.length + 1}`}
-                value={null}
-                onChange={(url) => {
-                  if (url) setImages((current) => [...current, { url, alt: '' }])
-                }}
-                folderName={DRIVE_FOLDER}
-                deleteOnRemove
-              />
-            </div>
-          </div>
-        </section>
-
-        <section>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coal/45">
-              المخزون — مقاس
-            </h3>
-            <span className="text-[11px] text-coal/50">
-              {cleanSizes.length} مقاس · {availableSizes} متاح
-            </span>
-          </div>
-          {cleanSizes.length === 0 || cleanColors.length === 0 ? (
-            <Note>ضيف مقاس ولون على الأقل عشان يظهر جدول المخزون.</Note>
-          ) : (
-            <table className="w-full border-collapse text-xs">
-              <caption className="sr-only">حالة توفر كل مقاس</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="border border-sand bg-bone px-2 py-1.5 text-start font-semibold">
-                    المقاس
-                  </th>
-                  <th scope="col" className="border border-sand bg-bone px-2 py-1.5 text-start font-semibold">
-                    التوفر (لكل الألوان)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {cleanSizes.map((size) => (
-                  <tr key={size}>
-                    <th
-                      scope="row"
-                      className="w-16 border border-sand bg-bone/50 px-2 py-1.5 text-start font-semibold"
-                    >
-                      {size}
-                    </th>
-                    <td className="border border-sand p-1">
-                      <StockStatusPicker
-                        label={`المقاس ${size}`}
-                        value={sizeStatus(size)}
-                        onChange={(next) => setSizeStatus(size, next)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           )}
-          <p className="mt-2 text-[11px] text-coal/50">
-            المخزون لكل مقاس، وكل ألوان المقاس بتشترك فيه. الألوان وصف للقطعة، مش مخزون تاني.
-          </p>
+
+          {knownColors.length > 0 && (
+            <details className="border border-sand bg-white px-2 py-1.5 text-[11px]">
+              <summary className="cursor-pointer text-coal/55">
+                إدارة الألوان ({knownColors.length})
+              </summary>
+              <ul className="mt-2 grid gap-1">
+                {knownColors.map((entry) => (
+                  <li key={entry.key} className="flex items-center gap-2 border border-sand px-2 py-1">
+                    <span
+                      aria-hidden="true"
+                      className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
+                      style={{ backgroundColor: entry.hex }}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => void removeColor(entry.key)}
+                      disabled={deleteColor.isPending || colors.includes(entry.key)}
+                      title={colors.includes(entry.key) ? 'موجود في المنتج ده' : undefined}
+                      aria-label={`حذف ${entry.label}`}
+                      className="text-rose-700 disabled:opacity-30"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {blockedColor && (
+            <div className="border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-5 text-amber-900">
+              <p>لو حذفته برضه، المنتجات هتفضل بكود اللون من غير اسم أو لون معروف.</p>
+              <button
+                type="button"
+                onClick={() => void removeColor(blockedColor.key, true)}
+                disabled={deleteColor.isPending}
+                className="mt-1.5 border border-amber-400 bg-white px-3 py-1 font-semibold disabled:opacity-40"
+              >
+                احذفه برضه
+              </button>
+            </div>
+          )}
+
+          {(colorError || colorNotice) && (
+            <p className={`text-[11px] ${colorError ? 'text-red-700' : 'text-green-700'}`}>
+              {colorError ?? colorNotice}
+            </p>
+          )}
+
+          {colorFormOpen && (
+            <div className="grid gap-2 border border-dashed border-sand p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <ColorPickerField value={newColorHex} onChange={setNewColorHex} label="اللون" hint="منتقي اللون + الكود" />
+              <TextField label="اسم اللون" value={newColorName} onChange={setNewColorName} placeholder="أزرق سماوي" />
+              <GhostButton type="button" onClick={() => void addColor()} disabled={saveColor.isPending}>
+                {saveColor.isPending ? 'بيضيف…' : 'ضيف اللون'}
+              </GhostButton>
+            </div>
+          )}
         </section>
       </div>
 
@@ -595,6 +637,10 @@ function statusOf(variant: { stock: number; stock_status?: string | null }): Sto
 
 function normalizeImages(images: ProductImage[]): ProductImage[] {
   return images
-    .map((image) => ({ url: image.url.trim(), alt: image.alt.trim().slice(0, 200) }))
+    .map((image) => ({
+      url: image.url.trim(),
+      alt: image.alt.trim().slice(0, 200),
+      ...(image.color ? { color: image.color } : {}),
+    }))
     .filter((image) => image.url !== '')
 }

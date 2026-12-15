@@ -78,6 +78,7 @@ function imageList(value: unknown): ProductImage[] {
     .map((item) => ({
       url: typeof item.url === 'string' ? item.url : typeof item.src === 'string' ? item.src : '',
       alt: typeof item.alt === 'string' ? item.alt : '',
+      ...(typeof item.color === 'string' && item.color.trim() ? { color: item.color.trim() } : {}),
     }))
     .filter((image) => image.url.length > 0)
 }
