@@ -19,6 +19,7 @@ export type ProductDraft = {
   images: ProductImage[]
   colorAvailability: Record<string, StockStatus>
   multiColor: boolean
+  openColors: Record<string, boolean>
   freeShipping: boolean
 }
 

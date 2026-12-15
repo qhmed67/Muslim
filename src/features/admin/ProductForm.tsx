@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import DriveUploadField from '../../components/DriveUploadField'
 import { colorHex, colorLabel, slugifyColor } from '../catalog/colors'
-import { useColors, useDeleteColor, useSaveColor } from '../catalog/colorsApi'
+import { STOCK_STATUS_LABEL, useColors, useDeleteColor, useSaveColor } from '../catalog/colorsApi'
 import { catalogError, createProduct, egpToPiasters, piastersToEgp, updateProduct } from './catalogApi'
 import { buildVariantGrid, normalizeTags, productSchema, slugify, type ProductValues } from './catalogForms'
 import { clearProductDraft, loadProductDraft, saveProductDraft } from './productDraft'
@@ -100,6 +100,12 @@ export default function ProductForm({
     }))
   })
   const [multiColor, setMultiColor] = useState<boolean>(() => draft?.multiColor ?? initialColors.length > 1)
+  // Colour entries start collapsed (except a lone colour, which opens so its
+  // photo field is right there). The open state round-trips through the draft.
+  const [openColors, setOpenColors] = useState<Record<string, boolean>>(() => {
+    if (draft?.openColors) return draft.openColors
+    return initialColors.length === 1 ? { [initialColors[0]]: true } : {}
+  })
   // Availability per colour, applied to every size of that colour on save.
   const [colorAvailability, setColorAvailability] = useState<Record<string, StockStatus>>(() => {
     if (draft?.colorAvailability) return draft.colorAvailability
@@ -136,9 +142,10 @@ export default function ProductForm({
       images,
       colorAvailability,
       multiColor,
+      openColors,
       freeShipping,
     })
-  }, [values, sizes, colors, images, colorAvailability, multiColor, freeShipping, product?.id])
+  }, [values, sizes, colors, images, colorAvailability, multiColor, openColors, freeShipping, product?.id])
 
   function setColorStatus(key: string, status: StockStatus) {
     setColorAvailability((current) => ({ ...current, [key]: status }))
@@ -155,12 +162,20 @@ export default function ProductForm({
       if (status) next[newKey] = status
       return next
     })
+    setOpenColors((current) => {
+      const next = { ...current }
+      const wasOpen = next[oldKey]
+      delete next[oldKey]
+      if (wasOpen) next[newKey] = true
+      return next
+    })
   }
 
   function addExistingColor(key: string) {
     if (!key || colors.includes(key)) return
     setColors((current) => [...current, key])
     setColorAvailability((current) => ({ ...current, [key]: current[key] ?? 'available' }))
+    setOpenColors((current) => ({ ...current, [key]: true }))
   }
 
   function removeColorEntry(key: string) {
@@ -168,6 +183,11 @@ export default function ProductForm({
     setColors((current) => current.filter((item) => item !== key))
     setImages((current) => current.filter((image) => image.color !== key))
     setColorAvailability((current) => {
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+    setOpenColors((current) => {
       const next = { ...current }
       delete next[key]
       return next
@@ -213,6 +233,7 @@ export default function ProductForm({
       } else {
         setColors((current) => (current.includes(key) ? current : [...current, key]))
         setColorAvailability((current) => ({ ...current, [key]: current[key] ?? 'available' }))
+        setOpenColors((current) => ({ ...current, [key]: true }))
       }
       setNewColorName('')
       setColorFormOpen(false)
@@ -441,94 +462,128 @@ export default function ProductForm({
             />
           )}
 
-          {colors.map((key) => (
-            <div key={key} className="space-y-3 border border-sand bg-white p-3">
-              <div className="flex items-center gap-2">
-                {!multiColor ? (
-                  <PaletteColorSelect
-                    ariaLabel="لون المنتج"
-                    value={key}
-                    options={[
-                      ...(knownColors.some((color) => color.key === key)
-                        ? []
-                        : [{ key, label: colorLabel(key), hex: colorHex(key) }]),
-                      ...knownColors,
-                    ]}
-                    onChange={(next) => replaceColorKey(key, next)}
-                  />
-                ) : (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
-                      style={{ backgroundColor: colorHex(key) }}
-                    />
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold">{colorLabel(key)}</span>
+          {colors.length > 0 && (
+            <div className="divide-y divide-sand border border-sand bg-white">
+              {colors.map((key) => {
+                const open = openColors[key] ?? false
+                const status = colorAvailability[key] ?? 'available'
+                const hasPhoto = images.some((image) => image.color === key)
+                return (
+                  <div key={key}>
                     <button
                       type="button"
-                      onClick={() => removeColorEntry(key)}
-                      disabled={colors.length <= 1}
-                      aria-label={`حذف ${colorLabel(key)}`}
-                      className="text-[11px] font-semibold text-rose-700 disabled:opacity-30"
+                      onClick={() => setOpenColors((current) => ({ ...current, [key]: !open }))}
+                      aria-expanded={open}
+                      aria-label={`لون ${colorLabel(key)}`}
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-start"
                     >
-                      حذف اللون
+                      <span
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
+                        style={{ backgroundColor: colorHex(key) }}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{colorLabel(key)}</span>
+                      {!hasPhoto && <span className="text-[10px] text-coal/45">بدون صورة</span>}
+                      <span
+                        className={`text-[10px] font-semibold ${
+                          status === 'available' ? 'text-green-700' : status === 'limited' ? 'text-amber-700' : 'text-red-700'
+                        }`}
+                      >
+                        {STOCK_STATUS_LABEL[status]}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`inline-block transition-transform ${open ? 'rotate-180' : ''}`}
+                      >
+                        ▾
+                      </span>
                     </button>
-                  </>
-                )}
-              </div>
 
-              <div>
-                <p className="mb-1.5 text-[11px] font-semibold">التوفر</p>
-                <StockStatusPicker
-                  label={`توفر لون ${colorLabel(key)}`}
-                  value={colorAvailability[key] ?? 'available'}
-                  onChange={(next) => setColorStatus(key, next)}
-                />
-              </div>
+                    {open && (
+                      <div className="space-y-3 border-t border-sand bg-bone/40 p-3">
+                        {!multiColor ? (
+                          <PaletteColorSelect
+                            ariaLabel="لون المنتج"
+                            value={key}
+                            options={[
+                              ...(knownColors.some((color) => color.key === key)
+                                ? []
+                                : [{ key, label: colorLabel(key), hex: colorHex(key) }]),
+                              ...knownColors,
+                            ]}
+                            onChange={(next) => replaceColorKey(key, next)}
+                          />
+                        ) : (
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => removeColorEntry(key)}
+                              disabled={colors.length <= 1}
+                              aria-label={`حذف ${colorLabel(key)}`}
+                              className="text-[11px] font-semibold text-rose-700 disabled:opacity-30"
+                            >
+                              حذف اللون
+                            </button>
+                          </div>
+                        )}
 
-              {images
-                .map((image, index) => ({ image, index }))
-                .filter(({ image }) => image.color === key)
-                .map(({ image, index }) => (
-                  <div key={`${image.url}-${index}`} className="space-y-2">
-                    <DriveUploadField
-                      label={`صورة ${index + 1} — ${colorLabel(key)}`}
-                      value={image.url}
-                      alt={image.alt}
-                      onChange={(url) =>
-                        setImages((current) => {
-                          const next = [...current]
-                          if (url === null) next.splice(index, 1)
-                          else next[index] = { ...next[index], url }
-                          return next
-                        })
-                      }
-                      folderName={DRIVE_FOLDER}
-                    />
-                    <TextField
-                      label="النص البديل (alt)"
-                      value={image.alt}
-                      onChange={(alt) =>
-                        setImages((current) =>
-                          current.map((item, position) => (position === index ? { ...item, alt } : item)),
-                        )
-                      }
-                      hint="بيقرأه قارئ الشاشة وبيساعد في نتايج البحث."
-                    />
+                        <div>
+                          <p className="mb-1.5 text-[11px] font-semibold">التوفر</p>
+                          <StockStatusPicker
+                            label={`توفر لون ${colorLabel(key)}`}
+                            value={status}
+                            onChange={(next) => setColorStatus(key, next)}
+                          />
+                        </div>
+
+                        {images
+                          .map((image, index) => ({ image, index }))
+                          .filter(({ image }) => image.color === key)
+                          .map(({ image, index }) => (
+                            <div key={`${image.url}-${index}`} className="space-y-2">
+                              <DriveUploadField
+                                label={`صورة ${index + 1} — ${colorLabel(key)}`}
+                                value={image.url}
+                                alt={image.alt}
+                                onChange={(url) =>
+                                  setImages((current) => {
+                                    const next = [...current]
+                                    if (url === null) next.splice(index, 1)
+                                    else next[index] = { ...next[index], url }
+                                    return next
+                                  })
+                                }
+                                folderName={DRIVE_FOLDER}
+                              />
+                              <TextField
+                                label="النص البديل (alt)"
+                                value={image.alt}
+                                onChange={(alt) =>
+                                  setImages((current) =>
+                                    current.map((item, position) => (position === index ? { ...item, alt } : item)),
+                                  )
+                                }
+                                hint="بيقرأه قارئ الشاشة وبيساعد في نتايج البحث."
+                              />
+                            </div>
+                          ))}
+
+                        <DriveUploadField
+                          label={`أضف صورة المنتج المطابقة للون — ${colorLabel(key)}`}
+                          value={null}
+                          onChange={(url) => {
+                            if (url) setImages((current) => [...current, { url, alt: '', color: key }])
+                          }}
+                          folderName={DRIVE_FOLDER}
+                          deleteOnRemove
+                        />
+                      </div>
+                    )}
                   </div>
-                ))}
-
-              <DriveUploadField
-                label={`أضف صورة المنتج المطابقة للون — ${colorLabel(key)}`}
-                value={null}
-                onChange={(url) => {
-                  if (url) setImages((current) => [...current, { url, alt: '', color: key }])
-                }}
-                folderName={DRIVE_FOLDER}
-                deleteOnRemove
-              />
+                )
+              })}
             </div>
-          ))}
+          )}
 
           {multiColor && (
             <PaletteColorSelect
