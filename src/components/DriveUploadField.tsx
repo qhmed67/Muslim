@@ -27,6 +27,10 @@ type Props = {
   onChange: (url: string | null, meta: DriveUploadMeta) => void
   /** Optional Drive folder the photo is filed under. */
   folderName?: string
+  /** Nested folders to create/reuse instead, e.g. [MUSLIM, category, product]. */
+  folderPath?: string[]
+  /** Desired file name in Drive (extension added when missing). */
+  fileBaseName?: string
   /** Alt text stored with this image, shown under the preview and used on the <img>. */
   alt?: string
   disabled?: boolean
@@ -51,6 +55,8 @@ export default function DriveUploadField({
   value,
   onChange,
   folderName,
+  folderPath,
+  fileBaseName,
   alt,
   disabled = false,
   deleteOnRemove = false,
@@ -119,6 +125,8 @@ export default function DriveUploadField({
       setPhase('uploading')
       const result = await uploadToDrive(file, {
         folderName,
+        folderPath,
+        fileName: fileBaseName,
         onProgress: (fraction) => setProgress(Math.min(100, Math.round(fraction * 100))),
       })
 
