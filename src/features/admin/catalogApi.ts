@@ -48,6 +48,7 @@ const PRODUCT_COLUMNS = [
   'weight_grams',
   'active',
   'sort',
+  'split_color_cards',
   'updated_at',
   'category:categories(slug,name_ar)',
   'product_variants(id,size,color,stock,stock_status)',
@@ -281,6 +282,7 @@ function mapProduct(row: Record<string, unknown>): AdminProduct {
         : Number(row.weight_grams),
     active: Boolean(row.active),
     sort: Number(row.sort ?? 0),
+    split_color_cards: row.split_color_cards !== false,
     updated_at: String(row.updated_at ?? ''),
     product_variants: Array.isArray(row.product_variants)
       ? (row.product_variants as VariantRow[])
@@ -307,6 +309,7 @@ function productPayload(input: ProductInput) {
     weight_grams: input.weight_grams ?? null,
     active: input.active,
     sort: input.sort,
+    split_color_cards: input.split_color_cards ?? true,
   }
 }
 

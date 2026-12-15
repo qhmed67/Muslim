@@ -11,6 +11,7 @@ export function expandProductColors(
   products: Product[],
 ): Array<{ product: Product; color?: string }> {
   return products.flatMap((product) => {
+    if (product.splitColorCards === false) return [{ product }]
     const known = product.colors.filter((entry) => colorLabel(entry) !== entry)
     if (known.length <= 1) return [{ product, color: known[0] }]
     return known.map((color) => ({ product, color }))

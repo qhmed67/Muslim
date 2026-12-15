@@ -32,6 +32,8 @@ export type Product = {
   variants: ProductVariant[]
   /** Uploaded photos, admin order first; empty when the brand lookbook fallback applies. */
   images: ProductImageRef[]
+  /** One card per colour in listings; false keeps a single multi-colour card. */
+  splitColorCards?: boolean
   sort: number
 }
 
