@@ -244,15 +244,27 @@ async function authorizedHeaders(): Promise<HeadersInit> {
 /** Folder ids by parent+name for this session; uploads reuse the same tree. */
 const folderCache = new Map<string, string>()
 
+// Drive names cannot contain / or a backslash, and control characters only
+// break queries. Admin-typed product/category/colour names are sanitized
+// once here so every folder and file lookup uses the same safe form.
+function sanitizeDriveName(name: string): string {
+  const cleaned = name
+    .replace(/[/\\\u0000-\u001f]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned || 'بدون اسم'
+}
+
 function escapeQueryValue(value: string): string {
   return value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")
 }
 
 async function findFolder(
-  name: string,
+  rawName: string,
   parentId: string | null,
   create: boolean,
 ): Promise<string | null> {
+  const name = sanitizeDriveName(rawName)
   const cacheKey = `${parentId ?? 'root'}/${name}`
   const cached = folderCache.get(cacheKey)
   if (cached) return cached
@@ -381,7 +393,9 @@ async function uploadOnce(
     parentId = await findOrCreateFolder(opts.folderName)
   }
 
-  const desiredName = opts?.fileName ? withExtension(opts.fileName, file.type) : file.name
+  const desiredName = opts?.fileName
+    ? withExtension(sanitizeDriveName(opts.fileName), file.type)
+    : file.name
   const finalName = opts?.fileName ? await uniqueDriveFileName(desiredName, parentId) : desiredName
   const metadata: Record<string, unknown> = { name: finalName, mimeType: file.type }
   if (parentId) metadata.parents = [parentId]
