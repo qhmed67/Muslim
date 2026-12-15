@@ -591,33 +591,51 @@ export function PaletteColorSelect({
         <ul
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute inset-x-0 z-30 mt-1 max-h-64 overflow-y-auto border border-sand bg-white p-1 shadow-lg"
+          className="absolute inset-x-0 z-30 mt-1 grid max-h-72 grid-cols-4 gap-1 overflow-y-auto border border-sand bg-white p-1.5 shadow-lg"
         >
           {options.length === 0 && (
-            <li className="px-2 py-2 text-[11px] text-coal/45">لا توجد ألوان بعد</li>
+            <li className="col-span-4 px-2 py-2 text-[11px] text-coal/45">لا توجد ألوان بعد</li>
           )}
-          {options.map((option) => (
-            <li key={option.key}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === option.key}
-                onClick={() => {
-                  onChange(option.key)
-                  setOpen(false)
-                }}
-                className="flex w-full items-center gap-2 px-2 py-2 text-start text-xs hover:bg-bone"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
-                  style={{ backgroundColor: option.hex }}
-                />
-                <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                {value === option.key && <span aria-hidden="true">✓</span>}
-              </button>
-            </li>
-          ))}
+          {options.map((option) => {
+            const selected = value === option.key
+            return (
+              <li key={option.key}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  title={option.label}
+                  onClick={() => {
+                    onChange(option.key)
+                    setOpen(false)
+                  }}
+                  className={`relative flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 hover:bg-bone ${
+                    selected ? 'bg-bone' : ''
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-7 w-7 shrink-0 rounded-full ${
+                      selected ? 'ring-2 ring-coal ring-offset-1 ring-offset-white' : 'ring-1 ring-black/10'
+                    }`}
+                    style={{ backgroundColor: option.hex }}
+                  />
+                  <span
+                    className={`w-full truncate text-center text-[10px] leading-4 ${
+                      selected ? 'font-semibold' : ''
+                    }`}
+                  >
+                    {option.label}
+                  </span>
+                  {selected && (
+                    <span aria-hidden="true" className="absolute end-1 top-1 text-[10px] leading-none">
+                      ✓
+                    </span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>
