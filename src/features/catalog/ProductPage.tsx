@@ -46,7 +46,13 @@ export default function ProductPage() {
   // none. A dead URL falls back to the glyph via onError, keyed on the src.
   const photos = useMemo(() => {
     if (!product) return []
-    const uploaded = product.images
+    // The selected colour's own photos lead the gallery.
+    const uploadedItems = product.images.filter((image) => image.url)
+    const ordered = [
+      ...uploadedItems.filter((image) => image.color === selectedColor),
+      ...uploadedItems.filter((image) => image.color !== selectedColor),
+    ]
+    const uploaded = ordered
       .map((image) => toDriveImageUrl(image.url))
       .filter((url): url is string => Boolean(url))
     if (uploaded.length > 0) return uploaded
@@ -93,6 +99,7 @@ export default function ProductPage() {
       </div>
       <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-12">
         <PhotoGallery
+          key={selectedColor}
           images={photos}
           alt={productImageAlt(product)}
           fallback={<HoodieGlyph color={selectedColor} className="h-[70%] w-auto" />}

@@ -90,6 +90,7 @@ function toImageRefs(value: unknown): ProductImageRef[] {
     .map((item) => ({
       url: typeof item.url === 'string' ? item.url.trim() : typeof item.src === 'string' ? String(item.src).trim() : '',
       alt: typeof item.alt === 'string' && item.alt.trim() ? item.alt.trim() : undefined,
+      color: typeof item.color === 'string' && item.color.trim() ? item.color.trim() : undefined,
     }))
     .filter((image) => image.url.length > 0)
 }
