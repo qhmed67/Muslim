@@ -7,31 +7,46 @@ import { colorHex, colorLabel } from '../features/catalog/colors'
 import { useBasket } from '../features/basket/context'
 import type { Product } from '../features/catalog/types'
 
-type ProductCardProps = { product: Product; title?: string; href?: string; eager?: boolean }
+type ProductCardProps = {
+  product: Product
+  title?: string
+  href?: string
+  eager?: boolean
+  /** Pin this card to one colour: its photo, title suffix, stock and link. */
+  fixedColor?: string
+}
 
 /**
  * One product tile, shared by the shop, the home arrivals and the offers.
  * The photo and the title link to the product; the round + asks for a size
  * first, then adds that variant without leaving the grid.
  */
-export function ProductCard({ product, title, href, eager }: ProductCardProps) {
-  const target = href ?? `/product/${product.slug}`
-  const color = product.colors[0] ?? 'black'
+export function ProductCard({ product, title, href, eager, fixedColor }: ProductCardProps) {
+  const target =
+    href ??
+    (fixedColor
+      ? `/product/${product.slug}?color=${encodeURIComponent(fixedColor)}`
+      : `/product/${product.slug}`)
+  const color = fixedColor ?? product.colors[0] ?? 'black'
   // A deleted palette colour leaves its raw key on the product. Never print
   // that code on the card: no suffix, no swatch.
   const colorName = colorLabel(color)
   const knownColors = product.colors.filter((entry) => colorLabel(entry) !== entry)
   const photo = productImageFor(product, color)
-  const soldOut =
-    product.variants.length === 0 || product.variants.every((variant) => variant.status === 'out')
+  const colorVariants = fixedColor
+    ? product.variants.filter((variant) => variant.color === fixedColor)
+    : product.variants
+  const soldOut = colorVariants.length === 0 || colorVariants.every((variant) => variant.status === 'out')
   const availableSizes = [
-    ...new Set(product.variants.filter((variant) => variant.status !== 'out').map((variant) => variant.size)),
+    ...new Set(
+      colorVariants.filter((variant) => variant.status !== 'out').map((variant) => variant.size),
+    ),
   ]
   const { add } = useBasket()
   const [pickingSize, setPickingSize] = useState(false)
 
   function addSize(size: string) {
-    const variant = product.variants.find((entry) => entry.size === size && entry.status !== 'out')
+    const variant = colorVariants.find((entry) => entry.size === size && entry.status !== 'out')
     if (!variant) return
     add({
       slug: product.slug,
@@ -111,13 +126,25 @@ export function ProductCard({ product, title, href, eager }: ProductCardProps) {
           </p>
         )}
         <div className="muslim-home-card-colors">
-          {knownColors.map((entry) => (
-            <span
-              key={entry}
-              title={colorLabel(entry)}
-              style={{ backgroundColor: colorHex(entry) }}
-            />
-          ))}
+          {knownColors.map((entry) =>
+            fixedColor ? (
+              <Link
+                key={entry}
+                to={`/product/${product.slug}?color=${encodeURIComponent(entry)}`}
+                title={colorLabel(entry)}
+                aria-label={colorLabel(entry)}
+                className={entry === fixedColor ? 'ring-1 ring-coal ring-offset-1 ring-offset-white rounded-full' : ''}
+              >
+                <span style={{ backgroundColor: colorHex(entry) }} />
+              </Link>
+            ) : (
+              <span
+                key={entry}
+                title={colorLabel(entry)}
+                style={{ backgroundColor: colorHex(entry) }}
+              />
+            ),
+          )}
         </div>
       </div>
     </li>

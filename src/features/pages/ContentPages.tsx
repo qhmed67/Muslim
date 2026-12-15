@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { ProductCard } from '../../components/ProductCard'
+import { expandProductColors } from '../../components/productCards'
 import { useProducts } from '../catalog/api'
 import { usePublicConfig, whatsappLink } from '../config/api'
 
@@ -43,8 +44,8 @@ export function PortfolioPage() {
           <p aria-busy="true">بنحمّل المنتجات…</p>
         ) : (
           <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6">
-            {products.map((product) => (
-              <ProductCard key={product.slug} product={product} />
+            {expandProductColors(products).map(({ product, color }) => (
+              <ProductCard key={`${product.slug}-${color ?? 'default'}`} product={product} fixedColor={color} />
             ))}
           </ul>
         )}

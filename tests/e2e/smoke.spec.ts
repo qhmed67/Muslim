@@ -177,7 +177,8 @@ test('home new arrivals show the hanger photos', async ({ page }) => {
   await stubArrivals(page)
   await page.goto('/')
   const photos = page.locator('.muslim-home-grid .muslim-home-card-media img')
-  await expect(photos).toHaveCount(3)
+  // Three stub products, each split into per-colour cards (capped at six here).
+  await expect(photos).toHaveCount(6)
   // The card stacks the hanger shot above the name and price, as in the mockup.
   for (const card of await page.locator('.muslim-home-card').all()) {
     const media = await card.locator('.muslim-home-card-media').boundingBox()
