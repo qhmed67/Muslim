@@ -74,13 +74,14 @@ type ProductRow = {
   colors: string[] | null
   sizes: string[] | null
   sort: number
+  split_color_cards?: boolean | null
   category: { slug: string; name_ar: string } | null
   images: unknown
   product_variants: VariantRow[] | null
 }
 
 const PRODUCT_COLUMNS =
-  'id,slug,name_ar,description_ar,material,retail_price_piasters,sale_price_piasters,sale_ends_at,free_shipping,weight_grams,colors,sizes,sort,category:categories(slug,name_ar),images,product_variants(size,color,stock,stock_status)'
+  'id,slug,name_ar,description_ar,material,retail_price_piasters,sale_price_piasters,sale_ends_at,free_shipping,weight_grams,colors,sizes,sort,split_color_cards,category:categories(slug,name_ar),images,product_variants(size,color,stock,stock_status)'
 
 /** products.images jsonb: [{ url, alt }] — tolerate null rows and legacy { src } keys. */
 function toImageRefs(value: unknown): ProductImageRef[] {
@@ -121,6 +122,7 @@ function toProduct(row: ProductRow, offer?: OfferRow): Product {
     colors: row.colors ?? [...new Set(variants.map((variant) => variant.color))],
     variants,
     images: toImageRefs(row.images),
+    splitColorCards: row.split_color_cards !== false,
     sort: row.sort,
   }
 }

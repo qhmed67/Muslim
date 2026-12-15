@@ -2,6 +2,7 @@ import { ArrowUpLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { useProducts } from '../catalog/api'
 import { ProductCard } from '../../components/ProductCard'
+import { expandProductColors } from '../../components/productCards'
 import { HomeOffers } from './HomeOffers'
 
 const SKELETONS = [0, 1, 2]
@@ -71,7 +72,14 @@ export default function HomePage() {
           </ul>
         ) : products.length > 0 ? (
           <ul className="muslim-home-grid">
-            {products.slice(0, 3).map((product, index) => <ProductCard key={product.slug} product={product} eager={index < 3} />)}
+            {expandProductColors(products.slice(0, 3)).slice(0, 6).map(({ product, color }, index) => (
+              <ProductCard
+                key={`${product.slug}-${color ?? 'default'}`}
+                product={product}
+                fixedColor={color}
+                eager={index < 3}
+              />
+            ))}
           </ul>
         ) : (
           <p className="muslim-arrivals-empty">لا توجد منتجات متاحة حاليًا.</p>

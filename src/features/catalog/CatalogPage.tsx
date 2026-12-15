@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { copy } from '../../lib/copy'
 import { ProductCard } from '../../components/ProductCard'
+import { expandProductColors } from '../../components/productCards'
 import { useCategories, useProducts } from './api'
 import { useColors } from './colorsApi'
 import type { ColorChoice } from './colors'
@@ -213,8 +214,8 @@ export default function CatalogPage() {
 
         {!isPending && !isError && filtered.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
-            {filtered.map((p) => (
-              <ProductCard key={p.slug} product={p} />
+            {expandProductColors(filtered).map(({ product: p, color }) => (
+              <ProductCard key={`${p.slug}-${color ?? 'default'}`} product={p} fixedColor={color} />
             ))}
           </ul>
         )}

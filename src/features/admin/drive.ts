@@ -249,6 +249,7 @@ const folderCache = new Map<string, string>()
 // once here so every folder and file lookup uses the same safe form.
 function sanitizeDriveName(name: string): string {
   const cleaned = name
+    // eslint-disable-next-line no-control-regex
     .replace(/[/\\\u0000-\u001f]+/g, '-')
     .replace(/\s+/g, ' ')
     .trim()

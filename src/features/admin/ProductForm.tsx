@@ -128,6 +128,9 @@ export default function ProductForm({
   const [blockedColor, setBlockedColor] = useState<{ key: string; message: string } | null>(null)
   const [missingFields, setMissingFields] = useState<string[]>([])
   const [freeShipping, setFreeShipping] = useState<boolean>(() => draft?.freeShipping ?? product?.free_shipping ?? false)
+  const [splitColorCards, setSplitColorCards] = useState<boolean>(
+    () => draft?.splitColorCards ?? product?.split_color_cards ?? true,
+  )
   const saveColor = useSaveColor()
 
   // Keep the draft current on every edit, so the redirect for a Drive photo can
@@ -142,9 +145,10 @@ export default function ProductForm({
       colorAvailability,
       multiColor,
       openColors,
+      splitColorCards,
       freeShipping,
     })
-  }, [values, sizes, colors, images, colorAvailability, multiColor, openColors, freeShipping, product?.id])
+  }, [values, sizes, colors, images, colorAvailability, multiColor, openColors, splitColorCards, freeShipping, product?.id])
 
   function setColorStatus(key: string, status: StockStatus) {
     setColorAvailability((current) => ({ ...current, [key]: status }))
@@ -276,6 +280,7 @@ export default function ProductForm({
         images: normalizeImages(images),
         retail_price_piasters: egpToPiasters(input.priceEgp),
         free_shipping: freeShipping,
+        split_color_cards: splitColorCards,
         active: input.active,
         sort: input.sort,
         variants,
@@ -415,6 +420,13 @@ export default function ProductForm({
               onChange={(checked) => form.setValue('active', checked)}
             />
           </div>
+
+          <SwitchField
+            label="تقسيم الكرت حسب اللون"
+            hint="لو لا، المنتج بيظهر في كرت واحد بكل ألوانه."
+            checked={splitColorCards}
+            onChange={setSplitColorCards}
+          />
 
           <div className="sm:col-span-2">
             <TextAreaField

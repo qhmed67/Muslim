@@ -148,6 +148,7 @@ export type AdminProduct = {
   handle_types: string[]
   colors: string[]
   images: ProductImage[]
+  split_color_cards: boolean
   retail_price_piasters: number | null
   /** Sale price while it runs; null means no sale. Must stay below retail. */
   sale_price_piasters: number | null
@@ -176,6 +177,7 @@ export type ProductInput = {
   handle_types?: string[]
   colors: string[]
   images: ProductImage[]
+  split_color_cards?: boolean
   retail_price_piasters: number
   sale_price_piasters?: number | null
   sale_ends_at?: string | null
